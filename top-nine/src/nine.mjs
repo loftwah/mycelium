@@ -1,3 +1,4 @@
+import {sendPoster} from './export.mjs'
 import {rank,sample} from './backend/rank.mjs'
 const el=id=>document.getElementById(id), c=el('poster'),g=c.getContext('2d')
 const colours={Ink:['#201448','#c9b4ff','#ff6745','#f2f4ff'],Flame:['#361423','#fffbf7','#ffa991','#ff5427'],Tide:['#012d34','#6beac0','#b0f6ff','#fcfdff']}
@@ -125,25 +126,39 @@ el('load').onchange=async e=>{
   remember();show(x);el('status').textContent='Board opened.'
  }catch{el('msg').textContent='Choose a saved Top Nine JSON file up to 16 KiB. Your edits are safe.'}
 }
-async function save(blob,name){
- if(!blob)return
+let saveId=0
+async function save(poster){
+ const name=poster?'top-nine.png':'top-nine.json'
+ const mime=poster?'image/png':'application/json'
+ const board=el('board').value
+ const current=version,id=++saveId
  if(parent!==window){
+  let result
   try{
-   const r=await host.ui.requestBrowserAction({kind:'saveFile',bytes:new Uint8Array(await blob.arrayBuffer()),name,mime:blob.type})
-   if(r.kind==='saved'){el('status').textContent='Save request accepted.';return}
-  }catch{}
-  el('fallback').open=true;manual()
-  el('status').textContent='Use the picture or editable text below.'
-  if(blob.type==='application/json'){el('board').focus();el('board').select()}else el('manual').scrollIntoView()
+   result=await (poster?sendPoster(host,c):host.ui.requestBrowserAction({
+    kind:'saveFile',bytes:new TextEncoder().encode(board),name,mime
+   }))
+  }catch{ /* The host may not be connected. Keep manual saving available. */ }
+  if(current!==version||id!==saveId)return
+  if(result?.kind==='saved'){el('status').textContent='Save request accepted.';return}
+  el('fallback').open=true
+  el('status').textContent=poster?'Hold the picture below or right-click it to save.':'Copy the board below into a JSON file.'
+  if(poster){manual();el('manual').scrollIntoView()}
+  else{el('board').focus();el('board').select()}
   return
  }
- const a=document.createElement('a')
- a.href=URL.createObjectURL(blob);a.download=name;a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),30000)
- el('status').textContent='Check your downloads for '+name+'.'
+ const download=blob=>{
+  if(!blob){el('status').textContent='Could not save. Try Copy or save by hand.';return}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download=name;a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  if(current===version&&id===saveId)el('status').textContent='Check your downloads for '+name+'.'
+ }
+ if(poster)c.toBlob(download,mime)
+ else download(new Blob([board],{type:mime}))
 }
-el('png').onclick=()=>c.toBlob(blob=>save(blob,'top-nine.png'))
-el('json').onclick=()=>save(new Blob([el('board').value],{type:'application/json'}),'top-nine.json')
+el('png').onclick=()=>save(true)
+el('json').onclick=()=>save(false)
 show(sample)
 if(parent!==window)import('@fungi.computer/agar-browser').then(({connectApp})=>connectApp({host:'parent'})).then(s=>{
  host=s;addEventListener('pagehide',()=>s.dispose(),{once:true})

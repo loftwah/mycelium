@@ -2066,3 +2066,29 @@ main .task-nav { gap: 6px 10px; }
 @media (forced-colors: active) {
   .task-nav button[data-mode][aria-pressed="true"] { outline: 3px solid Highlight; text-decoration: underline; }
 }
+
+/* Four workspaces share one control strip and retain their drafts. */
+#task-bar { width:min(1440px,100%); margin:auto; padding-inline:40px }
+#task-bar .task-nav { display:grid;grid-template-columns:repeat(4,max-content);gap:4px;padding:0 }
+#task-bar button {
+  min-height:44px; padding:8px 14px; font:inherit; font-weight:650;
+  background:var(--rail); color:var(--ink); border:1px solid var(--line);
+  box-shadow:none; border-radius:6px;
+}
+#task-bar button:hover {border-color:currentColor}
+#task-bar button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
+#task-bar button:focus-visible {outline:3px solid var(--signal-text);outline-offset:2px}
+#guide {max-width:800px;line-height:1.55;padding-bottom:40px}
+#guide h2 {margin-top:1.5em}
+#guide .intro {align-items:center}
+#guide button {min-width:max-content}
+#replace-card {max-width:min(430px,94vw);padding:24px}
+#replace-card form {display:block}
+#replace-card button {margin:6px 0}
+#workspace[hidden],#guide[hidden],#card-panel[hidden] {display:none!important}
+@media(max-width:800px){#task-bar{padding-inline:16px}}
+@media(max-width:530px){
+  #task-bar .task-nav{grid-template-columns:repeat(2,1fr)}
+  #task-bar button{padding:7px 2px;font-size:14px}
+}
+@media(forced-colors:active){#task-bar button[aria-pressed=true]{outline:3px solid Highlight}}

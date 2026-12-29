@@ -68,7 +68,7 @@
     />
     <script type="module" src="./modules/client.js"></script>
     
-  <script type="module" src="./oyster-frame.js"></script></head>
+  <script type="module" src="./modules/tasks.js"></script></head>
   <body>
     <a class="skip" href="#workspace">Skip to the editor</a>
     <header>
@@ -100,12 +100,15 @@
         </button>
       </nav>
     </header>
-    <main id="workspace">
+    <div id="task-bar">
       <nav class="task-nav" aria-label="Choose what to make">
         <button type="button" data-mode="package" aria-pressed="true">Full package</button>
         <button type="button" data-mode="icons" aria-pressed="false">App icons</button>
-        <a target="_blank" rel="noopener noreferrer" href="https://composer-launch-kit.loftwah.workers.dev/profile.html">Profile card ↗</a>
+        <button type="button" data-task="profile" aria-pressed="false">Profile card</button>
+        <button type="button" data-task="help" aria-pressed="false">Help</button>
       </nav>
+    </div>
+    <main id="workspace">
       <div class="intro">
         <div>
           <h1>Will it work at 16px?</h1>
@@ -128,17 +131,17 @@
         </div>
       </div>
       <section class="profile-entry" aria-label="Profile card examples">
-        <a target="_blank" rel="noopener noreferrer" href="https://composer-launch-kit.loftwah.workers.dev/profile.html?example=river-typography"
+        <a href="#card-panel" data-card="river-typography"
           ><img
             src="./examples/river-typography.png"
             alt="River Morgan typography-first fictional profile card"
           /><span>Words first</span></a
-        ><a target="_blank" rel="noopener noreferrer" href="https://composer-launch-kit.loftwah.workers.dev/profile.html?example=night-signal-music"
+        ><a href="#card-panel" data-card="night-signal-music"
           ><img
             src="./examples/night-signal-music.png"
             alt="Night Signal fictional music profile card"
           /><span>Your approved artwork</span></a
-        ><a target="_blank" rel="noopener noreferrer" href="https://composer-launch-kit.loftwah.workers.dev/profile.html?example=field-notes-editorial"
+        ><a href="#card-panel" data-card="field-notes-editorial"
           ><img
             src="./examples/field-notes-editorial.png"
             alt="Field Notes fictional editorial profile card"
@@ -609,13 +612,39 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
         </div>
       </div>
     </main>
+    <div id="card-panel" hidden></div>
+    <main id="guide" hidden>
+      <div class="intro"><h1>Keep your work</h1>
+        <button type="button" id="resume-task">Back to editor</button>
+      </div>
+      <p>Switch tasks here without losing your edits. Save before closing the app or refreshing the page.</p>
+      <h2>Full package or icons?</h2>
+      <p>App icons saves eight PNGs. Full package adds the 1200 × 630 social image. Choose Full package for Composer. Open a saved kit to inspect its files or compare changes. Keep your original artwork to edit the crop again.</p>
+      <h2>Check the smallest icon</h2>
+      <p>Try a still PNG, JPEG or WebP up to 10 MiB, 16 megapixels and 8192 pixels per side. Inspect the 16px preview on light and dark backgrounds. If the subject disappears, choose a closer crop. Adaptive icons keep the whole image inside a safe circle on a solid background.</p>
+      <h2>Take a profile card to another device</h2>
+      <p>Choose Profile card and compare the five treatments. Save the PNG to share the finished picture. The card ZIP contains the picture and recipe. To edit it later, keep the original images too.</p>
+      <p>To move everything together, open <strong>Take the artwork to another device</strong> and confirm which originals to include. Keep that private ZIP safe. It is unencrypted. Choose <strong>Open saved card</strong> on the other device.</p>
+      <h2>Privacy and downloads</h2>
+      <p>The editor processes your artwork here. Saving a file in Oyster can prompt you for permission. Check your downloads before closing. Saving does not publish anything. The appearance settings can stay on this device.</p>
+      <h2>Keyboard and touch</h2>
+      <p>Use Tab to move between controls and the arrow keys to adjust a slider. Use the number fields for exact crops. Tap a file picker to choose a local image.</p>
+    </main>
+    <dialog id="replace-card" aria-labelledby="replace-title">
+      <form method="dialog">
+        <h2 id="replace-title">Replace your profile card?</h2>
+        <p>This opens the selected example. Save your current card first if you want to keep it.</p>
+        <button value="keep" autofocus>Keep editing</button>
+        <button value="replace" class="secondary">Open example</button>
+      </form>
+    </dialog>
     <footer>
       <p>
         Launch Kit · browser-local processing ·
         <a href="https://github.com/loftwah/app-composer-launch-kit"
           >MIT source</a
         >
-        · <a target="_blank" rel="noopener noreferrer" href="https://composer-launch-kit.loftwah.workers.dev/help.html">Help, privacy &amp; accessibility ↗</a>
+        · <a href="#guide">Help, privacy &amp; accessibility</a>
       </p>
       <p>
         Night Signal is a fictional, reusable sample. It does not represent a

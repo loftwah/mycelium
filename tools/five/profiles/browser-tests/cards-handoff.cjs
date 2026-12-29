@@ -33,7 +33,9 @@ const read = (p) => fs.readFileSync(dir + "/" + p);
       page.screenshot({ path: dir + "/" + n + ".jpg", quality: 92 });
     step = "launch kit";
     const f = await go("launch-kit", kit);
+    await f.locator("#export:enabled").waitFor({ timeout: 45000 });
     await f.click("#task-bar [data-task=profile]");
+    await f.locator("#card-panel:not([hidden])").waitFor({ timeout: 6000 });
     const L = (s) => f.locator("#card-panel #" + s);
     const file = async (s, name) => {
       const [dl] = await Promise.all([

@@ -65,6 +65,7 @@ console.log("Eight managed App examples agree with the current source.");
 
 import { resumeBracket } from "../../../pass-the-phone/src/backend/play.mjs";
 const active = entries.join("\n");
+assert.deepEqual(resumeBracket(text("quarter-finals.json"), ""), {pack:active, picks:retained});
 assert.deepEqual(resumeBracket(text("bracket.txt"), active).picks, [...retained, 0, 1, 1, 1]);
 assert.throws(() => resumeBracket(text("bracket.txt").replace("Winner — River stage","Winner — Film club"),active));
 assert.throws(() => resumeBracket(text("bracket.txt"),active.replace("Karaoke","Dance")));

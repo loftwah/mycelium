@@ -67,3 +67,9 @@ The rollback restores App code. It cannot recover an unsaved list or reverse dat
 ## Test the two Launch Kit exports
 
 With the local preview running on port 19476, point PLAYWRIGHT_MODULE at your Playwright installation and run `node tools/round3/kit.mjs`. Set PREVIEW_PORT for a different loopback port. Chromium uses the keyboard and WebKit uses touch. The test edits the title and crop, goes offline, verifies the eight icon hashes, reopens the archive and switches back during rendering. The full ZIP must match the first export byte for byte within each engine. Inspect the screenshots and archives in the printed directories.
+
+## Exchange a private profile project
+
+Serve the original Launch Kit build at 7a7b619 from its dist directory with `python3 -m http.server 19649 --bind 127.0.0.1`. With the local preview running as above, run `node tools/round3/profile.cjs chromium` and repeat with `webkit`. Set ORIGINAL_PORT to use a different local port. Both editors use fictional artwork. Keep the printed directories private because the project archives include the originals.
+
+The check opens six samples offline, changes tasks, checks that consent clears, saves a comparison and takes a project into the original editor. The original must export the same recipe. The port must open the returned edit and keep it after refusing a broken ZIP.

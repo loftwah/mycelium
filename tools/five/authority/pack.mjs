@@ -36,7 +36,7 @@ const deps = Object.fromEntries(
 );
 assert.equal(deps["@fungi.computer/agar"], legacy ? "0.12.0" : "0.57.2");
 assert.equal(deps["@fungi.computer/puffball"], legacy ? "0.6.0" : "0.30.2");
-assert.equal(deps.zod, "4.4.3");
+assert.equal(deps.zod, legacy ? "4.4.3" : "4.6.7");
 assert.equal(version("esbuild"), "0.28.2");
 const pkg = read(join(app, "package.json"));
 assert.equal(pkg.private, true);

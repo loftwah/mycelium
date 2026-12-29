@@ -73,6 +73,9 @@ class Trial:
         require("sha256:" + hashlib.sha256(raw).hexdigest() == artifact["artifactDigest"], "Digest mismatch")
         manifest = json.loads(raw)["declaration"]
         require(all(manifest[x] == [] for x in ["roles", "capabilities", "handlers"])
+                and not any(manifest.get(field) for field in (
+                    "calls", "storage", "receives", "runsBeside", "repositoryScopedKeys",
+                    "commands", "gills", "backend"))
                 and all(m["requires"] == [] and m["effect"] == "read"
                         for m in manifest["api"]["methods"].values()), "Review new permissions manually")
         proc = subprocess.run([cli, "install", dist, "--installation-id", name, "--yes", "--json"],
@@ -84,7 +87,8 @@ class Trial:
         require(active["status"] == "enabled" and active["release"] == release
                 and active["authority"]["approvedGrants"] == [], "Check active release and grants")
         return dict(previous=old["release"]["releaseId"] if old else None,
-                    active=active["release"], title=manifest["displayName"], grants=[])
+                    active=active["release"], title=manifest["displayName"],
+                    icon=manifest.get("icon"), grants=[])
 
     def exercise(self, name, operation, good, bad, check):
         key = self.api("keys", {"name": "trial-" + uuid.uuid4().hex[:10],

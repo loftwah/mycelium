@@ -33,9 +33,9 @@ def create(folder, scaffold):
         raise ValueError("Use a new App identity")
     lock = json.loads((target / "package-lock.json").read_text())
     for obj in (package, lock, lock["packages"][""]):
-        obj.update(name="stage-relay", version="0.1.0")
+        obj.update(name="stage-relay", version="0.1.1")
     package["fungi"]["appId"] = identity
-    package["fungi"]["app"]["displayName"] = "Stage Relay"
+    package["fungi"]["app"].update(displayName="Stage Relay", icon="run")
     for name, obj in (("package.json", package), ("package-lock.json", lock)):
         (target / name).write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
     (target / "README.md").rename(target / "SPIN-DRAW.md")

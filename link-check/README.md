@@ -2,6 +2,8 @@
 
 Choose **Example**, then **Keep for comparison** and **Fixed example**. The image address changes and both warnings disappear. With your own markup, paste the revised head and choose **Check preview**. The comparison stores the first check in this tab until you replace or clear it. Reports include current field values, changed field names and warning counts. They omit the previous values.
 
+Remove private information first. The report includes public titles, descriptions and image paths. Rejected image addresses stay hidden. Query strings and fragments on image addresses stay out of reports and agent results, so comparison cannot distinguish changes to those parts. The original input still reaches the agent if you send it.
+
 Paste the public HTML head before you announce a release. Choose **Check preview** to compare the first title and image declarations. The example has two titles and no image. **Fixed example** replaces it with one title and an HTTPS image declaration. Undo returns to your previous text. Copy or save a report before closing the App.
 
 The browser processes the markup locally, never opens a pasted address and keeps no history after the tab closes. The preview describes tags. It cannot verify image pixels, a public response or platform rendering. Check the served page separately. Reports contain untrusted text, including any query strings you paste. Keep private data out of this tool.

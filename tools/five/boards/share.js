@@ -23,9 +23,11 @@
  <output role="status" id="board-message"></output>
  <ol id="board-list" aria-label="Board order"></ol>
  <div id="board-compare" hidden>
- <label for="board-split">Compare the first two</label>
+ <div class="bd-keys"><label for="board-split">Compare artwork</label><button id="board-mode" aria-pressed="true">Side by side</button></div>
+ <div id="board-pair"><label>Left<select id="board-left"></select></label><label>Right<select id="board-right"></select></label></div>
+ <output id="board-loading" role="status"></output>
  <div id="board-view"></div>
- <div class="bd-scale"><span>01</span><input type="range" min="0" max="100" value="50" id="board-split"><span>02</span></div>
+ <div class="bd-scale"><span id="board-a">01</span><input type="range" min="0" max="100" value="50" id="board-split"><span id="board-b">02</span></div>
  </div>
  <div id="board-export">
  <label for="board-url">Public board link</label>
@@ -70,6 +72,16 @@
  #board-export,.bd-import,#board-compare{margin-top:14px;padding-top:12px;border-top:1px solid #63666b}
  #board-preview ol{padding-left:24px}
  #board-preview li{margin:9px 0}
+ #board-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+ #board-pair select{display:block;max-width:100%;width:100%;font:500 16px system-ui;color:white;background:#101316;border:1px solid #767e89;border-radius:6px;padding:6px;min-height:44px;margin-top:4px}
+ #board-pair label{min-width:0}
+ #board-view{touch-action:pan-y;cursor:ew-resize;user-select:none}
+ #board-view img{pointer-events:none}
+ #board-view.both{display:flex;flex-direction:row-reverse;gap:2px;cursor:default}
+ #board-view.both img,#board-view.both img:last-child{position:static;clip-path:none;width:calc(50% - 1px)}
+ #board-view.both::after,#board-view.both+.bd-scale{display:none}
+ #board-compare #board-loading:empty{display:none}
+ @media(max-width:520px){#board-pair{grid-template-columns:minmax(0,1fr)}}
  #board-view{position:relative;height:min(34vh,300px);overflow:hidden;border-radius:8px;--split:50%;background:repeating-linear-gradient(45deg,#101215,#101215 2px,#15181c 2px,#15181c 6px)}
  #board-view img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;background:#111417}
  #board-view img:last-child{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
@@ -151,12 +163,74 @@
     for (const url of previews) URL.revokeObjectURL(url);
     previews.clear();
   }
+  const view = get("view"),
+    left = get("left"),
+    right = get("right"),
+    slider = get("split");
+  const number = (side) => String(side.selectedIndex + 1).padStart(2, "0");
+  const mode = get("mode");
+  mode.onclick = () => {
+    const both = view.classList.toggle("both");
+    mode.textContent = both ? "Compare" : "Side by side";
+    mode.setAttribute("aria-pressed", String(!both));
+    if (!both) slider.focus();
+  };
+  function move(e) {
+    if (view.classList.contains("both") || !view.childElementCount) return;
+    const rect = view.getBoundingClientRect();
+    slider.value = String((100 * (e.clientX - rect.left)) / rect.width);
+    split();
+  }
+  view.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || view.classList.contains("both"))
+      return;
+    view.setPointerCapture(e.pointerId);
+    move(e);
+  };
+  view.onpointermove = (e) => {
+    if (view.hasPointerCapture(e.pointerId)) move(e);
+  };
+  function pair(pieces) {
+    for (const [i, side] of [left, right].entries()) {
+      side.replaceChildren(
+        ...pieces.map(
+          (p, j) =>
+            new Option(String(j + 1).padStart(2, "0") + "  " + p.title, p.id),
+        ),
+      );
+      side.selectedIndex = i;
+      side.onchange = () => {
+        const other = side === left ? right : left;
+        if (side.value === other.value) other.value = side.dataset.last;
+        refresh();
+      };
+    }
+    function refresh() {
+      cleanup();
+      get("compare").hidden = false;
+      left.dataset.last = left.value;
+      right.dataset.last = right.value;
+      get("a").textContent = number(left);
+      get("b").textContent = number(right);
+      get("loading").textContent = "Loading previews…";
+      slider.disabled = true;
+      compare(pieces[left.selectedIndex], pieces[right.selectedIndex]);
+    }
+    refresh();
+  }
   function split() {
     const n = get("split").valueAsNumber;
     get("view").style.setProperty("--split", n + "%");
     get("split").setAttribute(
       "aria-valuetext",
-      "First artwork " + n + "%, second artwork " + (100 - n) + "%",
+      left.selectedOptions[0].text +
+        " " +
+        n +
+        "%, " +
+        right.selectedOptions[0].text +
+        " " +
+        (100 - n) +
+        "%",
     );
   }
   get("split").oninput = split;
@@ -185,7 +259,7 @@
       if (ticket !== generation || !panel.open) return;
       const imgs = blobs.map((blob, i) => {
         const img = new Image();
-        img.alt = (i ? "02 · " : "01 · ") + (i ? second : first).alt;
+        img.alt = number(i ? right : left) + " · " + (i ? second : first).alt;
         img.src = URL.createObjectURL(blob);
         previews.add(img.src);
         return img;
@@ -193,14 +267,17 @@
       await Promise.all(imgs.map((img) => img.decode()));
       if (ticket !== generation || !panel.open) return;
       get("view").replaceChildren(imgs[1], imgs[0]);
+      get("loading").textContent = "";
+      slider.disabled = false;
       get("split").value = "50";
       split();
       get("compare").hidden = false;
     } catch {
       if (ticket === generation) {
         cleanup();
-        get("hint").textContent +=
-          " To compare images, put two picks with local previews first.";
+        get("compare").hidden = false;
+        get("loading").textContent =
+          "Preview unavailable. Select two artworks with local images.";
       }
     }
   }
@@ -279,7 +356,7 @@
       ids.length < 2
         ? "Spin needs at least two picks."
         : "Save this order as a file, then open it in Spin.";
-    if (ids.length > 1) compare(...info.pieces);
+    if (ids.length > 1) pair(info.pieces);
   }
   function change(next, text) {
     if (working) return false;

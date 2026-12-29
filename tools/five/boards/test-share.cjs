@@ -79,6 +79,39 @@ async function main() {
       await click("#open-board");
       assert.deepEqual(await order(), ids);
       await visible("#board-split");
+      const previewsReady = () =>
+        p.waitForFunction(
+          () =>
+            document.querySelectorAll("#board-view img").length === 2 &&
+            !document.querySelector("#board-split").disabled,
+        );
+      await previewsReady();
+      await p.selectOption("#board-left", { value: ids[2] });
+      await p.selectOption("#board-right", { value: ids[3] });
+      await previewsReady();
+      await p.selectOption("#board-left", { value: ids[3] });
+      await previewsReady();
+      assert.equal(await p.inputValue("#board-right"), ids[2]);
+      assert.deepEqual(await order(), ids);
+      await click("#board-mode");
+      assert(!(await p.isVisible("#board-split")));
+      assert(
+        await p
+          .locator("#board-view img")
+          .evaluateAll(
+            (images) =>
+              images.length === 2 &&
+              images.every(
+                (image) => getComputedStyle(image).clipPath === "none",
+              ) &&
+              images[1].getBoundingClientRect().right <=
+                images[0].getBoundingClientRect().left,
+          ),
+      );
+      await click("#board-mode");
+      await p.selectOption("#board-left", { value: ids[0] });
+      await p.selectOption("#board-right", { value: ids[1] });
+      await previewsReady();
       if (process.env.SHOTS) {
         await p.screenshot({ path: engine.name() + "-board.png" });
         await p.locator("#board-split").scrollIntoViewIfNeeded();

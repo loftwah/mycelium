@@ -1,6 +1,6 @@
 # Pick artwork in Share and draw a winner in Spin
 
-Open [Share](https://oyster-media.loftwah.workers.dev/apps/maestro-share/). Choose **Archive** and filter for originals. Shortlist the dinner poster and Sunbury. Open the artwork board. Drag the comparison slider or use the arrow keys. Reorder the work, undo a move and check the credits.
+Open [Share](https://oyster-media.loftwah.workers.dev/apps/maestro-share/). Choose **Archive** and filter for originals. Shortlist the dinner poster and Sunbury. Open the artwork board. Choose any two of up to four artworks with Left and Right. Picking the same artwork swaps the pair. Drag across the image, use the slider or press the arrow keys. Choose Side by side for two complete images. The comparison never reorders the file you send to Spin. Reorder the work, undo a move and check the credits.
 
 Choose **Save for wheel** or **Save for slots**. Open [Spin](https://oyster-media.loftwah.workers.dev/apps/maestro-spin/) and choose **Open Share board**. Select the JSON file and check the numbered choices. Apply them, then spin. Check the winning title and credit. Save the result before replacing a finished draw. Finish or abandon any unfinished series first.
 

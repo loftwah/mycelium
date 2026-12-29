@@ -11,9 +11,11 @@ python3 - <<'PY'
 from pathlib import Path
 import json
 apps = sorted(Path('.').glob('*/package.json'))
-assert len(apps) == 11
-from tools.launcher import launcher
-titles = {p.parent.name: p.parent.name for p in apps}
+from tools.launcher import KEYS, launcher
+required = {slug for slug, *_ in KEYS} - {'stage-relay'}
+installed = {p.parent.name for p in apps}
+assert len(required) == 11 and installed in (required, required | {'stage-relay'}), installed
+titles = {slug: slug for slug in required}
 assert launcher(titles).count('aria-keyshortcuts="') == 11
 combined = launcher({**titles, 'stage-relay': 'Stage Relay'})
 assert combined.count('aria-keyshortcuts="') == 12

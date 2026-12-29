@@ -13,6 +13,7 @@ if(process.argv[3]==='boards'){
  actions='let detachBoard=()=>{};\n'+require('../../boards/checkpoint.cjs').actions(detach(actions,'render(record)'))
  member='let syncBookmarks=()=>{};\n'+member.replace('function syncMember(active){','function syncMember(active){syncBookmarks(active);')
  actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
+ actions+='\n'+fs.readFileSync('../../keeps/result.js','utf8')
  const resume="byId('resume-member').onclick=()=>transfer(async()=>{"
  const rendered="render(next)\n  memberStatus.textContent="
  if(member.split(resume).length!==2||member.split(rendered).length!==2)throw Error('Review the saved draw adapter')

@@ -2,6 +2,8 @@
 
 Private working source for [the independent Maestro programme](https://github.com/loftwah/app-composer/issues/997). Open Spin Draw for a speaking order or try Cut Clock to see whether three cuts land on the beat.
 
+[Try a handoff as a host or builder](FIELD-GUIDE.md) · [Delivery and acceptance criteria](https://github.com/loftwah/mycelium/issues/4)
+
 ## Run a show
 
 In Spin Draw, choose Try five names. Open Stage settings, choose Use open mic settings and draw the order. Select Present. If the next act needs a few minutes, use Move to end when their turn comes. Undo restores the order. Save draw keeps the current turn and the two upcoming cues. Copy the ticket if your host declines the file.

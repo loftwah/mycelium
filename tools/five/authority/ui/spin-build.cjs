@@ -1,7 +1,7 @@
 const fs=require('fs'),esbuild=require('../../legacy/node_modules/esbuild'),home=require('path').resolve('../../spin/upstream'),browser=home+'/src/browser'
 const dir=require('path').resolve(process.argv[2]||'bundle')+'/';fs.mkdirSync(dir,{recursive:true})
 const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<script>')[1].split('</script>')[0].replaceAll('../../browser/','./')
-const actions=fs.readFileSync('actions.js','utf8')
+const actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
 const member=fs.readFileSync('member.js','utf8')
 let html=fs.readFileSync('../../spin/start.html','utf8')
  .replace(/<div style="font:600 13px system-ui;text-align:center;padding:5px;background:#20242a;color:white">.*?<\/div>/,fs.readFileSync('controls.html','utf8'))
@@ -30,7 +30,7 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  .replace('    session = next;','    session = next; localUpdate(next);')
  .replace('    if (playing) return;\n    playing = true;', '    if (playing || transferring || modal.open || shareDialog.open) return;\n    playing = true; syncTransfer();')
  .replace('      playing = false;','      playing = false; syncTransfer();')
- .replace('  if (example) {\n    showResult(',actions.replace('let transferring=false',()=>member+'\nlet transferring=false')+'  if (example) {\n    showResult(')
+ .replace('  if (example) {\n    showResult(',()=>actions.replace('let transferring=false',()=>member+'\nlet transferring=false')+'  if (example) {\n    showResult(')
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.
  const replay=src.indexOf("get('spin-again').addEventListener('click'")
  const redirect=src.indexOf('if(slots && !quick){',replay)

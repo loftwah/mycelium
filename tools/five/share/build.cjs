@@ -38,7 +38,7 @@ async function compile(stage='production',wall=path.join(here,'wall.js')){
  const payload=JSON.stringify({data,retired,stage})
  const digest=sha(payload)
  const js='(()=>{'+services+';const {galleryPage,artworkFilters,artworkLabel}=catalogueServices;const snapshot='+JSON.stringify(payload)+', catalogue="'+digest+'";\n'+read(wall)+'\n})()'
- return {js,digest,stage,poster:data.find(x=>x.assetId==='composer-spin-arcade-all')}
+ return {js,digest,stage,data,poster:data.find(x=>x.assetId==='composer-spin-arcade-all')}
 }
 async function build(){
  const {js,digest,poster}=await compile()

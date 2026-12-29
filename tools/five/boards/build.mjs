@@ -1,0 +1,42 @@
+import {execFileSync} from 'node:child_process'
+import {resolve,join} from 'node:path'
+import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {bundle} from './tools.mjs'
+const here=import.meta.dirname,authority=join(here,'../authority')
+const [assets,root]=process.argv.slice(2,4).map(x=>resolve(x))
+process.env.ORIGINALS=assets
+const {compile}=await import('../share/build.cjs')
+const {js,data,digest}=await compile('production',join(here,'../live/wall.js'))
+const boardTools=bundle(data,digest)
+const read=file=>readFileSync(file,'utf8')
+function insert(src,needle,addition){
+ assert.equal(src.split(needle).length,2,'Original integration point changed: '+needle)
+ return src.replace(needle,()=>addition+needle)
+}
+mkdirSync(root)
+const run=(script,...args)=>execFileSync(process.execPath,[script,...args],{cwd:script==='spin-build.cjs'?join(authority,'ui'):authority,stdio:'inherit'})
+for(const name of process.argv.length===4?['spin','share']:process.argv.slice(4)){
+ assert(['spin','share'].includes(name))
+ const spin=name==='spin',out=join(root,name),source=join(assets,'projects',name)
+ mkdirSync(out)
+ const backend=spin?join(out,'backend'):join(here,'../live/backend')
+ if(spin)run('prepare.mjs',backend)
+ for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
+  const client=join(out,mode+'-client'),ui=join(client,'bundle')
+  mkdirSync(client)
+  copyFileSync(join(source,'package.json'),join(client,'package.json'))
+  cpSync(join(source,'bundle'),ui,{recursive:true})
+  if(spin)run('spin-build.cjs',ui,'boards')
+  else {
+   const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+read(join(here,'share.js'))+'\n}\n')
+   writeFileSync(join(ui,'gallery.js'),gallery)
+   copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
+  }
+  const html=join(ui,'index.html')
+  writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
+  writeFileSync(join(ui,'boards.js'),boardTools)
+  run('make-bridge.mjs',sdk,join(ui,'bridge.js'),name)
+  run('pack.mjs',client,backend,join(out,mode),sdk)
+ }
+}

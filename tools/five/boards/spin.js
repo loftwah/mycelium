@@ -1,0 +1,194 @@
+
+;(() => {
+  // This adapter runs inside Spin's mount(). Only the archive resolver reads file data.
+  const station = byId('station')
+  const node = (parent, tag, text, id) => {
+    const el = document.createElement(tag)
+    if (id) el.id = id
+    if (text) el.textContent = text
+    if (tag === 'button') el.type = 'button'
+    parent.append(el)
+    return el
+  }
+  const open = node(station, 'button', 'Open Share board', 'open-board')
+  const file = node(station, 'input', '', 'board-file')
+  file.type = 'file'
+  file.accept = '.json,application/json'
+  file.hidden = true
+  file.setAttribute('aria-label','Share board file')
+  const status = node(station, 'span', '', 'board-status')
+  status.setAttribute('role','status')
+  hint.before(open,file,status)
+  const review = node(document.body, 'dialog', '', 'board-review')
+  review.setAttribute('aria-labelledby','board-heading')
+  const label = node(review, 'small')
+  const heading = node(review, 'h2', '', 'board-heading')
+  heading.tabIndex=-1
+  const list = node(review, 'ol', '', 'board-choices')
+  const summary = node(review, 'p', '', 'board-summary')
+  const actions = node(review,'div')
+  const cancel = node(actions, 'button', 'Cancel', 'board-cancel')
+  const use = node(actions, 'button', '', 'board-apply')
+  const winner = document.createElement('section')
+  winner.id = 'board-winner'
+  winner.hidden = true
+  winner.setAttribute('aria-label','Selected artwork')
+  panel.after(winner)
+  node(document.head, 'style', `
+    #station #open-board{background:#baf764;color:#191c21}
+    #board-status{overflow-wrap:anywhere;color:#d0fa9a}
+    #board-status:empty{display:none}
+    #board-review,#board-winner{font:500 15px/1.45 system-ui,sans-serif;color:#f5f8fa;background:#1d2026;border:1px solid #565d67;border-radius:15px;box-sizing:border-box;overflow-wrap:anywhere;text-align:left}
+    #board-review{margin:auto;inset:0;max-height:91dvh;overflow:auto;padding:18px;width:min(94vw,550px)}
+    #board-review::backdrop{background:#0d1018b8}
+    #board-review h2,#board-winner h2{font:700 22px/1.2 system-ui;color:white;margin:6px 0 12px}
+    #board-review small,#board-winner small{font:700 12px/1.4 ui-monospace,monospace;color:#baf764;letter-spacing:1.4px}
+    #board-choices{list-style:none;display:grid;padding:0;gap:7px;margin:12px 0}
+    #board-choices li{display:block;padding:10px 12px;background:#12151b;border-radius:8px;border-left:3px solid #ff9660}
+    #board-choices li span,#board-winner span{display:block;color:#cfdae7;margin:4px 0 0}
+    #board-review details,#board-winner details{margin:0;padding:0;font:400 13px/1.45 system-ui;color:#c9d1dc}
+    #board-review summary,#board-winner summary{font-weight:650;padding:8px 0;min-height:36px;margin:0;color:#eef1f6;cursor:pointer}
+    #board-summary{color:#f3f6fb;margin:10px 0 16px}
+    #board-review>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+    #board-review button{font:700 14px system-ui;min-height:44px;padding:8px 14px;border-radius:7px;border:none;background:#e4e7ec;color:#171a20;box-shadow:inset 0 -3px #0002;cursor:pointer}
+    #board-review #board-apply{background:#baf764}
+    #board-review :focus-visible:not(h2),#board-winner :focus-visible{outline:3px solid #a4dbff;outline-offset:2px}
+    #board-winner{padding:15px;margin:0;width:100%;min-width:0;grid-column:1/-1}
+    #board-winner[hidden],#board-review [hidden]{display:none!important}
+  `)
+  let pending, applied, previousWinner
+  function info(parent,piece) {
+    node(parent,'span',piece.credit)
+    const details=node(parent,'details')
+    node(details,'summary','Artwork details')
+    node(details,'span',piece.alt)
+    node(details,'span','Archive ID · '+piece.id)
+    node(details,'span','Revision · '+piece.revision)
+    node(details,'span','Record · '+piece.record)
+  }
+  const usable=()=>{
+    let reason=''
+    if (playing || transferring || gesture || modal.open || shareDialog.open || setup.inert) reason='Wait for the current action to finish.'
+    else if (session?.status==='open') reason='Finish or abandon this series before opening a board.'
+    else if (!session && arcade() && (game.pulls || spark.active)) reason='Finish the current game before opening a board.'
+    else if (!wheelEditor || currentId || example) reason='Open a fresh wheel to use this board.'
+    else if (typeof window.resolveMaestroBoard!=='function') reason='This build could not load the Share archive.'
+    if (reason) status.textContent=reason
+    return !reason
+  }
+  const matches=(config,expected)=>config?.question===expected?.question&&
+    config.entries.length===expected.entries.length&&config.entries.every((entry,i)=>entry===expected.entries[i])
+  const updateWinner=()=>{
+    const piece=applied&&session?.status==='completed'&&session.winner>=0&&
+      matches(session.config,applied)&&applied.pieces[session.winner]
+    if (piece===previousWinner)return
+    previousWinner=piece
+    winner.hidden=!piece
+    winner.replaceChildren()
+    delete winner.dataset.artworkId
+    if(piece){
+      winner.dataset.artworkId=piece.id
+      node(winner,'small','SHARE / ARCHIVE MATCH')
+      node(winner,'h2',piece.title)
+      info(winner,piece)
+      status.textContent='Selected artwork · '+piece.title+' · '+piece.credit
+    }else if(applied){
+      status.textContent=''
+    }
+  }
+  // Result state also changes on replay, resume and file import.
+  const observer=new MutationObserver(updateWinner)
+  observer.observe(panel,{attributes:true,attributeFilter:['data-state']})
+  observer.observe(get('series'),{childList:true})
+  open.onclick=()=>{if(usable())file.click()}
+  file.onchange=async()=>{
+    const input=file.files[0]
+    file.value=''
+    if(!input||review.open||!usable())return
+    const original=session
+    let resolved
+    await transfer(async()=>{
+      try{
+        if(input.size>65536)throw Error()
+        resolved=window.resolveMaestroBoard(JSON.parse(await input.text()))
+      }catch{
+        status.textContent='Board unavailable. Check the choices in Share and export a new board from this archive.'
+      }
+    })
+    if(!resolved||!usable()||session!==original)return
+    const {pieces,entries,question:prompt,slots:reels}=resolved
+    const single=pieces.length===1
+    const config=single?null:validateSpinConfig({question:prompt,entries,bestOf:1})
+    if(!pieces.length||pieces.length!==entries.length||(!single&&!config)){
+      status.textContent='These choices cannot be used in Spin. Review the board in Share.'
+      return
+    }
+    list.replaceChildren()
+    for (const [index,piece] of pieces.entries()){
+      const row=node(list,'li')
+      node(row,'strong',entries[index])
+      if(entries[index]!==String(index+1)+'. '+piece.title)node(row,'span',piece.title)
+      info(row,piece)
+    }
+    pending={pieces,config,reels,original}
+    status.textContent=''
+    heading.textContent=prompt
+    label.textContent='SHARE / '+(reels?'SLOTS':'WHEEL')+' · '+pieces.length+(single?' CHOICE':' CHOICES')
+    summary.textContent=single?'Spin needs at least two choices. Add another artwork in Share.':
+      (session?'Save the finished result or keep its ID before replacing it. ':'This replaces the current choices. ')+
+      'You can edit them before spinning. Saving to Oyster stays off unless you choose it again.'
+    use.textContent=reels?'Use in Slots':'Use on wheel'
+    use.hidden=single
+    cancel.textContent=single?'Close':'Cancel'
+    review.showModal()
+    review.scrollTop=0
+    heading.focus({preventScroll:true})
+    review.scrollTop=0
+  }
+  cancel.onclick=()=>review.close()
+  review.onclose=()=>{pending=undefined;list.replaceChildren()}
+  use.onclick=()=>{
+    if(!review.open||!pending?.config||pending.original!==session||!usable()){review.close();return}
+    const {pieces,config,reels}=pending
+    const launcher=get('browse-wheels')
+    if(!launcher){review.close();status.textContent='Open a fresh wheel to use this board.';return}
+    // Return a closed result to the original, editable setup without navigating.
+    if(session){
+      session=undefined
+      memberId=owner=example=''
+      delete panel.dataset.state
+      panel.removeAttribute('data-celebrate')
+      setup.hidden=false
+      get('spin-now').hidden=false
+      get('edit-choices').hidden=false
+      for(const key of ['edit-copy','spin-again','stage-replay','session','next-game','draw','auto','finish','abandon','waiting','nearby'])get(key).hidden=true
+      root.removeAttribute('data-session-links')
+      bestOf.disabled=false
+    }
+    optIn.checked=false
+    memberStatus.textContent=''
+    foldLookup()
+    hint.textContent=localMessage
+    syncTransfer()
+    showError('')
+    show.clear()
+    challenge=undefined
+    spark.reset()
+    game=initialMatch()
+    quick=reels
+    sparkMode=false
+    slots=reels
+    displayLabels()
+    launcher.dispatchEvent(new CustomEvent('wheelmix',{detail:config}))
+    review.close()
+    if(!matches(draftConfig(),config)){
+      applied=undefined;updateWinner()
+      status.textContent='Spin could not apply this board. Check the current choices.'
+      return
+    }
+    applied={...config,pieces}
+    updateWinner()
+    status.textContent='Board loaded. Review or edit the choices before spinning.'
+    get('spin-now').focus()
+  }
+})()

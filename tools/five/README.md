@@ -1,5 +1,7 @@
 # Five private Maestro clients
 
+[Pick artwork in Share and draw a winner in Spin](boards/README.md). The board editions retain member storage and the private library.
+
 [Spin member edition](authority/README.md) adds optional shared state and revocable read codes. Use the member build to test stale turns. Offline checkpoint copies remain independent.
 
 Sign in to your own Oyster host, then open an app. Save your work before closing. These are private browser clients running inside a self-hosted Oyster installation. Managed Team acceptance remains open in [#41](https://github.com/loftwah/mycelium/issues/41).

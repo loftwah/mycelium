@@ -49,3 +49,17 @@ for mode,expected_root in pins.items():
     if receipt['releaseDigest']!=expected_root or receipt['capabilities']!=[]:
         raise ValueError(f'Share library mismatch for {mode}')
     print('Verified Share library',mode,expected_root,flush=True)
+
+node(here/'boards','test.mjs',src)
+node(here/'boards','build.mjs',src,out/'boards')
+pins=json.loads((here/'boards/pins.json').read_bytes())
+for app,previous in [('spin','member'),('share','library')]:
+    for mode in ['legacy','modern']:
+        receipt=json.loads((out/'boards'/app/mode/'receipt.json').read_bytes())
+        baseline=json.loads((out/previous/mode/'receipt.json').read_bytes())
+        for key in ('appId','deps','api','capabilities','backend','bridge'):
+            if receipt[key]!=baseline[key]:
+                raise ValueError(f'{app} {mode} changed {key}')
+        if receipt['releaseDigest']!=pins[app][mode]:
+            raise ValueError(f'Board edition mismatch for {app} {mode}')
+        print('Verified board edition',app,mode,receipt['releaseDigest'],flush=True)

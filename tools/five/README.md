@@ -47,3 +47,13 @@ python3 tools/five/check-drawing.py first.excalidraw second.excalidraw
 ```
 
 The check compares all ordered element fields and embedded files. Missing or null boundElements counts as an empty list. Viewport, document origin and editor preferences are outside this comparison. A passing file check leaves draft storage open.
+
+### Paperwork after losing the connection
+
+Use the paperwork-fonts output with the matching Oyster version. The adapter verifies the original JavaScript and five TTF files before embedding the fonts in the editor module. It handles PDF.js standard fonts and the editor’s own Space Grotesk requests. It adds no backend, permissions or document storage. This protects repeated opens in a running tab. Starting the app offline, untested fonts and documents requiring other resources still need separate checks.
+
+Use only the [fictional acceptance pack](https://github.com/loftwah/app-composer-paperwork/tree/c8a652d/tests/fixtures/paperwork-fixtures). Open the mixed interactive document, disconnect the browser after the fields appear and enter the expected answers. Check the locked ID, text limits, keyboard radio controls, lists and second page. Save and open the download while still disconnected. With an unsaved edit, try the password fixture and cancel. Try the damaged file. In both cases the edit must survive. Verify the downloaded fields and widget appearances with Python and pypdf. Inspect rendered pages separately.
+
+```sh
+python3 tools/five/forms/check.py "$FIXTURE_DIRECTORY" completed.pdf
+```

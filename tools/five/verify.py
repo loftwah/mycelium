@@ -75,3 +75,12 @@ for mode in ['legacy','modern']:
     if receipt['releaseDigest']!=pins[mode] or receipt['capabilities']!=[]:
         raise ValueError(f'Linkarooie edition mismatch for {mode}')
     print('Verified Linkarooie member collection',mode,receipt['releaseDigest'],flush=True)
+
+forms=here/'forms'
+subprocess.run([sys.executable,forms/'build.py',src,out/'paperwork-fonts'],check=True)
+for mode,expected_digest in json.loads((forms/'pins.json').read_bytes()).items():
+    result=json.loads((out/'paperwork-fonts'/mode/'receipt.json').read_bytes())
+    original=json.loads((out/'paperwork'/mode/'receipt.json').read_bytes())
+    if result['digest']!=expected_digest or any(result[k]!=original[k] for k in ['appId','bridge','declaration','assets']):
+        raise ValueError(f'Paperwork {mode} font package mismatch')
+    print('Verified Paperwork font package',mode,result['digest'],flush=True)

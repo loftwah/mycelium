@@ -38,3 +38,9 @@ Edit the caption. Save a draft file under Review for X. This plain JSON includes
 The original share-x-handoff.ts builds the review URL locally. Opening that URL yourself sends your text to X. Add the artwork and alt text yourself. A posting note records what you say happened. It cannot verify publication. After a timeout check X before trying again.
 
 Run handoff.cjs with SHARE_HOST pointing at a trusted installer test adapter exporting open(browser, releaseId), NODE_PATH pointing at Playwright dependencies, and arguments for the evidence directory and local or remote. The adapter must return page and f for the installed frame. The test reads share/local.log for the release, downloads six files and their descriptions in each browser and checks recovery across contexts. Only local runs intercept a damaged image.
+
+## Find campaign originals in Archive
+
+Choose Archive and With originals. There are 27 originals in this private installation. Search File details only for it-kept-working. Open the artwork and choose Save image. Check for the 1600 × 900 PNG. Campaigns uses the same file. Contact sheets use the separately verified JPEG preview for this item. The other five use the same image for both purposes.
+
+The build checks the file, artwork digest and revision against the original catalogue. It attaches local paths after the archive has been verified. Existing board, shortlist and catalogue IDs remain stable. Run gallery.cjs with the same host adapter as handoff.cjs. Only local tests intercept image requests. These checks cover the installed snapshot. Recheck rights and availability in Maestro before publishing.

@@ -1,5 +1,5 @@
 import {stageKeeps} from '../keeps/stage.mjs'
-import {campaigns} from '../campaigns/stage.mjs'
+import {campaigns,galleryOriginals} from '../campaigns/stage.mjs'
 import {sheets,privateWall} from '../sheets/stage.mjs'
 import {prepare,board} from '../reviews/stage.mjs'
 import {stage} from '../instruments/stage.mjs'
@@ -38,7 +38,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
-   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())):gallery)
+   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui):gallery)
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }
   const html=join(ui,'index.html')

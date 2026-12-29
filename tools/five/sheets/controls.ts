@@ -23,7 +23,12 @@ window.installSheets = ({ panel, get, items, check, ids, privateOptions }) => {
       x.live ||
       !x.full ||
       !x.original ||
-      x.original.url !== x.previewUrl ||
+      (x.original.url !== x.previewUrl &&
+        !(
+          x.assetId === "it-kept-working" &&
+          x.sheetPreview === "./workshop-preview.jpg" &&
+          /^[a-f0-9]{64}$/.test(x.sheetHash)
+        )) ||
       !/^\.\/[a-zA-Z0-9_./-]+$/.test(x.full) ||
       x.full.includes("..") ||
       !/^[a-f0-9]{64}$/.test(x.original.sha256)
@@ -90,7 +95,7 @@ async function render(board, file, signal, progress, library = null) {
   const sources = board.pieces.map(({ id, revision, title, credit, alt }) => {
     const x = file(id);
     if (!x || x.revision !== revision) throw Error();
-    expected.set(id, x.original.sha256);
+    expected.set(id, x.sheetHash ?? x.original.sha256);
     return {
       id,
       title,
@@ -119,7 +124,7 @@ async function render(board, file, signal, progress, library = null) {
       signal.throwIfAborted();
       return new Response(blob, { headers: { "Content-Type": blob.type } });
     }
-    const r = await fetch(x.full, {
+    const r = await fetch(x.sheetPreview ?? x.full, {
       cache: "no-store",
       redirect: "error",
       signal,

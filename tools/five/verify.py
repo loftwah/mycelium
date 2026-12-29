@@ -126,7 +126,7 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     originals=json.loads((here/'campaigns/images.json').read_bytes())
     if len(originals)!=6:
         raise ValueError('Expected six original campaign images')
-    base['assets']+=len(originals)
+    base['assets']+=len(originals)+1  # Separate, revision-checked workshop preview
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(
             result[k]!=base[k] for k in base if k not in ('releaseId','releaseDigest','sourceRevision')):
         raise ValueError(f'Share archive sheet mismatch for {mode}')

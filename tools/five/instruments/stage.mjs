@@ -51,6 +51,7 @@ export function stage(ui) {
   ]) {
     edit(name, (source) => source.replaceAll("/sp16/", "./sp16/"));
   }
+  edit("jam.js", adaptJam);
   edit("skins.js", (source) =>
     source
       .replace(
@@ -91,5 +92,18 @@ export function stage(ui) {
       "export async function offline(remove = false) {",
       'export async function offline(remove = false) {\n  if (window.parent !== window) throw Error("Open Spin online in its own tab to install the offline player. Export your project first.");',
     ),
+  );
+}
+
+function adaptJam(source) {
+  const start = source.indexOf("  // Compare onset energy");
+  const end = source.indexOf("function localTrack(", start);
+  assert(start > 0 && end > start);
+  return (
+    source.slice(0, start) +
+    "  return { peaks, bpm: pulse(attacks, rate, hop) };\n}\n" +
+    readFileSync(join(import.meta.dirname, "pulse.js"), "utf8") +
+    "\n" +
+    source.slice(end)
   );
 }

@@ -40,3 +40,5 @@ PY
 python3 tools/concurrent_weekend.py > /dev/null
 python3 tools/round3/test_trial.py
 node tools/round3/managed/check.mjs
+
+node tools/five/instruments/pulse.test.cjs

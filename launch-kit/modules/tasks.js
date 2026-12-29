@@ -4,13 +4,49 @@ import markup from "../profile.html?raw";
 import common from "../style.css?inline";
 import cardStyle from "../profile.css?inline";
 
-const pictures = Object.fromEntries(Object.entries(import.meta.glob("../examples/*.png",
-    {eager: true, query: "?inline", import: "default"}))
+const files = Object.fromEntries(Object.entries(import.meta.glob("../examples/*.png",
+    {eager: true, query: "?url", import: "default"}))
     .map(([file, src]) => [file.split("/").pop(), src]));
 const recipes = Object.fromEntries(Object.entries(import.meta.glob("../examples/*.json",
     {eager: true, import: "default"}))
     .map(([file, value]) => [file.split("/").pop().slice(0, -5), value]));
 const byId = id => document.getElementById(id);
+// Fetch the bundled samples separately so the editor can start on a slow link.
+// Retain the bytes for this tab only, even when the host sends no-store.
+const pictures = {};
+const loads = new Map();
+function picture(file) {
+    if (!Object.hasOwn(files, file)) return Promise.reject(Error("Unknown artwork."));
+    if (!loads.has(file)) {
+        loads.set(file, fetch(files[file], {priority: "low"}).then(async response => {
+            if (!response.ok) throw Error("Example artwork unavailable.");
+            const blob = await response.blob();
+            pictures[file] = URL.createObjectURL(blob);
+            return blob;
+        }).catch(() => {
+            loads.delete(file);
+            throw Error("Reconnect to load this example. Your current artwork is safe.");
+        }));
+    }
+    return loads.get(file);
+}
+function prepareExamples() {
+    const status = byId("sample-progress");
+    status.textContent = "Preparing examples for offline use…";
+    Promise.allSettled(Object.keys(files).map(picture)).then(results => {
+        const ready = results.every(x => x.status === "fulfilled");
+        status.textContent = ready ? "Examples ready offline" : "Some examples need a connection.";
+        byId("retry-examples").hidden = ready;
+        if (panel.shadowRoot) for (const img of panel.shadowRoot.querySelectorAll("img[data-art]")) {
+            if (pictures[img.dataset.art]) img.src = pictures[img.dataset.art];
+        }
+    });
+}
+function thumbnail(img, file) {
+    img.dataset.art = file;
+    img.removeAttribute("src");
+    picture(file).then(() => { img.src = pictures[file]; }).catch(() => {});
+}
 const panel = byId("card-panel");
 const workspace = byId("workspace");
 const help = byId("guide");
@@ -27,7 +63,7 @@ function mount(example) {
     const editor = template.content.querySelector("#editor");
     editor.querySelector(".task-nav").remove();
     for (const img of editor.querySelectorAll("img[src]"))
-        img.src = pictures[img.getAttribute("src").split("/").pop()];
+        thumbnail(img, img.getAttribute("src").split("/").pop());
     const styles = document.createElement("style");
     styles.textContent = common + cardStyle;
     root.append(styles, editor);
@@ -46,7 +82,7 @@ function mount(example) {
             if (dest) focusSection(dest);
         }
     });
-    return mountProfile(root, pictures, recipes, example);
+    return mountProfile(root, thumbnail, picture, recipes, example);
 }
 
 function focusSection(node) {
@@ -96,3 +132,5 @@ document.querySelector(".skip").onclick = event => {
     event.preventDefault();
     select(active, true);
 };
+byId("retry-examples").onclick = prepareExamples;
+prepareExamples();

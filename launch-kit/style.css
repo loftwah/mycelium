@@ -2092,3 +2092,8 @@ main .task-nav { gap: 6px 10px; }
   #task-bar button{padding:7px 2px;font-size:14px}
 }
 @media(forced-colors:active){#task-bar button[aria-pressed=true]{outline:3px solid Highlight}}
+
+#task-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#task-bar .sample-readiness {font-size:13px;line-height:1.35}
+#task-bar #retry-examples[hidden] {display:none}
+@media(max-width:530px){#task-bar .task-nav{width:100%}}

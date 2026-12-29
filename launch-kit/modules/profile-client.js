@@ -1,10 +1,10 @@
-import { cardReceipt, openCard, privateProject, profileSeed, } from "./profile-import.js";
+import { cardReceipt, openCard, privateProject, } from "./profile-import.js";
 import { PRESETS, recipe, validateRecipe, renderProfile, } from "./profile.js";
 import { decodeSource } from "./processing.js";
 import { zip } from "./archive.js";
 import {save as saveWithHost} from "../oyster-frame.js";
 
-export function mountProfile(root, pictures, recipes, example) {
+export function mountProfile(root, thumbnail, picture, recipes, example) {
 const $ = (id) => root.getElementById(id);
 const form = $("profile-controls");
 let state = recipe(), revision = 0, recipeRead = 0, pendingExample, renderPending = false, canRestoreAfterPick = false, controller = new AbortController(), timer, current, url;
@@ -129,7 +129,8 @@ saveProject.onclick = async () => {
             !projectPanel.open ||
             projectPanel.hidden)
             return;
-        download(bytes, "private-profile.zip", "application/zip", projectStatus);
+        await download(bytes, "private-profile.zip", "application/zip", projectStatus);
+        if (attempt !== projectAttempt) return;
         projectStatus.textContent =
             "Check your downloads for private-profile.zip. Open it on your other device with Open saved card.";
     }
@@ -154,6 +155,10 @@ function savedDownload(image) {
     const recovery = $("recover");
     recovery.href = URL.createObjectURL(new Blob([image.bytes], { type: "image/png" }));
     recovery.download = image.name;
+    if (window.parent !== window) recovery.onclick = event => {
+        event.preventDefault();
+        void saveWithHost(image.bytes, image.name, "image/png");
+    };
     recovery.hidden = false;
 }
 function clearRecovery() {
@@ -162,6 +167,7 @@ function clearRecovery() {
         URL.revokeObjectURL(recovery.href);
     recovery.hidden = true;
     recovery.removeAttribute("href");
+    recovery.onclick = null;
     showEditActions();
 }
 function showEditActions() {
@@ -398,7 +404,7 @@ for (const preset of PRESETS) {
     button.className = "preset";
     button.dataset.preset = preset.id;
     const image = document.createElement("img");
-    image.src = pictures[`preset-${preset.id}.png`];
+    thumbnail(image, `preset-${preset.id}.png`);
     image.alt = "";
     const label = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small");
     strong.textContent = preset.name;
@@ -492,10 +498,6 @@ function restore(next, sources = {}) {
                 ? `Choose the original ${role}: ${ref.path}`
                 : `No ${role} selected.`);
     }
-}
-function importValue(raw) {
-    restore(profileSeed(raw));
-    void render();
 }
 $("recipe").addEventListener("change", async () => {
     const input = $("recipe"), files = Array.from(input.files ?? []);
@@ -786,11 +788,7 @@ async function loadExample(id) {
         for (const role of ["portrait", "banner"]) {
             const path = next.assets[role]?.path;
             if (!path) continue;
-            const source = pictures[path];
-            if (!source) throw Error("Example artwork unavailable. Choose a local file.");
-            const response = await fetch(source, {signal});
-            if (!response.ok) throw Error("Example artwork unavailable. Your edits are safe.");
-            selected[role] = await response.blob();
+            selected[role] = await picture(path);
         }
         if (signal.aborted)
             return;

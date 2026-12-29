@@ -23,3 +23,13 @@ const pending=sendPoster({ui:{requestBrowserAction(request){
 assert.deepEqual(events,['encode','send'])
 assert.equal((await pending).reason,'no-user-gesture')
 assert.throws(()=>posterBytes({toDataURL:()=> 'data:,'}))
+
+import {manualPicture} from './src/export.mjs'
+const preview={removeAttribute(name){delete this[name]}}
+for(const invalid of [()=> 'data:,',()=>{throw new Error('No canvas')}]) {
+ assert.equal(manualPicture(picture,preview,'Nine'),true)
+ assert.equal(preview.hidden,false)
+ assert.equal(manualPicture({toDataURL:invalid},preview,'Nine'),false)
+ assert.equal(preview.hidden,true)
+ assert.equal(preview.src,undefined)
+}

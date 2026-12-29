@@ -1,4 +1,4 @@
-import {sendPoster} from './export.mjs'
+import {sendPoster,manualPicture} from './export.mjs'
 import {rank,sample} from './backend/rank.mjs'
 const el=id=>document.getElementById(id), c=el('poster'),g=c.getContext('2d')
 const colours={Ink:['#201448','#c9b4ff','#ff6745','#f2f4ff'],Flame:['#361423','#fffbf7','#ffa991','#ff5427'],Tide:['#012d34','#6beac0','#b0f6ff','#fcfdff']}
@@ -111,9 +111,11 @@ el('edit').onclick=()=>el('title').focus()
 el('view').onclick=()=>{c.focus();c.scrollIntoView({block:'start'})}
 function manual(){
  if(el('png').disabled)return
- el('manual').src=c.toDataURL('image/png');el('manual').alt=el('alt').value;el('manual').hidden=false
+ const ready=manualPicture(c,el('manual'),el('alt').value)
+ el('picture-help').textContent=ready?'Hold the picture or right-click it to save.':'The picture isn’t ready. Save the board and reopen it to try again.'
+ return ready
 }
-el('fallback').ontoggle=()=>{if(el('fallback').open)manual()}
+el('fallback').ontoggle=()=>{if(el('fallback').open&&el('manual').hidden)manual()}
 el('load').onchange=async e=>{
  const f=e.target.files[0],v=version;e.target.value=''
  if(!f)return
@@ -142,19 +144,26 @@ async function save(poster){
   if(current!==version||id!==saveId)return
   if(result?.kind==='saved'){el('status').textContent='Save request accepted.';return}
   el('fallback').open=true
-  el('status').textContent=poster?'Hold the picture below or right-click it to save.':'Copy the board below into a JSON file.'
-  if(poster){manual();el('manual').scrollIntoView()}
-  else{el('board').focus();el('board').select()}
+  if(poster&&manual()){
+   el('status').textContent='Save the picture below by hand.'
+   el('manual').scrollIntoView()
+  }else{
+   el('status').textContent=poster?'Picture unavailable. Save the editable board instead.':'Copy the board below into a JSON file.'
+   el('board').focus();el('board').select()
+  }
   return
  }
  const download=blob=>{
-  if(!blob){el('status').textContent='Could not save. Try Copy or save by hand.';return}
+  if(!blob){
+   if(current===version&&id===saveId)el('status').textContent='Could not save. Try Copy or save by hand.'
+   return
+  }
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob);a.download=name;a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   if(current===version&&id===saveId)el('status').textContent='Check your downloads for '+name+'.'
  }
- if(poster)c.toBlob(download,mime)
+ if(poster){try{c.toBlob(download,mime)}catch{download(null)}}
  else download(new Blob([board],{type:mime}))
 }
 el('png').onclick=()=>save(true)

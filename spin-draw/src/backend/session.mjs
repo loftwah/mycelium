@@ -15,6 +15,7 @@ export function encode(sheet) {
     teams: sheet.teams,
     picks: sheet.result.turns.map((name) => entries.indexOf(name)),
     cursor: sheet.cursor,
+    stage: sheet.stage,
   });
 }
 
@@ -27,7 +28,16 @@ export function restore(text) {
     return fail(invalid);
   }
   if (data?.format !== "spin-draw/1") return fail(invalid);
-  const { entries, teams, picks, cursor } = data;
+  const { entries, teams, picks, cursor, stage } = data;
+  if (
+    stage !== undefined &&
+    (!stage ||
+      typeof stage.title !== "string" ||
+      stage.title.length > 48 ||
+      /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(stage.title) ||
+      ![0, 1, 2].includes(stage.ahead))
+  )
+    return fail(invalid);
   if (
     !Array.isArray(entries) ||
     entries.length > 160 ||
@@ -66,7 +76,15 @@ export function restore(text) {
     order: orderText(state),
     groups: teams ? splitTeams(state) : undefined,
   };
-  return { sheet: { names, teams, result, cursor } };
+  return {
+    sheet: {
+      names,
+      teams,
+      result,
+      cursor,
+      stage: stage ? { title: stage.title, ahead: stage.ahead } : undefined,
+    },
+  };
 }
 
 // Each action consumes the supplied snapshot. Retrying with the same ticket is safe.

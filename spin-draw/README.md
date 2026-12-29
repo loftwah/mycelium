@@ -16,9 +16,11 @@ The Spin modules come from loftwah/app-composer a0266bfea0b293523af0202960d725fa
 
 ## Running a room
 
-Choose Present to put one name on screen and hide the list. Use the arrow keys or Next and Back to move between speakers. If someone steps out, choose Move to end. Everyone else keeps their place. Press Escape or choose Exit stage to return to the full list. Print from the full list for a paper copy.
+Choose Present to put one name on screen and hide the list. For a gig, open Stage settings and choose Use open mic settings. You’ll see the current act and the next two so they can get ready. Change the event name and choose how many people to show before you project it. Use the arrow keys or Next and Back to move between speakers. If someone steps out, choose Move to end. Everyone else keeps their place. Press Escape or choose Exit stage to return to the full list. Print from the full list for a paper copy.
 
-Save draw downloads spin-draw.json. If downloads are blocked, copy the ticket in the field that appears. Open draw reads a file. Paste a saved draw accepts the same text from an agent or another browser. A valid ticket restores the original list, exact order and current speaker, or all the teams. A damaged ticket leaves the current list alone. Use Undo to reverse an import. Choose Edit list to reuse the same names for a new draw.
+Open Change line-up to add a late arrival, correct a name, move an act or withdraw someone. Positions count from the top, including people who’ve already spoken. Moving an act keeps the mic with the same person. Move to end passes the mic to the next person. Withdrawing the final speaker steps back one turn if nobody follows. Tap a name in the running order to go straight to their turn. Use Undo or Redo if you make a mistake.
+
+Save draw downloads spin-draw.json. If downloads are blocked, copy the ticket in the field that appears. Open draw reads a file. Paste a saved draw accepts the same text from an agent or another browser. A valid ticket restores the names, exact order and current speaker, or all the teams. Version 0.4.0 also saves your event title and display settings. Earlier versions can read the draw but drop the new settings when they save it again. A damaged ticket leaves the current list alone. Use Undo to reverse an import. Choose Edit list to reuse the same names for a new draw.
 
 Tickets are editable plain text. Anyone with a copy can read every name or change the outcome. Only share a ticket with people who should have the full list. A ticket has no live connection to its creator. Agree who holds the current turn before handing it over.
 
@@ -26,10 +28,10 @@ Pass a ticket to an agent with SPIN_DRAW.draw({ticket, action:"show"}). Use "nex
 
 ## Shortcuts and limits
 
-Use Next and Back to keep your place. The highlighted speaker changes without reshuffling anyone. Choose Edit list, then Teams to split the same names into 2–12 groups. Each person appears once. Group sizes differ by at most one. Undo restores the previous state after a draw, edit or clear. It only goes back one action. A reload loses the list. On a shared computer close the tab when you finish.
+Use Next and Back to keep your place. The highlighted speaker changes without reshuffling anyone. Choose Edit list, then Teams to split the same names into 2–12 groups. Each person appears once. Group sizes differ by at most one. Undo and Redo keep up to 50 changes until you reload. To recover after a reload, select Remember my latest draw in this tab. Choose Resume last draw after reloading. Select Remember again to keep saving changes. Editing the list pauses saving until you opt back in. Some embedded browsers block tab storage. Use Save draw to keep a separate copy. On a shared computer uncheck Remember or choose Forget saved draw, then close the tab when you finish. A saved file stays on the device until you remove it.
 
 Press Control + Enter or Command + Enter in the list to draw. If Copy asks for manual copying, use the selected text. If the browser loses the selection, select the text in the Copy manually field again.
 
 For agents, call SPIN_DRAW.draw({names:"River\nJo\nSam",teams:2}) to split three people into two teams. Omit teams to get a speaking order. Do not automatically retry a draw when its response is lost. Repeating the request shuffles again. Keep the first result if you need to repeat the announcement.
 
-Run node check.mjs to exercise the draws. To customise the display colour, change --signal in src/draw.css and check contrast against the display and the order list. Rebuild under a separate project identity for a remix. Keep access keys out of source and archives.
+Run node check.mjs to exercise the draws. For browser checks serve the built collection with python3 tools/preview.py from the collection root, then run node browser-check.cjs from spin-draw. Use PLAYWRIGHT_MODULE to point to an installed Playwright package and add --webkit to test WebKit. Set AXE_PATH to a local axe.min.js for accessibility checks and SPIN_EVIDENCE to an existing directory for screenshots. To customise the display colour, change --signal in src/draw.css and check contrast against the display and the order list. Rebuild under a separate project identity for a remix. Keep access keys out of source and archives.

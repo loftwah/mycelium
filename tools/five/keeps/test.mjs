@@ -46,6 +46,28 @@ try {
  assert.equal(item.status,'completed')
  assert.equal(item.count,1)
  assert(['Harbour','Night'].includes(item.result))
+ const record='b'.repeat(64),revision='c'.repeat(64)
+ const board={format:'maestro.artwork-board/1',catalogue:'a'.repeat(64),slots:true,
+  records:['artwork-one','artwork-two'].map(id=>({id,record,revision}))}
+ const attach=(value,actor=owner)=>kept(sql,actor,'bookmarkDraw',{id,keep:true,board:JSON.stringify(value)},now)
+ assert.equal((await attach(board,agent)).status,403)
+ assert.equal((await attach(board,other)).status,404)
+ for(const bad of [{...board,slots:false},{...board,credit:'invented'},{...board,records:[board.records[0],board.records[0]]},
+   {...board,records:[]},{...board,records:[board.records[0],{...board.records[1],title:'extra'}]}]){
+  assert.equal((await attach(bad)).status,400)
+ }
+ assert.equal((await attach(board)).status,200)
+ assert.equal((await attach(board)).status,200)
+ assert.equal((await attach({...board,records:[...board.records].reverse()})).status,409)
+ assert.equal((await mark(id)).status,200)
+ const keptItems=(await list()).items
+ assert.deepEqual(JSON.parse(keptItems[0].board),board)
+ assert(keptItems.slice(1).every(row=>!('board' in row)))
+ assert.deepEqual((await list(other)).items,[])
+ assert.equal((await mark(id,false)).status,200)
+ assert.equal((await mark(id)).status,200)
+ assert.equal((await list()).items[0].board,undefined)
+ console.log('PASS references, older shortcuts, isolated members, agent denial, invalid shape, conflicting order and removal')
  assert.equal((await mark(id,false)).status,200)
  assert(!(await list()).items.some(x=>x.id===id))
  assert.equal((await execute(sql,owner,'currentSeries',{id},now)).status,200)

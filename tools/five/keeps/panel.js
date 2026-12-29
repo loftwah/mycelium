@@ -9,6 +9,9 @@
   return n
  }
  const keep=make('button',byId('saved-member'),'Keep draw','keep-draw')
+ const withBoard=make('button',byId('saved-member'),'Keep draw + Share references','keep-board')
+ const info=make('span',byId('saved-member'),'Anyone using this Oyster account can reopen these artwork references. No images are copied.','keep-board-info')
+ withBoard.setAttribute('aria-describedby',info.id)
  const browse=make('button',byId('member-draw'),'Kept draws','browse-draws')
  lookup.after(browse)
  const dialog=make('dialog',document.body,'','draw-list')
@@ -25,6 +28,8 @@
  const back=make('button',foot,'Newer')
  const next=make('button',foot,'Older')
  make('style',document.head,`
+ #station #keep-board{background:#ffbe86;color:#18191b;white-space:normal;min-height:44px}
+ #station #keep-board-info{flex-basis:100%;line-height:1.45}
  #station #keep-draw{background:#bcf66e}
  #draw-list{box-sizing:border-box;width:min(94vw,560px);max-height:90dvh;overflow:auto;inset:0;margin:auto;padding:16px;border:1px solid #6d737f;border-radius:16px;background:#202228;color:#fafafa;font:500 15px/1.4 system-ui;text-align:left;overflow-wrap:anywhere}
  #draw-list::backdrop{background:#080a10bf}
@@ -50,14 +55,21 @@
  let positions=[],older,request=0,busy=false
  syncBookmarks=active=>{
   keep.disabled=playing||transferring||!memberId
+  withBoard.hidden=info.hidden=!(memberId&&session?.id===memberId&&checkpointBoard?.())
+  withBoard.disabled=keep.disabled
   browse.hidden=active
   browse.disabled=playing||transferring||active
  }
  syncBookmarks(session?.status==='open')
- keep.onclick=()=>transfer(async()=>{
+ keep.onclick=()=>bookmark(false)
+ withBoard.onclick=()=>bookmark(true)
+ const bookmark=include=>transfer(async()=>{
   if(!memberId||memberId!==session?.id)return
   try{
-   await oyster('bookmarkDraw',{id:memberId,keep:true})
+   const board=include&&checkpointBoard()
+   if(include&&!board)throw Error('Reopen the matching Share board before keeping its references.')
+   await oyster('bookmarkDraw',{id:memberId,keep:true,...(board?{board:JSON.stringify(board)}:{})})
+   if(board){memberStatus.textContent='Draw and Share references kept. Open Kept draws to see them together.';return}
    memberStatus.textContent='Kept in this Oyster account until '+new Date(session.expiresAt).toLocaleDateString()+'.'
   }catch(e){memberStatus.textContent=e.message}
  })
@@ -84,6 +96,7 @@
     const mode=item.slots?'SLOTS':'WHEEL'
     const state=item.status==='completed'?'Result · '+item.result:item.status==='open'?'In progress':'Abandoned'
     make('small',link,mode+' / '+spinModeLabel(item.bestOf))
+    if(item.board)make('span',link,'Share references')
     make('strong',link,item.question)
     make('span',link,state+' · '+item.count+(item.count===1?' turn':' turns'))
     make('span',link,'Until '+new Date(item.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' · '+item.id.slice(0,8))
@@ -92,7 +105,7 @@
      if(busy||session?.status==='open')return
      dialog.close()
      lookupId.value=item.id
-     byId('resume-member').click()
+     openMember(item.board?JSON.parse(item.board):undefined)
     }
     remove.onclick=async()=>{
      if(busy)return

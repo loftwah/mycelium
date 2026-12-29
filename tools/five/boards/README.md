@@ -46,6 +46,13 @@ The browser tests include both modes, a phone-width preview, two boards with ide
 
 Choose **Save my next draw** before starting. After the first turn choose **Keep draw**. Anyone using that Oyster account can see the question and open the draw from **Kept draws** on another screen. Check the score before taking the next turn. The list also shows the winner once the series finishes. **Forget** removes the shortcut. The draw ID keeps working until the original 30-day expiry. Keep a downloaded receipt if you need it later.
 
-Saving to Oyster and keeping a shortcut are separate choices. Local draws still use Save series or Save result. Store the Share board separately for artwork details. Reopening an account draw cannot establish the artwork ID from the title alone.
+For a Share board, choose **Keep draw + Share references** to save the ordered archive IDs, revision and record digests with the shortcut. Anyone using the same Oyster account can reopen it through **Kept draws**. The app looks up credits in its installed archive. If the archive has changed, you can still play the series without a credit. An ID on its own restores the draw only. The downloaded result and temporary receipt do not include the references.
 
-The installed frame denies the original browser storage path. The added index stores a member-specific reference and draw ID. It reads the latest score from the original session. The two additional methods are hidden from agents, reject workflow calls and require a member. No new grants are needed. Run `node tools/five/keeps/test.mjs` to check ownership, paging, live results, expiry and removal.
+**Keep draw** alone creates a shortcut without adding references. It leaves any already attached references in place. Choose **Forget** to remove the shortcut and references. This leaves the original draw accessible by ID until expiry. Keep a separate copy of the board for use elsewhere.
+
+The references describe a member’s selection. They are separate from the verified draw and cannot certify which images somebody intended. The two hidden member methods reject agents and workflows. The test uses a fictional draw in an empty test account, saves the first turn and closes Chromium before reopening in WebKit. Supply SPIN_HOST, ARTWORK_BOARD and an output directory with spin/local.log containing the installed release ID. Run the test separately for wheel and slots.
+
+    node keeps/board-check.cjs RUN local wheel
+    node keeps/board-check.cjs RUN local slots
+
+Run from tools/five with Playwright installed. Set ARTWORK_BOARD to the corresponding file from the same archive for each invocation. The test checks that the shelf starts empty. It leaves the expiring fictional draw and removes only its own shortcut.

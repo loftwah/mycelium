@@ -10,7 +10,7 @@ export function stageKeeps(backend){
  if(source.split(marker).length!==2)throw Error('Review Spin method declarations')
  const add=`import {kept} from './kept.mjs'
 const keptOutput=z.object({status:z.number(),before:z.number().optional(),items:z.array(z.object({
- id:z.string(),slots:z.boolean(),question:z.string(),status:z.string(),count:z.number(),bestOf:z.number(),until:z.string(),result:z.string()
+ id:z.string(),slots:z.boolean(),question:z.string(),status:z.string(),count:z.number(),bestOf:z.number(),until:z.string(),result:z.string(),board:z.string().max(2048).optional()
 })).optional()})
 const personal=(name:string,description:string,effect:'read'|'write',input:z.ZodType)=>defineAppMethod({
  description,effect,input,output:keptOutput,hidden:true,requires:[],
@@ -26,5 +26,5 @@ const personal=(name:string,description:string,effect:'read'|'write',input:z.Zod
   storeWheel:copyMethod('storeWheel','Save or update one of your private wheel copies.','write',z.strictObject({id:copyId.optional(),revision:copyId.optional(),record:copyText})),
   removeWheel:copyMethod('removeWheel','Remove one of your private wheel copies.','write',z.strictObject(copyRevision)),
   keptDraws:personal('keptDraws','List draws explicitly kept by the signed-in member.','read',z.strictObject({before:z.number().int().positive().optional()})),
-  bookmarkDraw:personal('bookmarkDraw','Keep or forget a link to a saved draw.','write',z.strictObject({id,keep:z.boolean()})),`))
+  bookmarkDraw:personal('bookmarkDraw','Keep or forget a link to a saved draw.','write',z.strictObject({id,keep:z.boolean(),board:z.string().max(2048).optional()})),`))
 }

@@ -98,7 +98,8 @@
       info(winner,piece)
       status.textContent='Selected artwork · '+piece.title+' · '+piece.credit
     }else if(applied){
-      status.textContent=''
+      status.textContent=session?.status==='open'&&matches(session.config,applied)
+        ? 'Share references active · '+applied.pieces.length+' artworks' : ''
     }
   }
   // Labels can collide even across different posters. Never infer identity

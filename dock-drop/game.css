@@ -328,3 +328,21 @@ body summary { align-content: center; }
 @media (max-height:520px) {
   #hud #cue { margin:0 auto; min-width:0; font-size:14px }
 }
+
+#review { width:100%; margin-top:8px }
+#best {font-size:13px; padding-inline:6px; background:#101834b0}
+#runs {width:min(94vw,444px); padding:16px; font-variant-numeric:tabular-nums}
+#runs h2,#runs h3,#runs p {margin:0}
+#runs h3 {overflow-wrap:anywhere; font-size:21px}
+#runs .review-head, .run-row {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#runs .run-row button {flex:auto;padding-inline:9px}
+#runs button[aria-pressed=true] {color:#101834;background:#ffdb53}
+#runs #run-score {margin:3px 0 10px}
+#run-view {position:static;display:block;width:100%;height:auto;border-radius:10px}
+#runs #step-row {display:grid;grid-template-columns:auto 1fr auto;margin:8px 0}
+#runs #step {min-width:0;padding:0;margin:0;accent-color:#ffdb53}
+#drop-index {font-size:14px;color:#becbf9}
+#drop-cue {color:#ffdb53;font-size:18px}
+#runs small {display:block;font-size:13px;margin-top:10px;color:#d6dfff}
+#runs #review-message:not(:empty){margin:8px 0}
+@media(max-width:360px){#under{gap:4px}#under button {padding-inline:5px;font-size:12px}}

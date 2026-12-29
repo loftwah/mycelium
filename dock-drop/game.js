@@ -1,3 +1,5 @@
+import { record, replay, preferences, limit } from "./runs.js";
+import { reviewPanel } from "./review.js";
 import {save as saveWithHost} from "./oyster-frame.js";
 import preset from "./default.js";
 import {
@@ -41,20 +43,22 @@ const canvas = required("canvas", HTMLCanvasElement),
   ctx = context(canvas),
   back = document.createElement("canvas");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-/** @param {string} k */
-const get = (k) => {
-  try {
-    return localStorage.getItem("dock:" + k);
-  } catch {
-    return null;
+const {get,set} = preferences(() => localStorage);
+const lastRuns = new Map(), topRuns = new Map();
+let drops = [];
+const openRuns = reviewPanel({
+  save,
+  play: settings => {
+    home(settings);
+    start();
+    $("#drop").focus();
   }
-};
-/** @param {string} k @param {string | number} v */
-function set(k, v) {
-  try {
-    localStorage.setItem("dock:" + k, String(v));
-  } catch {}
+});
+function reviewRuns() {
+  openRuns(lastRuns.get(scoreKey()),topRuns.get(scoreKey()));
 }
+$("#best").onclick = reviewRuns;
+$("#review").onclick = reviewRuns;
 /** @type {{x: number, w: number}[]} */
 let stack = [];
 /** @type {{x: number, y: number, v: number, w: number, i: number, age: number} | null} */
@@ -222,6 +226,7 @@ let missHint = "";
 function land() {
   const x = position(state, t, cfg.pace),
     next = place(state, x, cfg.rescue);
+  if (!practice && drops.length <= limit) drops.push(t);
   flight = 0;
   const sign = Math.sign(x - state.x);
   if (practice) text("#cue", "");
@@ -318,7 +323,7 @@ function home(config) {
     );
   text("h1", cfg.title);
   text("#intro", cfg.intro);
-  text("#best", "Best " + (Number(get(scoreKey())) || 0));
+  text("#best", "Best " + (Number(get(scoreKey())) || 0) + " · Runs");
   text("#drop", "Start stacking");
   text("#announce", "");
   $("h1").style.fontSize =
@@ -334,6 +339,7 @@ function start() {
   if (panel.open) panel.close();
   state = fresh();
   stack = [];
+  drops = [];
   t = 0;
   flight = hold = 0;
   cut = null;
@@ -378,6 +384,7 @@ function pause() {
         " to repair";
   text("#summary", loads() + " · " + width + "% width left" + repair);
   text("#resume", "Resume");
+  show("#review", false);
   show("#share", false);
   text("#feedback", "");
   panel.showModal();
@@ -396,11 +403,20 @@ function finish() {
     text("#summary", loads() + " · " + state.perfect + " perfect · no score saved");
     text("#resume", "Practise again");
     text("#feedback", missHint);
+    show("#review", false);
     show("#share", false);
     panel.showModal();
     return;
   }
   const prior = Number(get(scoreKey())) || 0;
+  const available = drops.length <= limit && drops.every(t => t <= 86400);
+  show("#review", available);
+  if (available) {
+    const run = replay(record(cfg,drops));
+    lastRuns.set(scoreKey(),run);
+    const highest = topRuns.get(scoreKey());
+    if (!highest || state[metric()] > highest.result[metric()]) topRuns.set(scoreKey(),run);
+  }
   if (state[metric()] > prior) set(scoreKey(), state[metric()]);
   text(
     "#panel h2",
@@ -415,7 +431,7 @@ function finish() {
     loads() + " · " + state.points + " points · " + state.perfect + " perfect",
   );
   text("#resume", "Stack again");
-  text("#feedback", missHint);
+  text("#feedback", available ? missHint : missHint+" Replay limit reached.");
   show("#share", true);
   panel.showModal();
   window.dispatchEvent(
@@ -458,7 +474,7 @@ window.addEventListener(
   true,
 );
 document.onkeydown = (e) => {
-  if (navigation.open) return;
+  if (navigation.open || $("#runs").open) return;
   if (e.altKey || e.ctrlKey || e.metaKey || editor.open || guide.open) return;
   if (e.code === "KeyP") {
     if (!e.repeat) {

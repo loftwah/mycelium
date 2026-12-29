@@ -60,7 +60,7 @@ for app,previous in [('spin','member'),('share','library')]:
         receipt=json.loads((out/'boards'/app/mode/'receipt.json').read_bytes())
         baseline=json.loads((out/previous/mode/'receipt.json').read_bytes())
         if app=='spin':
-            baseline['api'].update({'keptDraws':'read','bookmarkDraw':'write','myWheels':'read','openWheel':'read','storeWheel':'write','removeWheel':'write'})
+            baseline['api'].update({'keptDraws':'read','bookmarkDraw':'write','myWheels':'read','openWheel':'read','storeWheel':'write','removeWheel':'write','getRecovery':'read','saveRecovery':'write','clearRecovery':'write'})
             baseline['backend']=json.loads((here/'keeps/backend.json').read_bytes())[mode]
             dist=out/'boards'/app/mode/'dist'
             ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']

@@ -75,6 +75,49 @@ assert.equal(write(a, { id, revision: next.revision }).status, 409);
 assert.equal(write(a).status, 200);
 assert.equal(list(a).length, 24);
 assert.equal(list(b).length, 1);
+const get = (who) => run(who, "getRecovery");
+const put = (who, revision, value = record) =>
+  run(who, "saveRecovery", { revision, record: value });
+const clear = (who, revision) => run(who, "clearRecovery", { revision });
+for (const who of [
+  null,
+  { ...a, workflow: {} },
+  { ...a, role: "guest" },
+  { ...a, actor: { kind: "agent", memberId: "a" } },
+]) {
+  for (const m of ["getRecovery", "saveRecovery", "clearRecovery"])
+    assert.equal(run(who, m).status, 403);
+}
+assert.equal(get(a).status, 404);
+for (const field of [
+  { area: "Exampleville" },
+  { preferences: { favourites: [], tastes: [], recent: [] } },
+]) {
+  assert.equal(
+    put(a, null, JSON.stringify({ ...draft, ...field })).status,
+    400,
+  );
+}
+const saved = put(a, null);
+assert.equal(saved.status, 200);
+assert.equal(get(b).status, 404);
+assert.equal(put(b, saved.revision).status, 409);
+assert.equal(clear(b, saved.revision).status, 409);
+assert.equal(get(a).record, record);
+assert.equal(put(a, null).status, 409);
+const latest = put(a, saved.revision);
+assert.equal(latest.status, 200);
+assert.equal(clear(a, saved.revision).status, 409);
+assert.equal(put(a, saved.revision).status, 409);
+assert.equal(put(b, null).status, 200);
+assert.equal(clear(a, latest.revision).status, 200);
+assert.equal(put(a, latest.revision).status, 409);
+assert.equal(get(a).status, 404);
+assert.equal(get(b).record, record);
+assert.equal(list(a).length, 24);
+console.log(
+  "PASS recovery isolation, preference and area refusal, stale create, overwrite, deletion and resurrection, separate quota",
+);
 db.close();
 console.log(
   "PASS two simulated members, agent and workflow denial, invalid input, 160 choices, 24 copies, stale update, deletion and reuse",

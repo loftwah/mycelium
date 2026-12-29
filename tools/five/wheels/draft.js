@@ -128,10 +128,20 @@ if (portable) {
     if (previous && previous.after !== fingerprint()) forget();
   }
   form.addEventListener("input", (e) => {
-    if (!box.contains(e.target) && !copies.contains(e.target)) queueMicrotask(edit);
+    if (
+      !box.contains(e.target) &&
+      !copies.contains(e.target) &&
+      !autosave.contains(e.target)
+    )
+      queueMicrotask(edit);
   });
   form.addEventListener("click", (e) => {
-    if (!box.contains(e.target) && !copies.contains(e.target) && e.target.closest("button"))
+    if (
+      !box.contains(e.target) &&
+      !copies.contains(e.target) &&
+      !autosave.contains(e.target) &&
+      e.target.closest("button")
+    )
       queueMicrotask(edit);
   });
   field("save").onclick = async () => {

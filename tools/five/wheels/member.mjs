@@ -75,6 +75,54 @@ export function memberWheel(sql, caller, method, input) {
     return { status: 403 };
   const member = actor.memberId;
   const rows = (q, ...args) => sql.exec(q, ...args).toArray();
+  if (["getRecovery", "saveRecovery", "clearRecovery"].includes(method)) {
+    const { record, revision } = input;
+    const present = rows(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='spin_recovery_v1'",
+    ).length;
+    if (method === "getRecovery") {
+      const row =
+        present &&
+        rows(
+          "SELECT revision,record FROM spin_recovery_v1 WHERE member=?",
+          member,
+        )[0];
+      return row ? { status: 200, ...row } : { status: 404 };
+    }
+    if (method === "clearRecovery") {
+      const removed =
+        present &&
+        rows(
+          "DELETE FROM spin_recovery_v1 WHERE member=? AND revision=? RETURNING revision",
+          member,
+          revision,
+        ).length;
+      return { status: removed ? 200 : 409 };
+    }
+    const v = parse(record);
+    if (!v || v.area !== null || v.preferences !== null) return { status: 400 };
+    const next = crypto.randomUUID();
+    if (!present)
+      sql.exec(
+        "CREATE TABLE IF NOT EXISTS spin_recovery_v1 (member TEXT PRIMARY KEY, revision TEXT NOT NULL, record TEXT NOT NULL)",
+      );
+    const saved =
+      revision === null
+        ? rows(
+            "INSERT INTO spin_recovery_v1(member,revision,record) VALUES (?,?,?) ON CONFLICT(member) DO NOTHING RETURNING revision",
+            member,
+            next,
+            record,
+          )
+        : rows(
+            "UPDATE spin_recovery_v1 SET revision=?,record=? WHERE member=? AND revision=? RETURNING revision",
+            next,
+            record,
+            member,
+            revision,
+          );
+    return saved.length ? { status: 200, revision: next } : { status: 409 };
+  }
   const table = "spin_member_wheels_v1";
   const exists = () =>
     rows("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table)

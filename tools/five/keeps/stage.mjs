@@ -18,6 +18,9 @@ const personal=(name:string,description:string,effect:'read'|'write',input:z.Zod
 })
 `
  writeFileSync(file,readFileSync(join(wheels,'methods.txt'),'utf8')+add+source.replace(marker,marker+`
+  getRecovery:copyMethod('getRecovery','Read the current member recovery draft.','read',z.strictObject({})),
+  saveRecovery:copyMethod('saveRecovery','Update the recovery draft at the expected revision.','write',z.strictObject({revision:copyId.nullable(),record:copyText})),
+  clearRecovery:copyMethod('clearRecovery','Clear the current member recovery draft at the expected revision.','write',z.strictObject({revision:copyId})),
   myWheels:copyMethod('myWheels','List your private wheel copies.','read',z.strictObject({})),
   openWheel:copyMethod('openWheel','Read one of your private wheel copies.','read',z.strictObject({id:copyId})),
   storeWheel:copyMethod('storeWheel','Save or update one of your private wheel copies.','write',z.strictObject({id:copyId.optional(),revision:copyId.optional(),record:copyText})),

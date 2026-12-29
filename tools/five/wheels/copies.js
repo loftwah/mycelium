@@ -192,3 +192,5 @@ el("yes").onclick = () => {
 };
 renderCopies("");
 controls();
+
+/* installed recovery */

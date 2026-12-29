@@ -56,5 +56,17 @@ function loadPreferences() {
     "question.value = draft.question || 'What should we pick?';",
     "question.value = portable && resumed ? draft.question : draft.question || 'What should we pick?';",
   );
+  once(
+    "const persist = (remember = false) => {",
+    "let recovery;\n  const persist = (remember = false) => {\n    recovery?.changed();",
+  );
+  once(
+    "function showDraft(next, resumed = false) {",
+    "function showDraft(next, resumed = false) {\n    recovery?.pause();",
+  );
+  once(
+    "/* installed recovery */",
+    require("node:fs").readFileSync(__dirname + "/recovery.js", "utf8"),
+  );
   return source;
 };

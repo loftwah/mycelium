@@ -29,3 +29,13 @@ On another browser sign in with the same account. Choose a copy and Preview. Che
 Update selected replaces that whole copy after confirmation, including removing any optional fields you leave unchecked. A newer change or deletion in another window prevents a stale write. Refresh list to compare, or Save new copy to preserve your edit separately. Remove asks for confirmation and leaves the current wheel open. Each member can keep 24 copies. Edits are manual. Closing the app does not save changes.
 
 The backend uses member-scoped SQLite rows and conditional revisions. No new host grant is required. The four private methods refuse non-member actors and workflows. Run member-test.mjs with Node 24 to test two simulated accounts and storage limits. account.cjs uses SPIN_HOST and the same proof directory and target as test.cjs. It opens two browsers with one signed-in identity and cleans up its own test copies.
+
+## Draft recovery
+
+Open Edit wheel → Draft recovery. Start autosave keeps one separate recovery draft in this Oyster account. It saves the current question, round count and every choice, even disabled or blank entries. Any personal text typed there travels with it. The server refuses area and preference fields. Wait for Saved before closing. The 24 named copies and local files are independent.
+
+In another window choose Preview draft and review the changes under Unfinished wheel. Replace draft loads it. Starting autosave again asks before replacing existing work. Changing to a different wheel stops autosave. Stop autosave leaves the last confirmed draft in the account. Clear recovery asks before deleting it. Both leave the open editor intact.
+
+The editor waits 650 ms after an edit and serializes writes against the last confirmed revision. An interruption or conflicting change stops saving. Use Check for changes to see the current account version. Download any local work you want to keep before replacing it. Closing before a save finishes can lose the last edit. A request already sent can finish after Stop.
+
+Run recovery-test.cjs with a proof directory and local or remote as for account.cjs. Use a test member with an empty recovery slot. The local test also interrupts a save in the browser. The test refuses to replace an existing recovery draft.

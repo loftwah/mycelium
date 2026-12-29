@@ -128,10 +128,10 @@ if (portable) {
     if (previous && previous.after !== fingerprint()) forget();
   }
   form.addEventListener("input", (e) => {
-    if (!box.contains(e.target)) queueMicrotask(edit);
+    if (!box.contains(e.target) && !copies.contains(e.target)) queueMicrotask(edit);
   });
   form.addEventListener("click", (e) => {
-    if (!box.contains(e.target) && e.target.closest("button"))
+    if (!box.contains(e.target) && !copies.contains(e.target) && e.target.closest("button"))
       queueMicrotask(edit);
   });
   field("save").onclick = async () => {
@@ -169,6 +169,34 @@ if (portable) {
     note.textContent = "Cancelled. Your draft is unchanged.";
     field("open").focus();
   };
+  function reviewCopy(v, base) {
+    pending = { base, v };
+    message.textContent = "";
+    review.querySelector("ol").scrollTop = 0;
+    review.querySelector("strong").textContent =
+      v.wheel.question || "Blank question";
+    review.querySelector("p").textContent =
+      [...bestOf.options].find((o) => o.value === v.wheel.bestOf).textContent +
+      " · " +
+      v.wheel.choices.length +
+      " choices. " +
+      (v.preferences
+        ? "Replace favourites, recent presets and food preferences. "
+        : "Keep my preferences. ") +
+      (v.area === null
+        ? "Keep my area."
+        : "Replace area with " + (v.area || "an empty field") + ".");
+    for (const c of v.wheel.choices) {
+      const row = document.createElement("li");
+      row.textContent =
+        (c.label || "Blank choice") + (c.enabled ? "" : " (off)");
+      review.querySelector("ol").append(row);
+    }
+    note.textContent =
+      "Check what will replace your draft. Saved wheels and scores stay separate.";
+    review.hidden = false;
+    field("apply").focus();
+  }
   input.onchange = async () => {
     const f = input.files[0];
     input.value = "";
@@ -183,33 +211,7 @@ if (portable) {
       );
       if (n !== generation || base !== fingerprint()) return;
       if (!valid(v)) throw Error();
-      pending = { base, v };
-      message.textContent = "";
-      review.querySelector("ol").scrollTop = 0;
-      review.querySelector("strong").textContent =
-        v.wheel.question || "Blank question";
-      review.querySelector("p").textContent =
-        [...bestOf.options].find((o) => o.value === v.wheel.bestOf)
-          .textContent +
-        " · " +
-        v.wheel.choices.length +
-        " choices. " +
-        (v.preferences
-          ? "Replace favourites, recent presets and food preferences. "
-          : "Keep my preferences. ") +
-        (v.area === null
-          ? "Keep my area."
-          : "Replace area with " + (v.area || "an empty field") + ".");
-      for (const c of v.wheel.choices) {
-        const row = document.createElement("li");
-        row.textContent =
-          (c.label || "Blank choice") + (c.enabled ? "" : " (off)");
-        review.querySelector("ol").append(row);
-      }
-      note.textContent =
-        "Check what will replace your draft. Saved wheels and scores stay separate.";
-      review.hidden = false;
-      field("apply").focus();
+      reviewCopy(v, base);
     } catch {
       if (n === generation)
         note.textContent =

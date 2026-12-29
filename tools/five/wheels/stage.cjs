@@ -39,8 +39,14 @@ function loadPreferences() {
   );
   once(
     "  showDraft(draft);",
-    require("node:fs").readFileSync(__dirname + "/draft.js", "utf8") +
-      "\n  showDraft(draft);",
+    require("node:fs")
+      .readFileSync(__dirname + "/draft.js", "utf8")
+      .replace(
+        /}\s*$/,
+        () =>
+          require("node:fs").readFileSync(__dirname + "/copies.js", "utf8") +
+          "\n}",
+      ) + "\n  showDraft(draft);",
   );
   once(
     "if (wheel) showDraft(structuredClone(wheel.draft));",

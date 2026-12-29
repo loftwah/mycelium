@@ -51,6 +51,7 @@ for mode,expected_root in pins.items():
     print('Verified Share library',mode,expected_root,flush=True)
 
 node(here/'keeps','test.mjs')
+node(here/'wheels','member-test.mjs')
 node(here/'boards','test.mjs',src)
 node(here/'boards','build.mjs',src,out/'boards')
 pins=json.loads((here/'boards/pins.json').read_bytes())
@@ -59,7 +60,7 @@ for app,previous in [('spin','member'),('share','library')]:
         receipt=json.loads((out/'boards'/app/mode/'receipt.json').read_bytes())
         baseline=json.loads((out/previous/mode/'receipt.json').read_bytes())
         if app=='spin':
-            baseline['api'].update({'keptDraws':'read','bookmarkDraw':'write'})
+            baseline['api'].update({'keptDraws':'read','bookmarkDraw':'write','myWheels':'read','openWheel':'read','storeWheel':'write','removeWheel':'write'})
             baseline['backend']=json.loads((here/'keeps/backend.json').read_bytes())[mode]
             dist=out/'boards'/app/mode/'dist'
             ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']

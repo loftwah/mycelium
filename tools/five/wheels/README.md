@@ -19,3 +19,13 @@ In a fresh window choose Load draft, inspect the question, list and settings and
 The installed editor keeps preferences in memory for this window. It never writes these files to the member database. The scope is the editor. Instrument projects, result receipts, unfinished series and saved wheel collections each have separate controls.
 
 Use draft-test.cjs with the same host adapter and arguments as test.cjs. Use fictional settings on a test installation. Confirm the personal fields stay out of the default download, the optional fields reset, the original blank question remains blank, a malformed file leaves edits alone, changing the editor invalidates a preview and a previous import can be undone.
+
+## My Oyster wheels
+
+In Edit wheel, open My Oyster wheels. Save new copy stores the current question, round count and every choice in this installation for your signed-in member. A blank or incomplete draft works too. Favourites, recent presets and food preferences are optional. Your area has a separate switch. Both switches start off and reset after a save. A question or choice can itself contain personal information. Leave this section alone for file-only use.
+
+On another browser sign in with the same account. Choose a copy and Preview. Check the list in Unfinished wheel before choosing Replace draft. Undo import restores the previous editor state until the next edit. A copy is independent of the live score, a Share board and the local saved wheel list.
+
+Update selected replaces that whole copy after confirmation, including removing any optional fields you leave unchecked. A newer change or deletion in another window prevents a stale write. Refresh list to compare, or Save new copy to preserve your edit separately. Remove asks for confirmation and leaves the current wheel open. Each member can keep 24 copies. Edits are manual. Closing the app does not save changes.
+
+The backend uses member-scoped SQLite rows and conditional revisions. No new host grant is required. The four private methods refuse non-member actors and workflows. Run member-test.mjs with Node 24 to test two simulated accounts and storage limits. account.cjs uses SPIN_HOST and the same proof directory and target as test.cjs. It opens two browsers with one signed-in identity and cleans up its own test copies.

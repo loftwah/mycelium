@@ -2,6 +2,8 @@ import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {join} from 'node:path'
 export function stageKeeps(backend){
  copyFileSync(join(import.meta.dirname,'kept.mjs'),join(backend,'kept.mjs'))
+ const wheels=join(import.meta.dirname,'../wheels')
+ copyFileSync(join(wheels,'member.mjs'),join(backend,'member.mjs'))
  const file=join(backend,'methods.ts')
  const source=readFileSync(file,'utf8')
  const marker=' methods:{'
@@ -15,7 +17,11 @@ const personal=(name:string,description:string,effect:'read'|'write',input:z.Zod
  handler:(data,context:any,caller)=>caller.workflow?{status:403}:kept(context.ctx.storage.sql,caller.actor,name,data)
 })
 `
- writeFileSync(file,add+source.replace(marker,marker+`
+ writeFileSync(file,readFileSync(join(wheels,'methods.txt'),'utf8')+add+source.replace(marker,marker+`
+  myWheels:copyMethod('myWheels','List your private wheel copies.','read',z.strictObject({})),
+  openWheel:copyMethod('openWheel','Read one of your private wheel copies.','read',z.strictObject({id:copyId})),
+  storeWheel:copyMethod('storeWheel','Save or update one of your private wheel copies.','write',z.strictObject({id:copyId.optional(),revision:copyId.optional(),record:copyText})),
+  removeWheel:copyMethod('removeWheel','Remove one of your private wheel copies.','write',z.strictObject(copyRevision)),
   keptDraws:personal('keptDraws','List draws explicitly kept by the signed-in member.','read',z.strictObject({before:z.number().int().positive().optional()})),
   bookmarkDraw:personal('bookmarkDraw','Keep or forget a link to a saved draw.','write',z.strictObject({id,keep:z.boolean()})),`))
 }

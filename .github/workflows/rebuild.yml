@@ -23,7 +23,7 @@ jobs:
       - name: Download the pinned private release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download private-3.6 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "$RUNNER_TEMP/downloads"
+        run: gh release download private-3.6.1 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "$RUNNER_TEMP/downloads"
       - name: Build and compare both SDK versions
         env:
           WRANGLER_SEND_METRICS: "false"

@@ -88,6 +88,22 @@ def run(root, *command):
 
 def rebuild(temp, expected, apps):
     source = temp / "Mycelium-3.6"
+    # Exercise both archive layouts. The remix is a separate download.
+    for name in ("launcher.py", "preview.py"):
+        require((source / "tools" / name).read_bytes() ==
+                (HERE.parent / name).read_bytes(), name)
+    sys.path.insert(0, str(HERE.parent))
+    from launcher import launcher
+    from preview import index
+    _, titles = index(source)
+    require(set(titles) == set(APPS), "Collection preview")
+    require(launcher(titles).count('aria-keyshortcuts="') == 11, "Collection keys")
+    _, extra = index(temp / "Stage-Relay")
+    require(set(extra) == {RELAY}, "Remix preview")
+    page = launcher({**titles, **extra})
+    require(page.count('aria-keyshortcuts="') == 12 and
+            'href="/stage-relay/" aria-keyshortcuts="="' in page, "Combined preview")
+    print("Verified both launcher layouts", flush=True)
     run(source, "git", "init", "-q", "-b", "main")
     run(source, "git", "add", "--", *APPS)
     run(source, "git", "-c", "user.email=test@example.invalid", "-c",

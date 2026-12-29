@@ -1,3 +1,4 @@
+import {installArchive,galleryFiles} from '../catalogue/stage.mjs'
 import {stageKeeps} from '../keeps/stage.mjs'
 import {campaigns,galleryOriginals} from '../campaigns/stage.mjs'
 import {sheets,privateWall} from '../sheets/stage.mjs'
@@ -29,6 +30,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
  const backend=spin||review?join(out,'backend'):join(here,'../live/backend')
  if(spin){run('prepare.mjs',backend);stageKeeps(backend)}
  if(review)prepare(backend,data)
+ if(edition==='sheets')installArchive(backend,data)
  for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
   const client=join(out,mode+'-client'),ui=join(client,'bundle')
   mkdirSync(client)
@@ -38,7 +40,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
-   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui):gallery)
+   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }
   const html=join(ui,'index.html')

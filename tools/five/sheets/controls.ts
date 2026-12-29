@@ -124,6 +124,8 @@ async function render(board, file, signal, progress, library = null) {
       signal.throwIfAborted();
       return new Response(blob, { headers: { "Content-Type": blob.type } });
     }
+    if (x.archiveFile)
+      return new Response(await window.readInstalledArtwork(x, signal));
     const r = await fetch(x.sheetPreview ?? x.full, {
       cache: "no-store",
       redirect: "error",

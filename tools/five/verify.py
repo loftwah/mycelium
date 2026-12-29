@@ -119,6 +119,7 @@ for mode,digest in json.loads((reviews/'pins.json').read_bytes()).items():
     print('Verified Share named lists',mode,digest,flush=True)
 
 node(here/'boards','build.mjs',src,out/'sheets','sheets')
+node(here/'catalogue','test.mjs',out/'sheets/share/backend')
 for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     result=json.loads((out/'sheets/share'/mode/'receipt.json').read_bytes())
     base=json.loads((out/'reviews/share'/mode/'receipt.json').read_bytes())
@@ -126,6 +127,8 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     originals=json.loads((here/'campaigns/images.json').read_bytes())
     if len(originals)!=6:
         raise ValueError('Expected six original campaign images')
+    base['api'].update(archiveImages='read',archivePart='read',installArchivePart='write')
+    base['backend']=json.loads((here/'catalogue/backend.json').read_bytes())[mode]
     base['assets']+=len(originals)+1  # Separate, revision-checked workshop preview
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(
             result[k]!=base[k] for k in base if k not in ('releaseId','releaseDigest','sourceRevision')):

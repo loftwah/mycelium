@@ -37,7 +37,7 @@ const ids = Object.keys(images);
       await f.waitForFunction(() =>
         document
           .querySelector(".gallery-results p")
-          .textContent.includes("of 27"),
+          .textContent.includes("of 193"),
       );
       await l("#scope").selectOption("files");
       for (const id of ids) {

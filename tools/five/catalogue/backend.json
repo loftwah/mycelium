@@ -1,0 +1,10 @@
+{
+  "legacy": {
+    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-ab942ee216d795b08107f2fe964a8633f50e9e758ce516b6d93b92db29cd2886.backend",
+    "digest": "sha256:ab942ee216d795b08107f2fe964a8633f50e9e758ce516b6d93b92db29cd2886"
+  },
+  "modern": {
+    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-c9c34037d9e20ebc0b5ef1331b0dd234f79b3ae0f91fa88281ddfc7fa8ad2c37.backend",
+    "digest": "sha256:c9c34037d9e20ebc0b5ef1331b0dd234f79b3ae0f91fa88281ddfc7fa8ad2c37"
+  }
+}

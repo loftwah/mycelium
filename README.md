@@ -1,5 +1,7 @@
 # Mycelium
 
+[What must ship](tools/coverage/README.md) · [Full product issues](https://github.com/loftwah/mycelium/issues/5) · [Missing app check](https://github.com/loftwah/mycelium/issues/43) · [Managed Team demonstration](https://github.com/loftwah/mycelium/issues/41)
+
 Private working source for [the independent Maestro programme](https://github.com/loftwah/app-composer/issues/997). Open Spin Draw for a speaking order or try Cut Clock to see whether three cuts land on the beat.
 
 [Try a handoff as a host or builder](FIELD-GUIDE.md) · [Delivery and acceptance criteria](https://github.com/loftwah/mycelium/issues/4)

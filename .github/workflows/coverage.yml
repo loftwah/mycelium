@@ -1,0 +1,36 @@
+name: Maestro coverage
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+  issues: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/coverage/test_audit.py
+      - name: Check the issue hierarchy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/coverage/issues.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: loftwah/app-composer
+          ref: main
+          path: original-maestro
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config/host-apps.json
+            /composition.lock.json
+            /docs/portfolio/woodhouse-inventory-20261116.json
+            /src/lib/apps.ts
+            /src/lib/project-map-inventory.ts
+            /src/lib/share-experiences.ts
+            /src/pages/play.astro
+            /src/pages/games.astro
+      - name: Check the current Maestro catalogue and route tree
+        run: python3 tools/coverage/audit.py --composer original-maestro

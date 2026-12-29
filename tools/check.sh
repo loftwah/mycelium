@@ -22,3 +22,4 @@ for path in apps:
     for key in ['dependencies','devDependencies']:
         assert pkg.get(key) == lock.get(key), path
 PY
+python3 tools/concurrent_weekend.py > /dev/null

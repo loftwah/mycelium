@@ -2,6 +2,7 @@
 <body><main><header><h1><span aria-hidden="true">↗</span> Link Check</h1><b>OFFLINE</b></header>
 <div class="desk"><section><h2><label for="head">Page head</label></h2>
 <p id="hint">Paste public HTML. Links stay unopened. Keep private keys out of the markup.</p>
+<label>Open a saved page head<input type="file" id="open" accept=".html,.txt,text/html,text/plain"></label>
 <textarea id="head" aria-describedby="hint" placeholder="&lt;title&gt;Page title&lt;/title&gt;" spellcheck="false"></textarea>
 <div class="row"><button id="before">Example</button><button id="after">Fixed example</button><button id="undo" disabled>Undo</button></div>
 <button class="primary" id="inspect">Check preview <span aria-hidden="true">→</span></button><p id="error" role="alert"></p>

@@ -27,6 +27,20 @@ summary{font-weight:bold;padding:12px 0;cursor:pointer;min-height:46px}
 #link{display:inline-block;padding:12px;color:#321397}
 #link[hidden]{display:none}
 @media(max-width:760px){section{display:block}.proof{position:static}.editor{margin-top:14px}#poster{max-width:420px;margin:auto}}
+
+/* WebKit's native popup can ignore min-height. Keep the native menu and draw its cue. */
+@media (forced-colors: none) {
+  body select {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px !important;
+    padding-inline-end: 32px !important;
+    background-image: linear-gradient(45deg, transparent 49%, currentColor 51%), linear-gradient(135deg, currentColor 49%, transparent 51%) !important;
+    background-size: 6px 6px !important;
+    background-position: right 16px center, right 10px center !important;
+    background-repeat: no-repeat !important;
+  }
+}
 </style>
 <main>
 <h1>Your Top Nine</h1>
@@ -35,6 +49,9 @@ summary{font-weight:bold;padding:12px 0;cursor:pointer;min-height:46px}
 <div class="editor">
 <label>Collection title<input id="title" maxlength="48" autocomplete="off"></label>
 <div class="actions"><button id="swap">Swap 1 and 9</button><button id="undo" disabled>Undo</button><button id="reset">Example</button></div>
+<details><summary>Paste nine favourites</summary>
+<label>One per line<textarea id="paste" rows="9" maxlength="1024"></textarea></label>
+<button id="apply-list">Use list</button></details>
 <div id="fields"></div>
 <label>Print colour <select id="ink"><option>Ink</option><option>Flame</option><option>Tide</option></select></label>
 <p role="alert" id="msg"></p>

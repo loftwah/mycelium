@@ -9,3 +9,6 @@ assert.throws(()=>parse(text.split("\n")[1]), /Missing parent/);
 assert.throws(()=>parse(text.replace("|  | 1","| 2 | 1")), /itself/);
 assert.throws(()=>parse(text.replace("| 2","| 1")), /own ID/);
 console.log("Passed legacy import, reorder, round trip, missing parent, cycle and duplicate IDs.");
+assert.throws(()=>parse("One | Jo | v1 | https://example.org/"+"道".repeat(2000)), /saved list/);
+assert.throws(()=>parse("One | Jo | v1 | https://example.org/".padEnd(16000,"a")), /saved list/);
+console.log("Oversized canonical exports refused before applying edits.");

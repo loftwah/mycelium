@@ -37,3 +37,24 @@ el('save').onclick=async()=>{
  if(saved)el('notice').textContent='Save requested. Check your downloads.'
  else{el('report').hidden=false;el('report').focus();el('report').select();el('notice').textContent='The file was not saved. Copy the selected report instead.'}
 }
+
+let fileRead = 0
+el('open').onchange = async event => {
+ const file = event.target.files?.[0]
+ event.target.value = ''
+ if (!file) return
+ const ticket = ++fileRead, before = input.value
+ try {
+  if (file.size > 128000) throw Error()
+  const text = await file.text()
+  if (ticket !== fileRead) return
+  if (input.value !== before) throw Error()
+  inspect(text)
+  previous = input.value
+  el('undo').disabled = false
+  input.value = text
+  check()
+ } catch {
+  if (ticket === fileRead) el('error').textContent='Your edits are safe. Choose a saved page head with up to 32,000 characters.'
+ }
+}

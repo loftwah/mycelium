@@ -86,6 +86,8 @@ export function parse(text) {
       current = byId.get(current.parent);
     }
   }
+  if (encode(parsed).length > 16000)
+    throw Error("The saved list would exceed 16,000 characters. Shorten the addresses or split the list.");
   return parsed;
 }
 

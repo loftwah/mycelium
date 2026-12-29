@@ -1,5 +1,5 @@
 // stage.mjs injects the upstream canvas and ZIP implementation at build time.
-window.installSheets = ({ panel, get, items, check, ids }) => {
+window.installSheets = ({ panel, get, items, check, ids, privateOptions }) => {
   const region = document.createElement("div");
   region.className = "bd-keys";
   region.style.cssText =
@@ -40,6 +40,7 @@ window.installSheets = ({ panel, get, items, check, ids }) => {
         ". Copy the link to try the full board in Maestro."
       : "Archive copy · JPEG, credits and source records. Check current availability in Maestro before sharing.";
   }
+  privateSheet({ ...privateOptions, items, archive: file });
   stop.onclick = () => active?.abort();
   save.onclick = async () => {
     if (active || save.disabled) return;
@@ -83,7 +84,7 @@ window.installSheets = ({ panel, get, items, check, ids }) => {
   };
   return { reset, update };
 };
-async function render(board, file, signal, progress) {
+async function render(board, file, signal, progress, library = null) {
   const ids = board.pieces.map((p) => p.id);
   const expected = new Map();
   const sources = board.pieces.map(({ id, revision, title, credit, alt }) => {
@@ -96,13 +97,28 @@ async function render(board, file, signal, progress) {
       credit,
       alt,
       sourceUrl: x.sourceUrl ?? null,
-      canonical: "https://composer.loftwah.com/share/artwork/" + id,
+      ...(library
+        ? {
+            rights: x.live ? x.rights : null,
+            record: x.record,
+            origin: x.live ? "oyster" : "archive",
+          }
+        : {}),
+      canonical: x.live
+        ? null
+        : "https://composer.loftwah.com/share/artwork/" + id,
       revision,
     };
   });
   const preview = async (params, signal) => {
     const x = file(params.get("id"));
     if (!x || x.revision !== params.get("revision")) throw Error();
+    if (x.live) {
+      if (!library) throw Error();
+      const blob = await library.sheetImage(x, signal);
+      signal.throwIfAborted();
+      return new Response(blob, { headers: { "Content-Type": blob.type } });
+    }
     const r = await fetch(x.full, {
       cache: "no-store",
       redirect: "error",

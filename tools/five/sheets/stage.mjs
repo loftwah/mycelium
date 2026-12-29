@@ -40,17 +40,34 @@ export function sheets(source) {
   renderer = patch(
     renderer,
     'schema: "maestro.contact-sheet/v1",',
-    'schema: "maestro.contact-sheet/v1", archive: board.file.catalogue,',
+    'schema: library ? "oyster.private-contact-sheet/v1" : "maestro.contact-sheet/v1", archive: board.file.catalogue,',
   );
   renderer = patch(
     renderer,
-    "Sources and full credits in credits.txt",
-    "Archive copy · Sources and full credits in credits.txt",
+    '"Sources and full credits in credits.txt"',
+    'library ? "Private copy · Check permitted uses in credits.txt" : "Archive copy · Sources and full credits in credits.txt"',
+  );
+  renderer = patch(
+    renderer,
+    '"Maestro   /   Share"',
+    'library ? "Share   /   Private" : "Maestro   /   Share"',
+  );
+  renderer = patch(
+    renderer,
+    "s.credit, s.alt, s.canonical",
+    "s.credit, s.alt, s.rights, s.canonical",
+  );
+  renderer = patch(
+    renderer,
+    " + link + ",
+    ' + (link ?? "Private Oyster copy. Check each artwork’s permitted uses.") + ',
   );
   const code = buildSync({
     stdin: {
       loader: "ts",
       contents:
+        read("private.ts") +
+        "\n" +
         helpers +
         "\n" +
         patch(
@@ -70,7 +87,7 @@ export function sheets(source) {
     source,
     "  function draw() {",
     code +
-      "\n const sheet=window.installSheets({panel,get,items,check,ids:()=>ids.slice()});\n  function draw() {\n    sheet.reset();",
+      "\n const sheet=window.installSheets({panel,get,items,check,ids:()=>ids.slice(),privateOptions:{nav,selected,library:()=>live,catalogue}});\n  function draw() {\n    sheet.reset();",
   );
   source = patch(
     source,
@@ -81,5 +98,42 @@ export function sheets(source) {
     source,
     "  panel.onclose = () => {",
     "  panel.onclose = () => {\n    sheet.reset();",
+  );
+}
+
+// Keep this adapter out of older recovery packages.
+export function privateWall(source) {
+  source = patch(
+    source,
+    "function render(){\n live?.update()",
+    `function render(){
+ live?.update()
+ nav.dispatchEvent(new Event("shortlist-render"))`,
+  );
+  source = patch(
+    source,
+    "async function bytes(x,ticket,status){",
+    "async function bytes(x,ticket,status,signal){",
+  );
+  source = patch(
+    source,
+    "if(view!==ticket||!dlg.open)throw Error()",
+    "if(signal ? signal.aborted : view!==ticket||!dlg.open)throw Error()",
+  );
+  return patch(
+    source,
+    "withdrawn,isLive,checked}",
+    `withdrawn,isLive,checked,
+   sheetImage:(x,signal)=>bytes(x,null,{},signal),
+   async confirmSheet(picks){
+    if(!picks.length||picks.length>4)throw Error()
+    const data=await request('library')
+    if(!Array.isArray(data.items)||!Array.isArray(data.withdrawn))throw Error()
+    for(const x of picks){
+     const matches=data.items.filter(v=>v.id===x.assetId)
+     if(matches.length!==1||data.withdrawn.includes(x.assetId)||!same(x,await item(matches[0])))throw Error()
+    }
+   }
+  }`,
   );
 }

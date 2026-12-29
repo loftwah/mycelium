@@ -79,3 +79,18 @@ The check opens six samples offline, changes tasks, checks that consent clears, 
 Serve the original Dock Drop dist at 5ec6fd4 on loopback port 19659. Start tools/preview.py after building the port. Use the same PLAYWRIGHT_MODULE as above. Run `node tools/round3/dock.cjs chromium normal` and `node tools/round3/dock.cjs webkit reduced`. ORIGINAL_PORT and PREVIEW_PORT override the defaults.
 
 The preview blocks local storage. Exchange a route in both directions, pause mid-swing and play three rounds offline with a controlled clock. The original and the port must agree on each landing and result. Save a replay, open it in a fresh context, reject a forged score and start again at zero. Review the captures in each output folder. Repeat on a phone to judge timing and sound.
+
+## Prepare Spin Draw for the Team editor
+
+Use Node 24.21 and npm 11.19 with the dependency cache from a clean Spin Draw build. From the collection root run these commands with a fresh destination outside the checkout.
+
+```sh
+node tools/round3/team-source.mjs "$HOME/spin-team-source" > "$HOME/spin-team-inventory.json"
+cd "$HOME/spin-team-source"
+npm ci --include=dev --ignore-scripts --no-fund
+node check.mjs
+```
+
+The inventory lists the 19 transfer files in order with byte counts and SHA-256 hashes. The editor rejected the full lockfile. The smaller recipe keeps the runtime, Vite and React plugin and relies on the separate Fungi builder. It checks each retained version and integrity against the original lock. Keep the full development environment for type checks and browser tests. Compare the two builds with the payload function in tools/rebuild/verify.py before transfer.
+
+Use only the inventory files. Leave the project README in place. In Inkcap check the Team, project and branch before each save. Keep package.json until last. A saved editor tab can still report a Git sync failure. Retry that tab, then check the actual paths in Bonsai and record the final commit before building in App releases. Keep distribution off.

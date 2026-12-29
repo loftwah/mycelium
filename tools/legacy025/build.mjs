@@ -82,8 +82,15 @@ for (const app of requested.length ? requested : catalog) {
     if (pinned[key]) pkg.dependencies[key] = pinned[key];
   }
   assert.deepEqual(pkg.dependencies, pinned);
+  // Keep the older host protocol while updating its shared build dependencies.
+  pkg.overrides = {
+    zod: "$zod",
+    "postcss-selector-parser": "6.1.6",
+    semver: "7.8.6",
+    "smol-toml": "1.9.1",
+  };
   pkg.devDependencies = {
-    vite: "8.2.2",
+    vite: "8.2.6",
     "@vitejs/plugin-react": "6.1.1",
     esbuild: "0.28.2",
   };

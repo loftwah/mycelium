@@ -191,14 +191,35 @@ if (require.main === module)
         console.log(e.message);
         errors.push(e.message);
       });
-      await page
-        .context()
-        .route("**/*", (route) =>
-          new URL(route.request().url()).origin === new URL(base).origin
-            ? route.continue()
-            : route.abort(),
-        );
+      let interrupted = false;
+      await page.context().route("**/*", (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== new URL(base).origin) return route.abort();
+        if (
+          !interrupted &&
+          url.pathname.includes("night-signal-optional-art")
+        ) {
+          interrupted = true;
+          return route.abort();
+        }
+        return route.continue();
+      });
       await page.goto(base);
+      await page.locator("#retry-examples").waitFor();
+      assert(interrupted);
+      await page.locator("[data-task=profile]").click();
+      const name = page.locator("#card-panel [name=name]");
+      await name.fill("Harbour");
+      await page.locator("#retry-examples").click();
+      await page.getByText("Examples ready offline").waitFor();
+      assert(await name.isVisible());
+      assert.equal(await name.inputValue(), "Harbour");
+      assert.equal(
+        await page.locator("#task-bar [aria-pressed=true]").innerText(),
+        "Profile card",
+      );
+      await page.locator("[data-mode=package]").click();
+      console.log("Retry retained the active card and its edits");
       const file = await journey(page, page);
       await exchange(b, page, page, file);
       assert.deepEqual(errors, []);

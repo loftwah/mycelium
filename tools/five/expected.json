@@ -2,8 +2,8 @@
   "archive": "8bbacc48214ae36908a5677d37f386e700b32b1affc4a9a9c1d2c5eac4d9c9b7",
   "packages": {
     "spin": {
-      "legacy": "sha256:0ad71e4cc0f362bac119917faecc13c1cdf9ffb4f864463fa7fcd6ac1fcac61d",
-      "modern": "sha256:11a22f4c242af83f532f949ec1e16cb1ed1b544fcd521c36d29894f7a1eddf72"
+      "legacy": "sha256:986e19631fb664c15189fffba3cacaf1abf8b576c1cade8c2ca4ff44b0af8c8a",
+      "modern": "sha256:e07e37ca819cc029393aecb4c7117a506d462aaf8aa1604003b8791732eda79d"
     },
     "share": {
       "legacy": "sha256:e168331aeacf1c690495cf4d1f2714735b0d1e647500579a7f6de11423f182a3",

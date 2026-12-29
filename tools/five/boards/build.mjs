@@ -1,3 +1,4 @@
+import {sheets} from '../sheets/stage.mjs'
 import {prepare,board} from '../reviews/stage.mjs'
 import {stage} from '../instruments/stage.mjs'
 import {execFileSync} from 'node:child_process'
@@ -19,7 +20,7 @@ function insert(src,needle,addition){
 mkdirSync(root)
 const run=(script,...args)=>execFileSync(process.execPath,[script,...args],{cwd:script==='spin-build.cjs'?join(authority,'ui'):authority,stdio:'inherit'})
 for(const edition of process.argv.length===4?['spin','share']:process.argv.slice(4)){
- const review=edition==='reviews',name=review?'share':edition
+ const review=['reviews','sheets'].includes(edition),name=review?'share':edition
  assert(['spin','share'].includes(name))
  const spin=name==='spin',out=join(root,name),source=join(assets,'projects',name)
  mkdirSync(out)
@@ -33,7 +34,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   cpSync(join(source,'bundle'),ui,{recursive:true})
   if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
-   const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
+   const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),gallery)
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }

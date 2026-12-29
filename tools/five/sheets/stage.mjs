@@ -1,0 +1,85 @@
+import { buildSync } from "../legacy/node_modules/esbuild/lib/main.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+const dir = import.meta.dirname;
+const read = (file) => readFileSync(join(dir, file), "utf8");
+function patch(source, from, to) {
+  assert.equal(source.split(from).length, 2, from);
+  return source.replace(from, () => to);
+}
+// Keep the original drawing, sequential decoding, credits and ZIP writer.
+// Replace only the public website's network boundary with pinned release assets.
+export function sheets(source) {
+  const original = read("upstream/contact-sheet.ts");
+  const helpers = read("upstream/share-artwork-package.ts").replace(
+    "../../lib/launch-kit/archive.mjs",
+    "./upstream/archive.mjs",
+  );
+  const start = original.indexOf("  const canvas =");
+  assert(start > 0);
+  let renderer = original.slice(start);
+  renderer = patch(
+    renderer,
+    'const r = await request("/api/share-artwork-download?" + params);',
+    "const r = await preview(params,signal);",
+  );
+  renderer = patch(
+    renderer,
+    "const bitmap = await createImageBitmap(",
+    `
+    if(await sha256Hex(bytes)!==expected.get(s.id))throw Error("Preview changed");
+    signal.throwIfAborted();
+    const bitmap = await createImageBitmap(`,
+  );
+  renderer = patch(
+    renderer,
+    "new URL(boardPath(ids), location.origin).href",
+    "board.url",
+  );
+  renderer = patch(
+    renderer,
+    'schema: "maestro.contact-sheet/v1",',
+    'schema: "maestro.contact-sheet/v1", archive: board.file.catalogue,',
+  );
+  renderer = patch(
+    renderer,
+    "Sources and full credits in credits.txt",
+    "Archive copy · Sources and full credits in credits.txt",
+  );
+  const code = buildSync({
+    stdin: {
+      loader: "ts",
+      contents:
+        helpers +
+        "\n" +
+        patch(
+          read("controls.ts"),
+          'throw Error("Renderer missing")',
+          renderer.trim().slice(0, -1),
+        ),
+      resolveDir: dir,
+    },
+    write: false,
+    format: "iife",
+    bundle: true,
+    minify: true,
+    target: "es2022",
+  }).outputFiles[0].text;
+  source = patch(
+    source,
+    "  function draw() {",
+    code +
+      "\n const sheet=window.installSheets({panel,get,items,check,ids:()=>ids.slice()});\n  function draw() {\n    sheet.reset();",
+  );
+  source = patch(
+    source,
+    '    get("export").hidden = false;',
+    '    get("export").hidden = false;\n    sheet.update(info);',
+  );
+  return patch(
+    source,
+    "  panel.onclose = () => {",
+    "  panel.onclose = () => {\n    sheet.reset();",
+  );
+}

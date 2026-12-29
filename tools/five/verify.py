@@ -1,0 +1,32 @@
+"""Recover the five private clients without a live session."""
+import hashlib,json,os,shutil,subprocess,sys,zipfile
+from pathlib import Path
+os.umask(0o077)
+here=Path(__file__).resolve().parent
+archive,out=map(lambda x:Path(x).resolve(),sys.argv[1:])
+expected=json.loads((here/'expected.json').read_bytes())
+if hashlib.sha256(archive.read_bytes()).hexdigest()!=expected['archive']:
+    raise ValueError('Private asset archive mismatch')
+out.mkdir()
+src=out/'input'
+shutil.copytree(here/'input/projects',src/'projects')
+with zipfile.ZipFile(archive) as z:
+    for member in z.infolist():
+        path=Path(member.filename)
+        if path.is_absolute() or '..' in path.parts or not (member.filename=='list.json' or path.parts[0] in expected['packages'] and path.parts[1]=='bundle'):
+            raise ValueError('Unexpected asset')
+        dest=src/path if member.filename=='list.json' else src/'projects'/path
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        with dest.open('xb') as target:
+            target.write(z.read(member))
+def node(cwd,*args):
+    subprocess.run(['node',*args],cwd=cwd,env={'PATH':os.environ['PATH'],'HOME':str(out),'ORIGINALS':str(src),'WRANGLER_SEND_METRICS':'false'},check=True)
+node(here/'spin','spin-build.cjs',src/'projects/spin/bundle')
+node(here/'share','build.cjs')
+for name,pins in expected['packages'].items():
+    node(here,'rebuild.mjs',name,src/'projects'/name,out/name,here/'legacy',here.parents[1]/'spin-draw')
+    for mode,digest in pins.items():
+        data=json.loads((out/name/mode/'receipt.json').read_bytes())
+        if data['digest']!=digest:
+            raise ValueError(f'{name} {mode} root mismatch')
+    print('Verified both packages for',name,flush=True)

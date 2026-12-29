@@ -1,0 +1,54 @@
+{
+  "version": "composer.spin/1",
+  "id": "32c6353d-07aa-41e6-afa8-6d31fc78ee59",
+  "config": {
+    "question": "What’s for dinner?",
+    "entries": [
+      "Maccas",
+      "Hungry Jack’s",
+      "KFC",
+      "Carl’s Jr.",
+      "Subway",
+      "Nando’s",
+      "Guzman y Gomez",
+      "Schnitz"
+    ],
+    "bestOf": 1
+  },
+  "configHash": "9db6537fc2996a31da5c99b3ad2794b038020934c59c129ce785ceff50b0c2a4",
+  "commitment": "15d2147f87f665b6dacb2026e2569fd4bba6c1ef12c916b6fdc5553cd362cefb",
+  "status": "completed",
+  "revision": 1,
+  "rounds": [
+    {
+      "index": 0,
+      "winner": 7,
+      "eligible": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "tieBreak": false,
+      "at": "2026-12-29T13:12:21.087Z"
+    }
+  ],
+  "totals": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "winner": 7,
+  "tieBreak": false,
+  "expiresAt": "2027-01-28T13:12:21.064Z",
+  "seed": "f24fb48d817746b86adce7e7914afce4012143ed2d220785a33fd73311b73c65"
+}

@@ -1,0 +1,15 @@
+{
+  "format": "linkarooie.profile-settings",
+  "version": 1,
+  "config": {
+    "title": "River Example",
+    "intro": "Three films and a gig.",
+    "theme": "midnight",
+    "layout": "profile",
+    "handle": "loftwah",
+    "website": "https://loftwah.com/",
+    "github": "https://github.com/loftwah",
+    "linkedin": "https://linkedin.com/in/deanlofts",
+    "bluesky": ""
+  }
+}

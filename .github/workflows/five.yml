@@ -1,0 +1,29 @@
+name: Recover five private clients
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.21.0
+          package-manager-cache: false
+      - name: Retrieve the private client assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download private-five-0.1 --repo "$GITHUB_REPOSITORY" --pattern five-clients.zip --dir "$RUNNER_TEMP"
+      - name: Rebuild and verify all ten packages
+        shell: bash
+        run: |
+          set -eu
+          for dir in spin-draw tools/five/legacy tools/five/share
+          do
+            npm ci --prefix "$dir" --ignore-scripts --include=dev --no-fund
+          done
+          python3 tools/five/verify.py "$RUNNER_TEMP/five-clients.zip" "$RUNNER_TEMP/build"

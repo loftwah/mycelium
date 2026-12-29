@@ -1,0 +1,25 @@
+{
+  "archive": "8bbacc48214ae36908a5677d37f386e700b32b1affc4a9a9c1d2c5eac4d9c9b7",
+  "packages": {
+    "spin": {
+      "legacy": "sha256:0ad71e4cc0f362bac119917faecc13c1cdf9ffb4f864463fa7fcd6ac1fcac61d",
+      "modern": "sha256:11a22f4c242af83f532f949ec1e16cb1ed1b544fcd521c36d29894f7a1eddf72"
+    },
+    "share": {
+      "legacy": "sha256:e168331aeacf1c690495cf4d1f2714735b0d1e647500579a7f6de11423f182a3",
+      "modern": "sha256:20296c1557958e2e14115f8b3c83d40dd4f7e0ca6facc6a4f945f698ff5d305a"
+    },
+    "profile": {
+      "legacy": "sha256:117e0d1e69f911978559ef44eb3ecaccaf100b8818dd216a61bc290e5658a98a",
+      "modern": "sha256:1c6765c0c5036538f079cbeebad0063af7644ef14495e71d3a2030b784bcae30"
+    },
+    "ldraw": {
+      "legacy": "sha256:206ea78ee0d9ecfeb32ae42ccb0f1e1a6aab9ae53a41dca808084b94c5abb312",
+      "modern": "sha256:df38b9b88656fee10690f876c01da3d72ce677fc35015e5459a874f65344f45a"
+    },
+    "paperwork": {
+      "legacy": "sha256:4572eeee8cf366dddb2073e73705ecf16d4757ee3e68c61451267cb1bef510f7",
+      "modern": "sha256:96d644ab7b660232237ac91d9c6286f56c9ece998f414c60b0e06e33aae1cf9a"
+    }
+  }
+}

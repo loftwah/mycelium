@@ -5,6 +5,12 @@ function imageValid(url){
   if(!/^https:\/\/[^/]/i.test(url) || /[\s\\]/.test(url))return false
   try{const u=new URL(url);return Boolean(u.hostname&&!u.username&&!u.password)}catch{return false}
 }
+// Never echo a rejected address or include signed parameters in a saved report.
+function publicImage(address) {
+ if (!address) return ''
+ if (!imageValid(address)) return '[address withheld]'
+ return address.split(/[?#]/, 1)[0]
+}
 export function inspect(html){
  if(typeof html!=='string'||html.length>32000||!html.trim())throw Error('Paste up to 32,000 characters from a public page head.')
  const values=new Map,problems=[];let closed=false,title=null,skip=0
@@ -44,7 +50,8 @@ export function inspect(html){
  else if(!read('og:image:alt'))problems.push('Describe the image in og:image:alt.')
  if(alternate&&!imageValid(alternate))problems.push('Replace twitter:image with a full HTTPS address without credentials.')
  if(!read('og:description')&&!read('description'))problems.push('Add a short description of the page.')
- return {page,social,image,alternate,titleX:read('twitter:title'),description:read('og:description')||read('description'),problems}
+ if([image,alternate].some(x=>imageValid(x)&&/[?#]/.test(x)))problems.push('Image details after ? or # are hidden. Check the original address before sharing.')
+ return {page,social,image:publicImage(image),alternate:publicImage(alternate),titleX:read('twitter:title'),description:read('og:description')||read('description'),problems}
 }
 
 // Include changed field names, never the previous page's values.

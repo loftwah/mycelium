@@ -4,7 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from trial import Trial
 
@@ -37,6 +37,32 @@ class InstallationChecks(unittest.TestCase):
                 self.trial.install("oyster", "spin-draw", self.dist, "expected")
             finally:
                 cli.assert_not_called()
+
+    @patch("trial.time.sleep")
+    def test_retry_only_current_grant(self, sleep):
+        current = {"keyId": "ours", "revokedAt": None}
+        revoked = {"keyId": "ours", "revokedAt": 1}
+        other = {"keyId": "theirs", "revokedAt": 1}
+        self.trial.api = Mock(side_effect=[
+            RuntimeError("HTTP 500"), {"keys": [current, other]}, {}, {"keys": [revoked, other]}])
+        self.trial.revoke_trial("ours")
+        calls = self.trial.api.call_args_list
+        self.assertEqual([c.args[0] for c in calls], ["keys/revoke", "keys"] * 2)
+        self.assertEqual([c.args[1]["keyId"] for c in calls[::2]], ["ours", "ours"])
+        sleep.assert_called_once_with(1)
+
+    def test_response_lost_after_revoke(self):
+        self.trial.api = Mock(side_effect=[
+            TimeoutError(), {"keys": [{"keyId": "ours", "revokedAt": 1}]}])
+        self.trial.revoke_trial("ours")
+        self.assertEqual(self.trial.api.call_count, 2)
+
+    @patch("trial.time.sleep")
+    def test_missing_receipt_fails_closed(self, sleep):
+        self.trial.api = Mock(side_effect=[{}, {"keys": []}] * 3)
+        with self.assertRaisesRegex(RuntimeError, "Could not verify"):
+            self.trial.revoke_trial("ours")
+        self.assertEqual(self.trial.api.call_count, 6)
 
     def test_wrong_trial(self):
         (self.dist / ".oyster").mkdir()

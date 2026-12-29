@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -90,6 +91,25 @@ class Trial:
                     active=active["release"], title=manifest["displayName"],
                     icon=manifest.get("icon"), grants=[])
 
+    def revoke_trial(self, key_id):
+        # A failed response can arrive after the server applied the request.
+        # Retry only the key this exercise just created. Never enumerate targets
+        # for a bulk revoke or include the plaintext token in diagnostics.
+        for delay in (0, 1, 3):
+            if delay:
+                time.sleep(delay)
+            try:
+                self.api("keys/revoke", {"keyId": key_id, "requestId": str(uuid.uuid4())})
+            except (RuntimeError, OSError, ValueError):
+                pass
+            try:
+                rows = self.api("keys")["keys"]
+                if any(row["keyId"] == key_id and row.get("revokedAt") for row in rows):
+                    return
+            except (RuntimeError, OSError, ValueError, KeyError, TypeError):
+                pass
+        raise RuntimeError("Could not verify trial key revocation. Check Oyster keys before continuing.")
+
     def exercise(self, name, operation, good, bad, check):
         key = self.api("keys", {"name": "trial-" + uuid.uuid4().hex[:10],
                                 "grants": [{"capability": "apps.read",
@@ -138,7 +158,7 @@ class Trial:
             else:
                 require(result == again, name + " changed on repeat")
         finally:
-            self.api("keys/revoke", {"keyId": key["key"]["keyId"], "requestId": str(uuid.uuid4())})
+            self.revoke_trial(key["key"]["keyId"])
         status, _, _ = rpc("tools/call", {"name": "execute", "arguments": {"code": "return 1"}})
         require(status == 401, "Revoked grant was accepted")
         return dict(discovery=methods, path=path, input=good, output=result,

@@ -148,3 +148,16 @@ show(sample)
 if(parent!==window)import('@fungi.computer/agar-browser').then(({connectApp})=>connectApp({host:'parent'})).then(s=>{
  host=s;addEventListener('pagehide',()=>s.dispose(),{once:true})
 }).catch(()=>console.warn('Host unavailable. Save by hand.'))
+
+el('apply-list').onclick = () => {
+ const current = read()
+ const items = el('paste').value.trim().split(/\r?\n/)
+ try {
+  const {labels} = rank(current.title, items)
+  remember()
+  show({...current, items:labels})
+  el('paste').closest('details').open = false
+  fields[0].focus()
+  el('status').textContent = 'Nine favourites added. Undo restores the previous list.'
+ } catch (error) { el('msg').textContent = error.message }
+}

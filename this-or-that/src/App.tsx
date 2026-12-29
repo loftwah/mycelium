@@ -1,9 +1,11 @@
+import { send } from "./export.js";
 import { useState, useRef, useEffect } from "react";
 import { parse, share } from "./backend/pairs.mjs";
 import example from "./example.json";
 import "./choice.css";
 const sample = example.join("\n");
 function Export({ text, title }: { text: string; title: string }) {
+  const [status, announce] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   return (
     <details>
@@ -23,7 +25,17 @@ function Export({ text, title }: { text: string; title: string }) {
       >
         Select text
       </button>
-      <p>Choose Select text, then use your device’s Copy command.</p>
+      {window.parent !== window && (
+        <button onClick={async () => {
+          const message = await send("saveFile", text, title + ".txt");
+          if (message.startsWith("Use")) {
+            field.current?.focus();
+            field.current?.select();
+          }
+          announce(message);
+        }}>Save text</button>
+      )}
+      <p role="status">{status || "Choose Select text, then use your device’s Copy command."}</p>
       {window.parent === window && (
         <a
           href={"data:text/plain;charset=utf-8," + encodeURIComponent(text)}

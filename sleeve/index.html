@@ -117,7 +117,21 @@
     input { display:block; max-width:100%; min-height:44px; font:inherit }
     input::file-selector-button { min-height:44px }
     article a[href] { display:flex; align-items:center; min-height:44px }
-  </style>
+  
+/* WebKit's native popup can ignore min-height. Keep the native menu and draw its cue. */
+@media (forced-colors: none) {
+  body select {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 46px !important;
+    padding-inline-end: 32px !important;
+    background-image: linear-gradient(45deg, transparent 49%, currentColor 51%), linear-gradient(135deg, currentColor 49%, transparent 51%) !important;
+    background-size: 6px 6px !important;
+    background-position: right 16px center, right 10px center !important;
+    background-repeat: no-repeat !important;
+  }
+}
+</style>
   <main>
     <h1>Sleeve</h1>
     <p>

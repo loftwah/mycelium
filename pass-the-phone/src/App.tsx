@@ -34,6 +34,7 @@ function Export({ title, text }: { title: string; text: string }) {
   );
 }
 function Game({ mode }: { mode: Mode }) {
+  const importVersion = useRef(0);
   const [pack, save] = useState(example[mode].join("\n"));
   const [edit, draft] = useState<string>();
   const [picks, set] = useState<number[]>([]);
@@ -109,7 +110,7 @@ function Game({ mode }: { mode: Mode }) {
         <h1 ref={h} tabIndex={-1}>
           Remix {mode}
         </h1>
-        <label htmlFor="editor">
+        <label htmlFor={"editor-" + mode}>
           {quiz
             ? "Line one names the three results. Add three lines with a question and three choices. Separate each part with |."
             : cards
@@ -117,19 +118,41 @@ function Game({ mode }: { mode: Mode }) {
               : "Write eight different names in seed order, one per line."}
         </label>
         <textarea
-          id="editor"
+          id={"editor-" + mode}
           value={edit}
           onChange={(e) => {
+            importVersion.current++;
             draft(e.target.value);
             warn("");
           }}
         />
+        <label>Open a {mode} pack
+          <input type="file" accept=".txt,text/plain" style={{width:"100%",minHeight:44,fontSize:16}}
+            onChange={async e => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              const request = ++importVersion.current;
+              try {
+                if (file.size > 32768) throw Error("Choose a text pack under 32 KB.");
+                const text = await file.text();
+                if (request !== importVersion.current) return;
+                const {error} = read(mode,text);
+                if (error) return warn(error + " Your draft is unchanged.");
+                draft(text);
+                warn("");
+              } catch {
+                if (request === importVersion.current) warn("Choose a readable text pack up to 32 KB.");
+              }
+            }}/>
+        </label>
         <p role="alert">{error}</p>
         <button
           className="start"
           onClick={() => {
             const { error } = read(mode, edit);
             if (error) return warn(error);
+            importVersion.current++;
             save(edit);
             reset();
             draft(undefined);
@@ -139,6 +162,7 @@ function Game({ mode }: { mode: Mode }) {
         </button>
         <button
           onClick={() => {
+            importVersion.current++;
             draft(undefined);
             warn("");
           }}

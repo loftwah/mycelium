@@ -1,3 +1,4 @@
+import { attach } from "./export.js";
 import { connectApp } from "@fungi.computer/agar-browser";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
@@ -9,6 +10,7 @@ createRoot(root).render(<App />);
 if (window.parent !== window) {
   connectApp({ host: "parent" })
     .then((session) => {
+      attach(session);
       window.addEventListener("pagehide", () => session.dispose(), {
         once: true,
       });

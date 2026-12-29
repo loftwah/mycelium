@@ -5,7 +5,14 @@ const numbers=new Intl.NumberFormat('en-AU')
 const fmt=n=>numbers.format(n), signed=n=>(n>0?'+':'')+fmt(n)
 let checked=null,previous=null,pending=0
 const current=()=>fields.map(e=>e.value)
+let expanded=false
+$('expand').onclick=()=>{
+ expanded=!expanded
+ calculate()
+}
 function stale(){
+ expanded=false
+ $('expand').hidden=true
  $('manual').hidden=true;$('copy').value=''
  $('state').textContent='Previous result • compare to update'
  $('save').disabled=true
@@ -27,7 +34,11 @@ function calculate(){
   $('heading').textContent=result.comparable?'Largest changes':'Use the same aliases on both days.'
   $('lines').replaceChildren()
   const scale=Math.abs(result.changes[0]?.delta)||1
-  for(const x of result.changes.slice(0,3)){
+  $('expand').hidden=result.changes.length<=3
+  $('expand').textContent=expanded?'Show largest three':'Show all '+result.changes.length+' changes'
+  $('expand').setAttribute('aria-expanded',String(expanded))
+  $('heading').textContent=expanded?'All changes':$('heading').textContent
+  for(const x of result.changes.slice(0,expanded?result.changes.length:3)){
    const li=document.createElement('li'),line=document.createElement('div'),name=document.createElement('b'),value=document.createElement('strong')
    name.textContent=x.id
    value.textContent=signed(x.delta)

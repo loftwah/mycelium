@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
 import {
@@ -18,6 +19,15 @@ const run = (script, ...args) =>
     [join(here, "../authority", script), ...args],
     { stdio: "inherit" },
   );
+// Only the reviewed archive removes the upstream collaboration defaults.
+const main = "assets/index-B3cfwwum.js";
+assert.equal(
+  createHash("sha256")
+    .update(readFileSync(join(source, "bundle", main)))
+    .digest("hex"),
+  "7acc2ac48d1f916d1d9725f03b368a0aec15a4536931f23b78a36ff9f5cf0dae",
+  "Use the reviewed private LDraw archive before packaging",
+);
 mkdirSync(root);
 for (const [mode, sdk] of [
   ["legacy", resolve(here, "../legacy")],
@@ -41,7 +51,6 @@ for (const [mode, sdk] of [
       s.replaceAll(from, () => to),
     );
   }
-  const main = "assets/index-B3cfwwum.js";
   patch(
     "index.html",
     '<script src="./bridge.js"></script>',

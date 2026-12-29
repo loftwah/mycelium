@@ -96,6 +96,29 @@
       status.textContent=''
     }
   }
+  // Labels can collide even across different posters. Never infer identity
+  // from the titles of a restored file, member draw or library wheel.
+  let previousEdit, previousBoard
+  detachBoard=()=>{
+    applied=previousEdit=previousBoard=undefined
+    updateWinner()
+    status.textContent=''
+  }
+  get('undo-wheel')?.addEventListener('board-replace',event=>{
+    previousEdit=event.detail
+    previousBoard=applied
+    applied=undefined
+    updateWinner()
+    status.textContent=''
+  })
+  get('undo-wheel')?.addEventListener('board-restore',event=>{
+    const prior=event.detail===previousEdit&&previousBoard
+    detachBoard()
+    if(prior&&!session&&matches(draftConfig(),prior)){
+      applied=prior
+      status.textContent='Previous Share board restored.'
+    }
+  })
   // Result state also changes on replay, resume and file import.
   const observer=new MutationObserver(updateWinner)
   observer.observe(panel,{attributes:true,attributeFilter:['data-state']})

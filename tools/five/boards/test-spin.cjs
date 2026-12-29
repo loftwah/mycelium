@@ -59,6 +59,7 @@ const finish=async(p,b)=>{
  await p.locator('#board-winner').scrollIntoViewIfNeeded()
  await snap(p,b.slots?'slots-result':'wheel-result')
  console.log(b.slots?'Slots':'Wheel','one explicit spin, exact entries and matching credit',piece.id)
+ return record
 }
 async function run(){
  server.listen(0,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port
@@ -120,6 +121,25 @@ async function run(){
  await t.waitForSelector('#local-save:enabled')
  assert(!await t.isVisible('#board-winner'))
  console.log('edited choices suppressed original artwork attribution')
+ const u=await fresh(first)
+ const [a1,a2]=await u.evaluate(()=>[
+   window.makeMaestroBoard(['composer-spin-arcade-fast-food','composer-workshop-01-manifesto']),
+   window.makeMaestroBoard(['composer-spin-let-it-spin','composer-vision-cover'])
+ ])
+ assert.deepEqual(a1.entries,a2.entries)
+ await apply(u,a1)
+ const original=await finish(u,a1)
+ await apply(u,a2)
+ await finish(u,a2)
+ await u.setInputFiles('#local-open',{name:'result.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))})
+ await u.getByText(/Reopened a finished draw/).waitFor()
+ assert(!await u.isVisible('#board-winner'))
+ assert(!/Selected artwork/.test(await u.innerText('#board-status')))
+ await apply(u,a1)
+ await apply(u,a2)
+ await u.click('[data-undo-wheel]')
+ await finish(u,a1)
+ console.log('PASS identical titles, distinct boards, file restore and undo')
  assert.deepEqual(errors,[])
  console.log('PASS no external requests, bridge calls or page errors')
 }

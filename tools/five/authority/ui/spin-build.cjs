@@ -1,8 +1,18 @@
 const fs=require('fs'),esbuild=require('../../legacy/node_modules/esbuild'),home=require('path').resolve('../../spin/upstream'),browser=home+'/src/browser'
 const dir=require('path').resolve(process.argv[2]||'bundle')+'/';fs.mkdirSync(dir,{recursive:true})
 const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<script>')[1].split('</script>')[0].replaceAll('../../browser/','./')
-const actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
-const member=fs.readFileSync('member.js','utf8')
+let actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
+let member=fs.readFileSync('member.js','utf8')
+if(process.argv[3]==='boards'){
+ // A saved session has no authenticated archive IDs. Only clear the association
+ // after validation succeeds, immediately before replacing the displayed draw.
+ const detach=(src,marker)=>{
+  if(src.split(marker).length!==2)throw Error('Spin restore hook changed: '+marker)
+  return src.replace(marker,()=> 'detachBoard();'+marker)
+ }
+ actions='let detachBoard=()=>{};\n'+detach(detach(actions,'render(record)'), 'render(saved.session)')
+ member=detach(member,'render(next)\n  memberStatus.textContent=')
+}
 let html=fs.readFileSync('../../spin/start.html','utf8')
  .replace(/<div style="font:600 13px system-ui;text-align:center;padding:5px;background:#20242a;color:white">.*?<\/div>/,fs.readFileSync('controls.html','utf8'))
  .replace('<script src="./bridge.js"></script>','<script src="./connect.js"></script>')
@@ -13,6 +23,16 @@ fs.writeFileSync(dir+'index.html',html)
 fs.writeFileSync(dir+'connect.js','if(window!==window.top){const s=document.createElement("script");s.src="./bridge.js";document.head.append(s)}')
 esbuild.buildSync({entryPoints:['../../spin/spin-local.ts'],bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
 esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
+ // Forward the actual one-step undo token. A label comparison cannot identify
+ // an artwork when two different boards use the same titles.
+ if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-editor\.mjs$/},({path})=>{
+  let src=fs.readFileSync(path,'utf8')
+  for(const [marker,event] of [['beforeQuickEdit = previous;','board-replace'],['showDraft(previous.draft, previous.usingDraft);','board-restore']]){
+   if(src.split(marker).length!==2)throw Error('Check Spin undo integration')
+   src=src.replace(marker,marker+" undo.dispatchEvent(new CustomEvent('"+event+"',{detail:previous}));")
+  }
+  return {contents:src,loader:'js'}
+ })
  if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-deck\.mjs$/},({path})=>{
   const src=fs.readFileSync(path,'utf8')
   const fixed=src.replace("new URL('/sp16/studio.js', location.origin)", "new URL('./sp16/studio.js', document.baseURI)")

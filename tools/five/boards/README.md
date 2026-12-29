@@ -25,3 +25,9 @@ node "$FIVE/boards/test-share.cjs" "$FIVE" "$OUT/input"
 ```
 
 The Share browser fixture substitutes clipboard and save operations. For the installed test, use the actual download and file picker between the two apps. Verify the returned result with verifySpin and compare the winner index with the board order. Recheck the canonical public metadata independently through the original shortlist endpoint. Managed Team acceptance is tracked in [#41](https://github.com/loftwah/mycelium/issues/41).
+
+## When two artworks have the same title
+
+Open one board with composer-spin-arcade-fast-food and composer-workshop-01-manifesto. Save the finished draw. Open another with composer-spin-let-it-spin and composer-vision-cover. Both numbered labels match. The artwork IDs differ. Finish the second draw and reopen the first file. Check the result and verify that no selected artwork or stale credit appears.
+
+A result file proves the draw against choices. It carries no authenticated poster identity. Restoring a file, series or account draw clears the previous board. Undo uses the editor’s own previous draft to restore the right association. The browser regression in test-spin.cjs checks both the collision and undo.

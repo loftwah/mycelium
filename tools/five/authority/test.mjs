@@ -22,6 +22,26 @@ try{
  const data=(bestOf)=>({config:JSON.stringify({question:'Next?',entries:['River','Sam','Moss'],bestOf}),slots:true})
  assert.equal((await call(a,'startSeries',data(3),agent)).status,403)
  assert.equal((await call(a,'startSeries',data(2))).status,400)
+ // Two starts racing after a lost reply must converge, without choosing a new seed.
+ const requestId=crypto.randomUUID(),attempt={...data(5),requestId}
+ assert.equal((await call(a,'startSeries',{...attempt,requestId:'invalid'})).status,400)
+ const starts=await Promise.all([call(a,'startSeries',attempt),call(b,'startSeries',attempt)])
+ assert.equal(starts[0].status,200)
+ assert.deepEqual(starts[0],starts[1])
+ const firstId=JSON.parse(starts[0].record).id
+ assert.notEqual(firstId,requestId)
+ assert.equal(a.sql.exec('SELECT count(*) AS n FROM composer_spin_sessions').toArray()[0].n,1)
+ assert.equal((await call(a,'startSeries',{...attempt,slots:false})).status,409)
+ assert.equal((await call(a,'startSeries',{...data(3),requestId})).status,409)
+ assert.notEqual(JSON.parse((await call(a,'startSeries',attempt,other)).record).id,firstId)
+ assert.equal((await call(a,'startSeries',attempt,agent)).status,403)
+ const advanced=await call(a,'takeTurn',{id:firstId,revision:0,action:'spin'})
+ a.db.close();a=open()
+ assert.equal((await call(a,'startSeries',attempt)).record,advanced.record)
+ now+=31*86400000
+ assert.notEqual(JSON.parse((await call(b,'startSeries',attempt)).record).id,firstId)
+ assert.equal(a.sql.exec('SELECT count(*) AS n FROM composer_spin_starts').toArray()[0].n,1)
+ console.log('PASS concurrent creation, one commitment, member separation, conflicts, reopen and expiry')
  for(const bestOf of [3,0,1,21]){
   const created=await call(a,'startSeries',data(bestOf))
   assert.equal(created.status,200)

@@ -38,7 +38,10 @@ lookup.onclick=()=>{
  lookupFields.hidden=false;lookup.setAttribute('aria-expanded','true')
  lookupId.focus()
 }
+// Keep the pending key in this tab only. Never retain a list of earlier choices.
+let pendingStart
 optIn.onchange=()=>{
+ pendingStart=undefined
  memberStatus.textContent=''
  hint.textContent=optIn.checked?'Your next draw will be saved to this Oyster account.':memberId?'Keep the ID for the saved draw. Your next draw stays local.':localMessage
 }
@@ -73,13 +76,28 @@ async function requestMember(id,body){
   // Reconcile uncertain writes once, even if the player presses Run series.
   // Never hand a read back to drawOne as a fresh spin.
   if(checking)automatic=false
-  const reply=checking?await oyster('currentSeries',{id}):!id?await oyster('startSeries',{config:JSON.stringify(body),slots}):
+  if(!id){
+   const config=JSON.stringify(body)
+   if(!pendingStart||pendingStart.config!==config||pendingStart.slots!==slots){
+    pendingStart={config,slots,requestId:crypto.randomUUID()}
+   }
+  }
+  const reply=checking?await oyster('currentSeries',{id}):!id?await oyster('startSeries',pendingStart):
    body?await oyster('takeTurn',{id,revision:body.revision,action:body.action}):await oyster('currentSeries',{id})
   const stale=reply.status===409
   const next=await accepted(stale&&!reply.record?await oyster('currentSeries',{id}):reply,id)
   if(id&&(next.revision<session.revision||next.commitment!==session.commitment))throw Error(invalidDraw)
   if(!id){
-   if(next.status!=='open'||next.revision!==0||next.configHash!==await configHash(next.id,body))throw Error(invalidDraw)
+   if(next.configHash!==await configHash(next.id,body)||reply.slots!==slots)throw Error(invalidDraw)
+   pendingStart=undefined
+   if(next.status!=='open'||next.revision!==0){
+    automatic=false
+    owner='member'
+    memberId=next.id
+    optIn.checked=false
+    render(next)
+    throw Error('Saved draw restored. No extra turn was added.')
+   }
    memberId=next.id
    optIn.checked=false
   }
@@ -100,6 +118,11 @@ async function requestMember(id,body){
   }
   return {session:next,owner:'member'}
  }catch(error){
+  if(!id&&pendingStart&&error.message===unavailable){
+   automatic=false
+   memberStatus.textContent='Start unconfirmed. Try again here with the same choices to recover this draw.'
+   throw Error(memberStatus.textContent)
+  }
   if(id&&((!checking&&body&&error.message!==conflict)||uncertainId===id)){
    automatic=false
    uncertainId=id

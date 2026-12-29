@@ -13,7 +13,7 @@ const method=(name:string,description:string,effect:'read'|'write',input:z.ZodTy
 })
 export const appBackend=defineAppBackend({
  methods:{
-  startSeries:method('startSeries','Create a series for the current member.','write',z.strictObject({config:z.string().max(65536),slots:z.boolean()})),
+  startSeries:method('startSeries','Create a series for the current member.','write',z.strictObject({config:z.string().max(65536),slots:z.boolean(),requestId:z.string().length(36).optional()})),
   currentSeries:method('currentSeries','Reopen a series owned by this member.','read',z.strictObject({id,...page})),
   takeTurn:method('takeTurn','Advance an open series at the expected revision.','write',z.strictObject({id,revision:z.number().int().nonnegative(),action:z.enum(['spin','finish','abandon'])})),
   shareReceipt:method('shareReceipt','Create a temporary read code for this finished result.','write',target),

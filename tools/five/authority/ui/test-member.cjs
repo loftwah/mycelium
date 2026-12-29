@@ -13,7 +13,7 @@ const call=member=>async(method,input)=>{
  calls.push(method)
  try{
   if(method==='startSeries'){
-   expectKeys(input,'config slots')
+   expectKeys(input,'config requestId slots')
    expectKeys(JSON.parse(input.config),'bestOf entries question')
    assert.equal(typeof input.slots,'boolean')
   }else expectKeys(input,method==='takeTurn'?'action id revision':'id')
@@ -77,7 +77,26 @@ async function run(){
   if(width===390)await interrupted.click('[data-view=slots]')
   if(await interrupted.isVisible('[data-game-skip]'))await interrupted.click('[data-game-skip]')
   await interrupted.check('#save-member')
+  await interrupted.evaluate(()=>{
+   const host=window.callSpin
+   window.callSpin=async(method,input)=>{
+    const response=await host(method,input)
+    if(method==='startSeries'){
+     window.callSpin=host
+     throw Error('lost first response')
+    }
+    return response
+   }
+  })
+  const rowCount=rows.size
   await spin(interrupted,'spin-now')
+  assert.match(await interrupted.innerText('#member-status'),/Start unconfirmed/)
+  assert.equal(rows.size,rowCount+1)
+  const unconfirmed=[...rows.keys()].at(-1)
+  await spin(interrupted,'spin-now')
+  assert.equal(await interrupted.inputValue('#draw-id'),unconfirmed)
+  assert.equal(rows.size,rowCount+1)
+  console.log('PASS lost start reply, original ID, one saved game',width)
   const saved=await interrupted.inputValue('#draw-id')
   assert.equal(rows.get(saved).session.revision,1)
   await interrupted.evaluate(()=>{

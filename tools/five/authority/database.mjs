@@ -2,16 +2,20 @@
 // SQLite compares the revision in the original Spin write statement, even if
 // another browser advances while the worker awaits the commitment calculation.
 import {createSpin, readSpin, advanceSpin, purgeExpiredSpins} from './spin-session.ts'
-import {secretHash, randomSecret, spinIdPattern, spinSecretPattern} from './spin-protocol.mjs'
+import {validateSpinConfig,secretHash, randomSecret, spinIdPattern, spinSecretPattern} from './spin-protocol.mjs'
 import {schema} from './schema.mjs'
 
 const missing=()=>({status:404,error:'This draw is unavailable.'})
 const memberKey=member=>'oyster-member:'+member
 export function initialize(sql){
   for(const statement of schema)sql.exec(statement)
+  sql.exec(`CREATE TABLE IF NOT EXISTS composer_spin_starts (
+    request_hash TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL UNIQUE REFERENCES composer_spin_sessions(id) ON DELETE CASCADE
+  )`)
 }
 function database(sql, actor, slots=false){
-  const state={changed:false}
+  const state={changed:false,startKey:null,reused:null}
   const service={
     prepare(statement){
       return {bind(...args){
@@ -25,6 +29,18 @@ function database(sql, actor, slots=false){
               statement=statement.replace('created_at,expires_at) VALUES (?,?,?,?,?,?,?,?)',
                 'created_at,expires_at,slots) VALUES (?,?,?,?,?,?,?,?,?)')
               args.push(Number(slots))
+              // No await between lookup, insertion and mapping in this SQLite actor.
+              // A concurrent retry may have finished while we prepared the commitment.
+              if(state.startKey){
+                const prior=sql.exec('SELECT session_id FROM composer_spin_starts WHERE request_hash=?',state.startKey).toArray()[0]
+                if(prior){
+                  state.reused=prior.session_id
+                  return {meta:{changes:0}}
+                }
+                sql.exec(statement,...args)
+                sql.exec('INSERT INTO composer_spin_starts(request_hash,session_id) VALUES (?,?)',state.startKey,args[0])
+                return {meta:{changes:1}}
+              }
             }
             sql.exec(statement,...args)
             const changes=sql.exec('SELECT changes() AS n').toArray()[0].n
@@ -55,9 +71,21 @@ async function dispatch(sql,actor,method,input,now){
   if(method==='startSeries'){
     let value
     try{value=JSON.parse(input.config)}catch{return {status:400,error:'Check your choices.'}}
+    if(input.requestId!==undefined){
+      if(typeof input.requestId!=='string'||!spinIdPattern.test(input.requestId))return {status:400,error:'Invalid start request.'}
+      state.startKey=await secretHash(memberKey(actor.memberId),'start:'+input.requestId)
+    }
     await purgeExpiredSpins(service,now)
     const created=await createSpin(service,value,now)
     if(!created)return {status:400,error:'Check your choices.'}
+    if(state.reused){
+      const prior=await dispatch(sql,actor,'currentSeries',{id:state.reused},now)
+      if(prior.status!==200)return prior
+      if(prior.slots!==!!input.slots||JSON.stringify(JSON.parse(prior.record).config)!==JSON.stringify(validateSpinConfig(value))){
+        return {status:409,error:'This start request belongs to different choices.'}
+      }
+      return prior
+    }
     return {status:200,record:encode(created.session),slots:input.slots}
   }
   const id=input.id

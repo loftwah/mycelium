@@ -50,6 +50,48 @@ const take = async (p, state) => {
 (async () => {
   const b = await engine.launch();
   try {
+    // Exercise a disconnected frame with no storage or host browser bridge.
+    // Installed Oyster handles the real saveFile request in the host checks.
+    const framePage = await b.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    framePage.setDefaultTimeout(6000);
+    await framePage.addInitScript(() => {
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new DOMException("Unavailable", "SecurityError");
+        },
+      });
+    });
+    await framePage.setContent(
+      '<iframe width="370" height="800" title="Test draw"></iframe>',
+    );
+    await framePage.locator("iframe").evaluate((frame, url) => {
+      frame.src = url;
+    }, origin);
+    const frame = framePage.frameLocator("iframe");
+    await frame.locator("#names").fill("Jo\nRiver\nSam");
+    await frame.getByRole("button", { name: "Draw order" }).click();
+    assert.equal(await frame.locator(".remember").count(), 0);
+    assert.match(
+      await frame.locator("#storage-note").innerText(),
+      /Use Save draw/,
+    );
+    await frame.getByRole("button", { name: "Next", exact: true }).click();
+    await frame.getByRole("button", { name: "Save draw" }).click();
+    assert.match(
+      await frame.locator('[role="status"]').innerText(),
+      /Copy the ticket/,
+    );
+    assert.equal(
+      JSON.parse(await frame.locator(".saved textarea").inputValue()).cursor,
+      1,
+    );
+    await framePage.close();
+    console.log(
+      engine.name(),
+      "disconnected frame and blocked tab storage passed",
+    );
     for (const width of [390, 320, 360, 375, 430, 768, 1024, 1280]) {
       const p = await b.newPage({
         viewport: { width, height: width === 768 ? 390 : 844 },

@@ -1,3 +1,4 @@
+import type { AppRoot } from "@fungi.computer/agar";
 import { useEffect, useRef, useState } from "react";
 import { round } from "./backend/round.mjs";
 import { encode, operate, restore } from "./backend/session.mjs";
@@ -18,11 +19,12 @@ function readTab() {
   try {
     return sessionStorage.getItem(cacheKey) ?? "";
   } catch {
-    return "";
+    // A sandboxed App can reject storage access even before the first write.
+    return null;
   }
 }
 
-export function App() {
+export function App({ getHost }: { getHost: () => AppRoot | undefined }) {
   const [sheet, setSheet] = useState(blank);
   const [past, save] = useState<Sheet[]>([]);
   const [future, redo] = useState<Sheet[]>([]);
@@ -173,16 +175,39 @@ export function App() {
         warn("Choose a Spin Draw file under 64 KB.");
     }
   }
-  function download() {
+  async function download() {
+    const request = ++pending.current;
     const text = encode(sheet);
+    const name = "spin-draw.json";
+    const mime = "application/json";
     showTicket(text);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([text], { type: "application/json" }),
-    );
-    link.download = "spin-draw.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    setManual(false);
+    status("");
+    try {
+      if (window.parent !== window) {
+        const action = await getHost()?.ui.requestBrowserAction({
+          kind: "saveFile",
+          name,
+          mime,
+          bytes: new TextEncoder().encode(text),
+        });
+        if (request !== pending.current) return;
+        if (action?.kind !== "saved") {
+          status("Download unavailable. Copy the ticket below.");
+          return;
+        }
+      } else {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([text], { type: mime }));
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      status("Check your downloads for spin-draw.json.");
+    } catch {
+      if (request === pending.current)
+        status("Download unavailable. Copy the ticket below.");
+    }
   }
   useEffect(() => {
     if (!present) return;
@@ -523,7 +548,12 @@ export function App() {
             {!present && (
               <>
                 <div className="pair">
-                  <button onClick={download}>
+                  <button
+                    onClick={download}
+                    aria-describedby={
+                      tab === null || storageIssue ? "storage-note" : undefined
+                    }
+                  >
                     <Icon name="save" />
                     Save draw
                   </button>
@@ -531,6 +561,16 @@ export function App() {
                     {groups ? "Copy teams" : "Copy order"}
                   </button>
                 </div>
+                {storageIssue ? (
+                  <div id="storage-note" role="alert">
+                    {storageIssue}
+                  </div>
+                ) : tab === null ? (
+                  <p id="storage-note">
+                    This tab can’t remember your turn. Use Save draw before
+                    leaving.
+                  </p>
+                ) : null}
                 <div role="status">{note}</div>
                 {manual && (
                   <textarea
@@ -542,8 +582,8 @@ export function App() {
                 )}
                 {ticket && (
                   <label className="saved">
-                    Download blocked? Copy this ticket and paste it into Spin
-                    Draw to resume.
+                    Copy this ticket to resume in Spin Draw. It includes every
+                    name.
                     <textarea
                       readOnly
                       rows={2}
@@ -571,18 +611,20 @@ export function App() {
                   />
                 )}
                 {settings}
-                <label className="remember">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) =>
-                      e.target.checked ? toggle(true) : forget()
-                    }
-                  />
-                  {tab && !remember
-                    ? "Replace the saved draw in this tab"
-                    : "Remember my latest draw in this tab"}
-                </label>
+                {tab !== null && !storageIssue && (
+                  <label className="remember">
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) =>
+                        e.target.checked ? toggle(true) : forget()
+                      }
+                    />
+                    {tab && !remember
+                      ? "Replace the saved draw in this tab"
+                      : "Remember my latest draw in this tab"}
+                  </label>
+                )}
                 {tab && !remember && (
                   <button onClick={forget}>Forget saved draw</button>
                 )}
@@ -635,7 +677,7 @@ export function App() {
           )}
         </div>
       )}
-      {storageIssue && !present && <div role="alert">{storageIssue}</div>}
+      {storageIssue && !result && <div role="alert">{storageIssue}</div>}
       <footer>
         {present
           ? "Use the arrow keys to change speakers. Escape leaves the stage."

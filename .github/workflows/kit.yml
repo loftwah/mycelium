@@ -1,0 +1,40 @@
+name: Build both Launch Kit packages
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.21.0
+          package-manager-cache: false
+      - name: Build both host versions and verify every digest
+        run: |
+          npm ci --prefix spin-draw --ignore-scripts --include=dev --no-fund
+          (cd launch-kit && node check.mjs && ../spin-draw/node_modules/.bin/fungi-app build)
+          mkdir "$RUNNER_TEMP/legacy"
+          node tools/legacy025/build.mjs "$PWD/spin-draw" "$RUNNER_TEMP/legacy" HEAD launch-kit
+          mkdir -p packages/{modern,legacy}
+          cp -R launch-kit/dist packages/modern/
+          cp -R "$RUNNER_TEMP/legacy/$GITHUB_SHA/launch-kit/dist" packages/legacy/
+          python3 - <<'PY'
+          from pathlib import Path
+          from tools.rebuild.verify import payload
+          for host in ("modern", "legacy"):
+              app = payload(Path("packages") / host / "dist")
+              print(host, app["appId"], len(app["ui"]["manifest"]["assets"]))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: launch-kit
+          path: packages
+          if-no-files-found: error
+          retention-days: 5

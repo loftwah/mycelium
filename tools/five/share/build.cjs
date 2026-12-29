@@ -13,7 +13,7 @@ const app=path.join(original,'projects/share'),bundle=path.join(app,'bundle')
 const src=path.join(repo,'src/lib')
 const services=esbuild.buildSync({stdin:{contents:'export {galleryPage,artworkFilters,artworkLabel} from "./share-gallery.ts";export {artworkRevision} from "./share-catalogue-asset.ts"',resolveDir:src,loader:'ts'},nodePaths:[path.resolve(here,'node_modules')],bundle:true,platform:'browser',format:'iife',globalName:'catalogueServices',minify:true,write:false}).outputFiles[0].text
 const {artworkRevision}=Function(services+';return catalogueServices')()
-async function compile(stage='production'){
+async function compile(stage='production',wall=path.join(here,'wall.js')){
  const data=JSON.parse(list),seen=new Set()
  let originals=0,thumbnails=0
  for(const x of data){
@@ -37,7 +37,7 @@ async function compile(stage='production'){
  }
  const payload=JSON.stringify({data,retired,stage})
  const digest=sha(payload)
- const js='(()=>{'+services+';const {galleryPage,artworkFilters,artworkLabel}=catalogueServices;const snapshot='+JSON.stringify(payload)+', catalogue="'+digest+'";\n'+read(path.join(here,'wall.js'))+'\n})()'
+ const js='(()=>{'+services+';const {galleryPage,artworkFilters,artworkLabel}=catalogueServices;const snapshot='+JSON.stringify(payload)+', catalogue="'+digest+'";\n'+read(wall)+'\n})()'
  return {js,digest,stage,poster:data.find(x=>x.assetId==='composer-spin-arcade-all')}
 }
 async function build(){

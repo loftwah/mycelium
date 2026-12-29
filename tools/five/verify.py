@@ -40,3 +40,12 @@ for mode,expected_root in pins.items():
     if receipt['releaseDigest']!=expected_root or receipt['capabilities']!=[]:
         raise ValueError(f'Member edition mismatch for {mode}')
     print('Verified Spin member edition',mode,expected_root,flush=True)
+
+node(here/'live','test.mjs',here/'share/src/lib/share-catalogue-asset.ts',src/'list.json',src/'projects/share/bundle')
+node(here/'live','build.mjs',src,out/'library')
+pins=json.loads((here/'live/pins.json').read_bytes())
+for mode,expected_root in pins.items():
+    receipt=json.loads((out/'library'/mode/'receipt.json').read_bytes())
+    if receipt['releaseDigest']!=expected_root or receipt['capabilities']!=[]:
+        raise ValueError(f'Share library mismatch for {mode}')
+    print('Verified Share library',mode,expected_root,flush=True)

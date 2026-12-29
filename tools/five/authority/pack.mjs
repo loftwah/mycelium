@@ -1,4 +1,4 @@
-// Package a prebuilt Spin client and source-defined durable facet. No installs or uploads.
+// Package a prebuilt Spin or Share client and source-defined durable facet. No installs or uploads.
 import {
   readFileSync,
   writeFileSync,
@@ -18,7 +18,7 @@ process.umask(0o077);
 assert.equal(
   process.argv.length,
   6,
-  "node pack.mjs <spin-project> <backend-sources> <new-output> <installed-sdk-project>",
+  "node pack.mjs <project> <backend-sources> <new-output> <installed-sdk-project>",
 );
 const [app, backend, out, sdk] = process.argv.slice(2).map((v) => resolve(v));
 const modules = realpathSync(join(sdk, "node_modules"));
@@ -40,11 +40,12 @@ assert.equal(deps.zod, legacy ? "4.4.3" : "4.6.7");
 assert.equal(version("esbuild"), "0.28.2");
 const pkg = read(join(app, "package.json"));
 assert.equal(pkg.private, true);
-assert.equal(pkg.name, "maestro-spin");
+const share = pkg.name === "maestro-share";
+if (!share) assert.equal(pkg.name, "maestro-spin");
 const meta = pkg.fungi;
-assert.equal(meta.appId, "app_0goujs0jigu996g774z3l");
+assert.equal(meta.appId, share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
 assert.deepEqual(meta.app, {
-  displayName: "Spin",
+  displayName: share ? "Maestro Share" : "Spin",
   icon: "fungi",
   roles: [],
   handlers: [],
@@ -183,12 +184,12 @@ git("init", "-q", "-b", "main");
 git("add", "-f", ".");
 git(
   "-c",
-  "user.name=Spin private build",
+  share ? "user.name=Share private build" : "user.name=Spin private build",
   "-c",
   "user.email=build@example.invalid",
   "commit",
   "-qm",
-  "Package Spin client and durable facet",
+  share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
 );
 const revision = git("rev-parse", "HEAD");
 const entry = (f) =>

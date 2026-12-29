@@ -61,3 +61,5 @@ python3 tools/round3/trial.py "$RUN/host" --install "$(command -v oyster)" \
 ```
 
 The rollback restores App code. It cannot recover an unsaved list or reverse data migrations. Stop the trial with Control-C in its original Terminal. Preserve the folder and use the same try command to reopen it.
+
+[Compare the three ports with the original projects](PORTS.md).

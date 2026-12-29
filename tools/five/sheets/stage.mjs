@@ -103,6 +103,10 @@ export function sheets(source) {
 
 // Keep this adapter out of older recovery packages.
 export function privateWall(source) {
+  source = patch(source, "function render(){", read("browse.js") + "function render(){");
+  source = patch(source, " params.set('after',after)\n", " params.set('after',after)\n if(shuffleSeed)params.set('seed',shuffleSeed)\n");
+  source = patch(source, " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n", " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n shuffleSeed=filters.seed\n");
+  source = patch(source, " form.onsubmit=e=>{e.preventDefault();reset()}\n", " form.onsubmit=e=>{\n  e.preventDefault()\n  clearTimeout(timer)\n  form.querySelector('.gallery-filter-menu')?.removeAttribute('open')\n  reset()\n }\n");
   source = patch(
     source,
     "function render(){\n live?.update()",

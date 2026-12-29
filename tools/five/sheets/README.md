@@ -26,3 +26,12 @@ For an authorised empty test library only, install Playwright and set SHARE_HOST
     python3 sheets/verify-private.py RUN/live-local INPUT/list.json
 
 The local run injects a bad chunk and pauses reads in the second browser. It withdraws the fictional example while the last library check is waiting. For an authorised hosted test use remote and RUN/live-remote. This skips injection and withdraws before retry. Both cases leave a withdrawal record. Check the original shelf is unchanged.
+
+## Shuffle and compare
+
+In Archive, select Compact view, then Shuffle. Pin one poster. Go to Next and Previous. The first page should return in the same order with the same poster pinned. Shuffle again to change the order. The filter, density and comparison choices should stay in place. The random seed lasts for the current view.
+
+Use the catalogue host settings and Playwright from the parent guide. Pass the output directory that contains share/local.log, then desktop or phone. The phone check uses a WebKit viewport. It cannot establish physical device support.
+
+    node sheets/browse.cjs /path/to/build desktop
+    node sheets/browse.cjs /path/to/build phone

@@ -34,6 +34,9 @@ const local = process.argv[3]==='boards'
  : {entryPoints:['../../spin/spin-local.ts']}
 esbuild.buildSync({...local,bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
 esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
+ if(process.argv[3]==='boards')build.onLoad({filter:/\/browser\/spin-order\.mjs$/},({path})=>({
+  contents:require('../../keeps/order.cjs')(fs.readFileSync(path,'utf8')),loader:'js'
+ }))
  // Forward the actual one-step undo token. A label comparison cannot identify
  // an artwork when two different boards use the same titles.
  if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-editor\.mjs$/},({path})=>{

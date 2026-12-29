@@ -7,7 +7,7 @@ const here=import.meta.dirname
 const [assets,root]=process.argv.slice(2).map(x=>resolve(x))
 const source=join(assets,'projects/profile')
 const run=(script,...args)=>execFileSync(process.execPath,[join(here,'../authority',script),...args],{stdio:'inherit'})
-const studio=buildSync({absWorkingDir:here,loader:{'.css':'text'},entryPoints:['studio.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'}).outputFiles[0].contents
+const studio=buildSync({absWorkingDir:here,loader:{'.css':'text','.woff2':'binary'},entryPoints:['studio.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'}).outputFiles[0].contents
 mkdirSync(root)
 for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
  const client=join(root,mode+'-client')
@@ -21,6 +21,8 @@ for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(
  writeFileSync(html,markup.replace(anchor,anchor+'<script type="module" src="./studio.js"></script>'))
  writeFileSync(join(bundle,'studio.js'),studio)
  copyFileSync(join(here,'LICENSE'),join(bundle,'linkarooie-license.txt'))
+ copyFileSync(join(here,'../../../launch-kit/brand/OFL-Space-Grotesk.txt'),join(bundle,'OFL-Space-Grotesk.txt'))
+ copyFileSync(join(here,'../../../launch-kit/LICENSE'),join(bundle,'launch-kit-license.txt'))
  run('make-bridge.mjs',sdk,join(bundle,'bridge.js'),'profile')
  run('pack.mjs',client,join(here,'backend'),join(root,mode),sdk)
 }

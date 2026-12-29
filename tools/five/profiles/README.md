@@ -36,3 +36,20 @@ node "$STUDIO/browser-tests/reader.cjs" "$OUT/collection/legacy-client/bundle"
 ```
 
 The browser fixtures use simulated clipboard and file actions. Verify file saving and member authority separately on the installed app. Keep all acceptance trials fictional.
+
+## Make a profile card
+
+Choose **My collection → Pictures**. Choose a layout and make a card. Preview the result beside your current social image before applying it. Cancel keeps the original. Apply changes the local draft. Undo restores the previous picture. Save draft and Show in Oyster are separate actions.
+
+**Save PNG** keeps the 1200 × 630 original. The profile holds a smaller JPEG to fit the existing collection format. **Save card ZIP** keeps the exact PNG, a recipe and a receipt. Anyone holding this file can read its text and see the rendered pictures. The ZIP excludes source images. Images in the recipe refer to the attached JPEG copies. Keep the collection too. Launch Kit can recover the finished PNG without the sources.
+
+**Save text for Launch Kit** exports just the displayed name, handle, introduction, description and profile reference. Open that file in [Launch Kit](https://oyster-media.loftwah.workers.dev/apps/launch-kit/) under Profile card. Return the ordinary card ZIP through Open a Launch Kit card ZIP. Use the same profile text. An altered handle, name or introduction requires a fresh snapshot. The reference identifies those fields in this adapter. It cannot prove the author or verify an external account. Inspect the picture before choosing it. No public website, external asset or metadata is updated.
+
+This uses the installed Launch Kit renderer, ZIP reader, hash checks, PNG validator and Space Grotesk subset. Font coverage and text fit still apply. A rejected card leaves the draft unchanged. The bundle includes the Launch Kit and Space Grotesk licences.
+
+For checks use Node 24, Playwright and the fictional Poster Club collection supplied with private-five-0.14. Provide POSTER_CLUB as its absolute path and PROFILE_HOST as the absolute path to a private adapter exposing open(browser, releaseId). It must authenticate in the approved installation, select the requested frame and return page, f and call(method, params). Keep sign-in out of source. Set LAUNCH_KIT_RELEASE to the independently verified installed kit release ID. Use an empty test account. RUN/local.log must contain the expected Linkarooie release ID in active. Run each handoff on the private service with the corresponding local or remote browser output.
+
+    node browser-tests/cards-test.cjs RUN remote
+    python3 browser-tests/verify-cards.py RUN/remote-chromium RUN/remote-webkit
+    node browser-tests/cards-handoff.cjs RUN remote chromium
+    node browser-tests/cards-handoff.cjs RUN remote webkit

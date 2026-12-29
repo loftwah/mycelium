@@ -1,3 +1,4 @@
+import {cardPanel} from './cards.js'
 import {blank,validate} from './backend/validate.mjs'
 import './editor.js'
 import './reader-src/reader.mjs'
@@ -128,7 +129,7 @@ function preview(data){
  const ui=modal('Preview · visible items only','reader')
  ui.render(window.mountReader,draft)
 }
-window.linkarooie=Object.freeze({api,validate,blank,preview,save:(name,blob)=>window.saveToHost(name,blob)})
+window.linkarooie=Object.freeze({api,validate,blank,preview,cardPanel,save:(name,blob)=>window.saveToHost(name,blob)})
 let waiting=false
 async function launch(task){
  if(waiting)return

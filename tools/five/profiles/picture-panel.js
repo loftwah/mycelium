@@ -9,6 +9,7 @@ export function picturePanel({ pane, draft, make, button, update, lock }) {
       "hint",
     ),
   );
+  window.linkarooie.cardPanel?.({ pane, draft, make, button, update, lock });
   const grid = make("div", undefined, "picture-grid");
   pane.append(grid);
   for (const [key, [name, width, height]] of Object.entries(slots)) {

@@ -41,3 +41,11 @@ A new artwork checkpoint includes the ordered board references inside the privat
 Spin can still read earlier checkpoints. Those files have no board references. Earlier versions cannot read the new artwork checkpoints. Editing labels or loading an unavailable archive suppresses attribution. This change does not add board references to Oyster member records.
 
 The browser tests include both modes, a phone-width preview, two boards with identical labels, an edited choice and a simulated missing archive. For older-file acceptance run series.cjs with legacy enabled, an earlier source client and a fresh current destination. Keep the code and file out of logs.
+
+## Keep a draw on the same Oyster account
+
+Choose **Save my next draw** before starting. After the first turn choose **Keep draw**. Anyone using that Oyster account can see the question and open the draw from **Kept draws** on another screen. Check the score before taking the next turn. The list also shows the winner once the series finishes. **Forget** removes the shortcut. The draw ID keeps working until the original 30-day expiry. Keep a downloaded receipt if you need it later.
+
+Saving to Oyster and keeping a shortcut are separate choices. Local draws still use Save series or Save result. Store the Share board separately for artwork details. Reopening an account draw cannot establish the artwork ID from the title alone.
+
+The installed frame denies the original browser storage path. The added index stores a member-specific reference and draw ID. It reads the latest score from the original session. The two additional methods are hidden from agents, reject workflow calls and require a member. No new grants are needed. Run `node tools/five/keeps/test.mjs` to check ownership, paging, live results, expiry and removal.

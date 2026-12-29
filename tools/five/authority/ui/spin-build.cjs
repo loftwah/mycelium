@@ -11,6 +11,8 @@ if(process.argv[3]==='boards'){
   return src.replace(marker,()=> 'detachBoard();'+marker)
  }
  actions='let detachBoard=()=>{};\n'+require('../../boards/checkpoint.cjs').actions(detach(actions,'render(record)'))
+ member='let syncBookmarks=()=>{};\n'+member.replace('function syncMember(active){','function syncMember(active){syncBookmarks(active);')
+ actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
  member=detach(member,'render(next)\n  memberStatus.textContent=')
 }
 let html=fs.readFileSync('../../spin/start.html','utf8')

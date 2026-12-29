@@ -50,6 +50,7 @@ for mode,expected_root in pins.items():
         raise ValueError(f'Share library mismatch for {mode}')
     print('Verified Share library',mode,expected_root,flush=True)
 
+node(here/'keeps','test.mjs')
 node(here/'boards','test.mjs',src)
 node(here/'boards','build.mjs',src,out/'boards')
 pins=json.loads((here/'boards/pins.json').read_bytes())
@@ -57,6 +58,14 @@ for app,previous in [('spin','member'),('share','library')]:
     for mode in ['legacy','modern']:
         receipt=json.loads((out/'boards'/app/mode/'receipt.json').read_bytes())
         baseline=json.loads((out/previous/mode/'receipt.json').read_bytes())
+        if app=='spin':
+            baseline['api'].update({'keptDraws':'read','bookmarkDraw':'write'})
+            baseline['backend']=json.loads((here/'keeps/backend.json').read_bytes())[mode]
+            dist=out/'boards'/app/mode/'dist'
+            ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']
+            methods=json.loads((dist/'artifacts'/ref.split(':')[1]).read_bytes())['declaration']['api']['methods']
+            if {name for name,method in methods.items() if not method.get('hidden')}!={'receipt'}:
+                raise ValueError('Only receipt may be advertised to agents')
         for key in ('appId','deps','api','capabilities','backend','bridge'):
             if receipt[key]!=baseline[key]:
                 raise ValueError(f'{app} {mode} changed {key}')

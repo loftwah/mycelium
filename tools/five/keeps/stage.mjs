@@ -1,0 +1,21 @@
+import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
+import {join} from 'node:path'
+export function stageKeeps(backend){
+ copyFileSync(join(import.meta.dirname,'kept.mjs'),join(backend,'kept.mjs'))
+ const file=join(backend,'methods.ts')
+ const source=readFileSync(file,'utf8')
+ const marker=' methods:{'
+ if(source.split(marker).length!==2)throw Error('Review Spin method declarations')
+ const add=`import {kept} from './kept.mjs'
+const keptOutput=z.object({status:z.number(),before:z.number().optional(),items:z.array(z.object({
+ id:z.string(),slots:z.boolean(),question:z.string(),status:z.string(),count:z.number(),bestOf:z.number(),until:z.string(),result:z.string()
+})).optional()})
+const personal=(name:string,description:string,effect:'read'|'write',input:z.ZodType)=>defineAppMethod({
+ description,effect,input,output:keptOutput,hidden:true,requires:[],
+ handler:(data,context:any,caller)=>caller.workflow?{status:403}:kept(context.ctx.storage.sql,caller.actor,name,data)
+})
+`
+ writeFileSync(file,add+source.replace(marker,marker+`
+  keptDraws:personal('keptDraws','List draws explicitly kept by the signed-in member.','read',z.strictObject({before:z.number().int().positive().optional()})),
+  bookmarkDraw:personal('bookmarkDraw','Keep or forget a link to a saved draw.','write',z.strictObject({id,keep:z.boolean()})),`))
+}

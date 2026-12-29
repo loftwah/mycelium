@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync,rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { stageKeeps } from './stage.mjs'
+
+const root=mkdtempSync(join(tmpdir(),'kept-'))
+const db=new DatabaseSync(':memory:')
+try {
+ const dest=join(root,'src')
+ execFileSync(process.execPath,[join(import.meta.dirname,'../authority/prepare.mjs'),dest])
+ stageKeeps(dest)
+ const {kept}=await import(join(dest,'kept.mjs'))
+ const {execute}=await import(join(dest,'database.mjs'))
+ const sql={exec:(s,...args)=>{const data=db.prepare(s).all(...args);return {toArray:()=>data}}}
+ const owner={kind:'member',memberId:'Moss'}, other={kind:'member',memberId:'River'},agent={kind:'agent',memberId:'Moss'}
+ let now=Date.now()
+ const list=(actor=owner,params={})=>kept(sql,actor,'keptDraws',params,now)
+ const mark=(id,keep=true,actor=owner)=>kept(sql,actor,'bookmarkDraw',{id,keep},now)
+ assert.deepEqual((await list()).items,[])
+ assert.equal((await list(agent)).status,403)
+ const ids=[]
+ for(let i=0;i<9;i++){
+  const config={question:'Round '+i,entries:['Harbour','Night'],bestOf:i===8?0:1}
+  const {id}=JSON.parse((await execute(sql,owner,'startSeries',{slots:i===8,config:JSON.stringify(config)},now)).record)
+  ids.unshift(id)
+  assert.equal((await mark(id,true,other)).status,404)
+  assert.equal((await mark(id,true,agent)).status,403)
+  assert.equal((await mark(id)).status,200)
+  assert.equal((await mark(id)).status,200)
+ }
+ const first=await list()
+ assert.deepEqual(first.items.map(x=>x.id),ids.slice(0,6))
+ assert.deepEqual((await list(other)).items,[])
+ assert.deepEqual((await list(owner,{before:first.before})).items.map(x=>x.id),ids.slice(6))
+ assert.equal((await mark(ids[0],false,other)).status,404)
+ const id=ids[0]
+ for(const [revision,action] of ['spin','finish'].entries()){
+  const r=await execute(sql,owner,'takeTurn',{id,revision,action},now)
+  assert.equal(r.status,200)
+ }
+ const item=(await list()).items[0]
+ assert.deepEqual(Object.keys(item).sort(),'bestOf count id question result slots status until'.split(' '))
+ assert.equal(item.status,'completed')
+ assert.equal(item.count,1)
+ assert(['Harbour','Night'].includes(item.result))
+ assert.equal((await mark(id,false)).status,200)
+ assert(!(await list()).items.some(x=>x.id===id))
+ assert.equal((await execute(sql,owner,'currentSeries',{id},now)).status,200)
+ now+=31*86400000
+ assert.deepEqual((await list()).items,[])
+ assert.equal((await mark(id)).status,404)
+ console.log('PASS empty database, ownership, agent denial, 9 draws, paging, duplicate requests, live tally, forget and expiry')
+} finally { db.close();rmSync(root,{recursive:true,force:true}) }

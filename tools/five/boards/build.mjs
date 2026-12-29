@@ -1,3 +1,4 @@
+import {stageKeeps} from '../keeps/stage.mjs'
 import {campaigns} from '../campaigns/stage.mjs'
 import {sheets,privateWall} from '../sheets/stage.mjs'
 import {prepare,board} from '../reviews/stage.mjs'
@@ -26,7 +27,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
  const spin=name==='spin',out=join(root,name),source=join(assets,'projects',name)
  mkdirSync(out)
  const backend=spin||review?join(out,'backend'):join(here,'../live/backend')
- if(spin)run('prepare.mjs',backend)
+ if(spin){run('prepare.mjs',backend);stageKeeps(backend)}
  if(review)prepare(backend,data)
  for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
   const client=join(out,mode+'-client'),ui=join(client,'bundle')

@@ -1,4 +1,4 @@
-# Rebuild private 3.5
+# Rebuild private 3.5.1
 
 Choose **Rebuild private Oyster packages** in Actions and run it on main. The job reads the four ZIPs from the private release with a read-only repository token confined to the download step. It needs no Oyster login. A change to this check in a same-repository pull request also runs the comparison.
 
@@ -6,7 +6,7 @@ For a local run use Node 24.21.0, npm 11.19.0, Git, tar and Python 3. Leave room
 
 ```sh
 archives="$(mktemp -d)"
-gh release download private-3.5 --repo loftwah/mycelium --pattern '*.zip' --dir "$archives"
+gh release download private-3.5.1 --repo loftwah/mycelium --pattern '*.zip' --dir "$archives"
 python3 tools/rebuild/verify.py "$archives"
 ```
 

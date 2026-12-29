@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { parse, encode } from "./src/backend/credit.mjs";
+const legacy = "Original | River | v1 | -\nRemix | Jo | v2 | https://example.org/card | 1";
+const text = encode(parse(legacy));
+const reordered = text.split("\n").reverse().join("\n");
+assert.deepEqual(parse(reordered),parse(legacy).reverse());
+assert.equal(encode(parse(reordered)),reordered);
+assert.throws(()=>parse(text.split("\n")[1]), /Missing parent/);
+assert.throws(()=>parse(text.replace("|  | 1","| 2 | 1")), /itself/);
+assert.throws(()=>parse(text.replace("| 2","| 1")), /own ID/);
+console.log("Passed legacy import, reorder, round trip, missing parent, cycle and duplicate IDs.");

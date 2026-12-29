@@ -24,3 +24,14 @@ export function faviconHint(pixels) {
             " tab. Try a contrasting Paper colour with transparency off.");
     return "";
 }
+
+// Sample alpha from the actual decoded PNG, before compositing onto a tab.
+export function coverage(pixels) {
+    if (pixels.length !== 16 * 16 * 4) throw Error("Expected a 16px RGBA icon.");
+    let solid = 0, clear = 0;
+    for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] === 255) solid++;
+        if (pixels[i] === 0) clear++;
+    }
+    return { solid, clear, partial: 256 - solid - clear };
+}

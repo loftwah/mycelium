@@ -48,7 +48,7 @@
           aria-label="Align the moving load with the top of the stack. Use Drop or press Space."
         ></canvas>
         <div id="hud" hidden>
-          <span id="metric"></span><b id="count"></b><span id="other"></span>
+          <span id="metric"></span><b id="count"></b><span id="other"></span><span id="cue" hidden></span>
         </div>
         <div id="home">
           <h1></h1>
@@ -92,12 +92,13 @@
           stay on this device.
         </p>
         <p>
-          To install, use your browser’s Install option or Add to Home Screen if
-          available. Open the game online.
+          Practise at half speed with a cue for the perfect landing. Practice
+          scores never change your best.
         </p>
         <a href="https://github.com/loftwah/app-composer-dock-drop"
           >View the source</a
-        ><button class="main">Got it</button>
+        ><button id="practice" class="main">Practise at half speed</button>
+          <button id="dismiss">Got it</button>
       </dialog>
       <dialog id="editor">
         <form>

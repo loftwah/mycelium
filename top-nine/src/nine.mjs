@@ -161,3 +161,17 @@ el('apply-list').onclick = () => {
   el('status').textContent = 'Nine favourites added. Undo restores the previous list.'
  } catch (error) { el('msg').textContent = error.message }
 }
+
+import {themes} from './backend/rank.mjs'
+for (const [name, preset] of Object.entries(themes)) {
+ const button=document.createElement('button')
+ button.textContent=name
+ button.onclick=()=>{
+  remember()
+  show(preset)
+  el('status').textContent=name+' loaded. Undo restores your last board.'
+  el('title').focus()
+  el('title').select()
+ }
+ el('templates').append(button)
+}

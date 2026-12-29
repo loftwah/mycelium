@@ -141,12 +141,32 @@ async function encodeRGB(canvas) {
         pngChunk("IEND", new Uint8Array()),
     ], { type: "image/png" });
 }
+// WebKit adds eXIf even on fresh canvases. Drop ancillary metadata before
+// hashing, previewing or saving. Never re-encode image data or colour profiles.
+// This only handles PNGs produced by canvas.toBlob, never uploaded files.
+export function cleanCanvasPNG(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let write = 8;
+    for (let offset = 8; offset < bytes.length;) {
+        if (bytes.length - offset < 12) throw Error("Incomplete canvas PNG.");
+        const end = offset + 12 + view.getUint32(offset);
+        if (end > bytes.length) throw Error("Truncated canvas PNG.");
+        const kind = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+        if (!["eXIf", "tEXt", "iTXt", "zTXt"].includes(kind)) {
+            if (write !== offset) bytes.copyWithin(write, offset, end);
+            write += end - offset;
+        }
+        offset = end;
+    }
+    return bytes.subarray(0, write);
+}
 export async function encodeRaster(canvas, name, purpose, signal, opaque = false) {
     let blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value
         ? resolve(value)
         : reject(Error("The browser could not encode this image. Try a smaller source.")), "image/png"));
     signal.throwIfAborted();
-    let bytes = new Uint8Array(await blob.arrayBuffer());
+    let bytes = cleanCanvasPNG(new Uint8Array(await blob.arrayBuffer()));
+    if (bytes.length !== blob.size) blob = new Blob([bytes], { type: "image/png" });
     if (opaque) {
         try {
             await validatePNG(bytes, true);

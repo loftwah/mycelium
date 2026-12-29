@@ -20,6 +20,8 @@ b{font-family:ui-monospace,monospace}
 .bar{display:block;height:8px;margin:8px 0;background:linear-gradient(90deg,transparent 49.8%,#f6f7fa 49.8% 50.2%,transparent 50.2%),#344856}
 .bar i{display:block;height:100%;background:#bbfc72}
 .bar .fall{background:#ff995c}
+#expand{color:#192a37;background:#bbfc72}
+#excluded{padding:0;list-style:none;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #missing{overflow-wrap:anywhere;color:#d6e2ec}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
 [hidden]{display:none!important}label{font-weight:650;min-width:0}
@@ -44,10 +46,10 @@ input::file-selector-button{min-height:44px;border:1px solid #65748a;border-radi
 <small id="state">Fictional example</small>
 <output id="net" aria-label="Change in comparable requests"></output>
 <p id="dates"></p><h2 id="heading">Largest changes</h2>
-<ol id="lines"></ol><button id="expand" hidden aria-expanded="false" aria-controls="lines">Show all changes</button><p id="missing"></p>
+<ol id="lines"></ol><button id="expand" hidden aria-expanded="false" aria-controls="lines">Show all changes</button><p id="missing"></p><ul id="excluded"></ul>
 </section>
 <h2>Daily counts</h2>
-<p>Use a UTC date, then one alias and count per line. Use ? for a gap. Never paste tokens, URLs or the original report. Files stay in this tab.</p>
+<p>Use a UTC date, then one alias and count per line. Enter 0 for a measured zero, ~2400 for an estimate or ? for a gap. Only measured counts affect the totals. Never paste tokens, URLs or the original report. Files stay in this tab.</p>
 <div class="grid">
 <div><label>Earlier day<textarea id="first" rows="6" maxlength="8192" spellcheck="false"></textarea></label><input type="file" id="a" aria-label="Load earlier text file" accept="text/plain,.txt"></div>
 <div><label>Later day<textarea id="last" rows="6" maxlength="8192" spellcheck="false"></textarea></label><input type="file" id="b" aria-label="Load later text file" accept="text/plain,.txt"></div>
@@ -55,5 +57,5 @@ input::file-selector-button{min-height:44px;border:1px solid #65748a;border-radi
 <p id="warning" role="alert"></p>
 <div class="buttons"><button id="compare">Compare days</button><button id="save">Save report</button><button id="example">Example</button><button id="undo" disabled>Undo</button></div>
 <label id="manual" hidden>Copy this report to a JSON file<textarea id="copy" readonly rows="5"></textarea></label><details><summary>Reopen a saved report</summary><label>Choose your JSON report<input type="file" id="report" accept=".json,application/json"></label><p>We compare the saved inputs again. The totals stored in the file are ignored.</p></details>
-<details><summary>What do the bars mean?</summary><p>Each bar shows the size of the change against the biggest difference. Increases point right. Decreases point left. A zero means you explicitly counted no requests. A missing count stays unknown.</p><p>Use the same anonymous alias on both days. Add up event types for each service before comparing. The report contains those aliases and counts. It cannot establish a bill.</p></details>
+<details><summary>What do the bars mean?</summary><p>Each bar shows the size of the change against the biggest difference. Increases point right. Decreases point left. A zero means you explicitly counted no requests. A missing count stays unknown.</p><p>Use the same anonymous alias on both days. Add up event types for each service before comparing. The report contains those aliases and counts. A higher count can cost nothing extra inside an allowance. Pricing can also depend on processor time or storage. This tool has no billing access.</p></details>
 </main><script type="module" src="./src/app.mjs"></script></html>

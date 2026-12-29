@@ -1,5 +1,7 @@
 # This or That
 
+Use **Shuffle questions and sides** in Remix to preview a new order. Cancel returns to the existing game. After a round, **Shuffle and play** starts again with the questions and sides shuffled. Save any picks you want to keep first.
+
 Play five rounds of an imaginary gig. Choose Remix to change the questions, paste a pack or open a plain text file. Choose Start a fresh game to clear earlier picks. Cancel keeps your run intact. Undo takes back the last answer. Share blank pack contains only the prompts and options. Save my picks contains your answers. In an embedded App choose Select text and use your device’s Copy command. A standalone page also offers a text download.
 
 Use five, nine or eleven pairs, one per line. Write Left | Right or Question | Left | Right. You can use tabs instead. Each question can have up to 72 characters and each option up to 45. Keep the choices distinct.

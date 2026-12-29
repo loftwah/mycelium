@@ -72,3 +72,79 @@ for (const teams of [undefined, 2, 12]) {
 console.log(
   "Saved orders, teams, cursor recovery, replay, damaged input and deferral passed.",
 );
+
+import { editLineup } from "./src/backend/lineup.mjs";
+const base = {
+  format: "spin-draw/1",
+  entries: ["Ada", "Bo", "Cai", "Dee"],
+  picks: [3, 2, 1, 0],
+  cursor: 1,
+};
+const legacy = JSON.stringify(base);
+assert.equal(encode(restore(legacy).sheet), legacy);
+const stage = { title: "Thursday night", ahead: 2 };
+const ticket = JSON.stringify({ ...base, stage });
+const sheet = restore(ticket).sheet;
+assert.equal(encode(sheet), ticket);
+assert.deepEqual(
+  JSON.parse(operate({ ticket, action: "defer" }).ticket).stage,
+  stage,
+);
+for (const bad of [
+  null,
+  {},
+  { title: "a", ahead: 3 },
+  { title: "\u202e", ahead: 1 },
+  { title: "b".repeat(49), ahead: 2 },
+])
+  assert.ok(restore(JSON.stringify({ ...base, stage: bad })).error);
+const apply = (from, cmd, expected, speaker) => {
+  const next = editLineup(from, cmd).sheet;
+  assert.deepEqual(next.result.turns, expected);
+  assert.equal(operate({ ticket: encode(next) }).speaker, speaker);
+  assert.deepEqual(restore(encode(next)).sheet, next);
+  return next;
+};
+const added = apply(
+  sheet,
+  { index: 4, label: " Eve ", position: 2 },
+  ["Dee", "Cai", "Eve", "Bo", "Ada"],
+  "Cai",
+);
+const moved = apply(
+  added,
+  { index: 4, label: "Ada L", position: 0 },
+  ["Ada L", "Dee", "Cai", "Eve", "Bo"],
+  "Cai",
+);
+const renamed = apply(
+  moved,
+  { index: 2, label: "Cai B", position: 1 },
+  ["Ada L", "Cai B", "Dee", "Eve", "Bo"],
+  "Cai B",
+);
+const shorter = apply(
+  renamed,
+  { index: 1, remove: true },
+  ["Ada L", "Dee", "Eve", "Bo"],
+  "Dee",
+);
+apply(
+  { ...shorter, cursor: 3 },
+  { index: 3, remove: true },
+  ["Ada L", "Dee", "Eve"],
+  "Eve",
+);
+const pair = apply(
+  apply(sheet, { index: 0, remove: true }, ["Cai", "Bo", "Ada"], "Cai"),
+  { index: 2, remove: true },
+  ["Cai", "Bo"],
+  "Cai",
+);
+assert.ok(editLineup(pair, { index: 0, remove: true }).error);
+for (const label of ["", "aDa", "A\nb", "\u202e", "A".repeat(57)])
+  assert.ok(editLineup(sheet, { index: 0, label, position: 0 }).error);
+assert.equal(encode(sheet), ticket);
+console.log(
+  "Live edits, withdrawals, stage preferences and original tickets passed.",
+);

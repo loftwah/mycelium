@@ -1,5 +1,7 @@
 import { save } from "./frame.js";
+import { tapTempo, labels } from "./timing.mjs";
 const $ = (id) => document.getElementById(id);
+let revision = 0;
 let shots = [],
   index = 0,
   pattern = 0x1111,
@@ -15,6 +17,7 @@ let shots = [],
 const tell = (s) => ($("message").textContent = s);
 const total = () => shots.reduce((n, s) => n + s.seconds, 0);
 const mark = (live = false) => {
+  revision++;
   if (!live) stop();
   previous = { shots: structuredClone(shots), index, pattern, tempo };
   $("undo").disabled = false;
@@ -215,6 +218,7 @@ let editing=false;
 $("direction").onfocus = () => { editing=false; stop(); };
 $("direction").oninput = (e) => {
   if (!editing) mark();
+  revision++;
   editing=true;
   $("view").alt = shots[index].direction = e.target.value;
 };
@@ -235,6 +239,7 @@ $("remove").onclick = () => {
   render();
 };
 $("undo").onclick = () => {
+  revision++;
   stop();
   ({ shots, index, tempo, pattern } = previous);
   $("undo").disabled = true;
@@ -272,6 +277,12 @@ async function importFiles(input) {
   if (loading || !input.files.length) return;
   stop();
   loading = true;
+  const expected = revision;
+  const stale = () => {
+    if (revision === expected) return false;
+    tell("Your edit was kept. Choose the files again to import.");
+    return true;
+  };
   const files = Array.from(input.files);
   input.value = "";
   tell("Checking files…");
@@ -281,6 +292,7 @@ async function importFiles(input) {
       const extra = [];
       for (const file of files)
         extra.push({ seconds: 2, direction: "", image: await picture(file) });
+      if (stale()) return;
       if (shots.length + extra.length > 12) throw Error();
       mark();
       index = shots.length;
@@ -325,6 +337,7 @@ async function importFiles(input) {
         if (Math.max(img.width, img.height) > 1280) throw Error();
         incoming.push({ seconds, direction, image });
       }
+      if (stale()) return;
       mark();
       shots = incoming;
       index = 0;
@@ -342,6 +355,22 @@ async function importFiles(input) {
   }
 }
 for (let id of ["images", "open"]) $(id).onchange = () => importFiles($(id));
+let taps = [];
+$("tap").onclick = () => {
+  const { times, bpm } = tapTempo(taps, performance.now());
+  taps = times;
+  if (!bpm) return tell("Tap again on the next beat.");
+  if (bpm !== tempo) {
+    mark();
+    tempo = bpm;
+    render();
+  }
+  tell(bpm + " BPM · " + taps.length + " taps");
+};
+$("labels").onclick = () => {
+  tell("Import this label track in Audacity. It contains your timings and directions.");
+  download(labels(shots), "cut-labels.txt", "text/plain");
+};
 function write(prints) {
   const bytes = JSON.stringify(
     prints ? { format: "prints-board/1", shots } : documentData(),
@@ -352,10 +381,13 @@ function write(prints) {
       ? "The Prints file includes the stills and timing, without the click pattern."
       : "The board includes your stills, directions, tempo and pattern.",
   );
-  if (window.parent !== window) return save(bytes, name, "application/json");
+  download(bytes, name, "application/json");
+}
+function download(bytes, name, type) {
+  if (window.parent !== window) return save(bytes, name, type);
   const a = document.createElement("a");
   a.download = name;
-  a.href = URL.createObjectURL(new Blob([bytes], { type: "application/json" }));
+  a.href = URL.createObjectURL(new Blob([bytes], { type }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }

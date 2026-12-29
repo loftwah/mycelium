@@ -1,6 +1,7 @@
 {
   "fungi": {
     "app": {
+      "icon": "games",
       "displayName": "Dock Drop",
       "capabilities": [],
       "handlers": [],
@@ -64,7 +65,7 @@
     "vite": "8.2.6",
     "@vitejs/plugin-react": "6.1.1"
   },
-  "version": "0.1.0",
+  "version": "0.2.2",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",

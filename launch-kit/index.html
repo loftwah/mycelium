@@ -114,8 +114,7 @@
           </p>
           <p id="device-note">
             On desktop, choose local artwork and save the package. On a phone,
-            check that your browser can save PNGs and reopen ZIP files. Phone
-            file handling was checked in emulation.
+            check that your browser can save PNGs and reopen ZIP files.
           </p>
         </div>
         <div class="primary-actions">
@@ -163,7 +162,7 @@
         </button>
       </nav>
       <div
-        class="mobile-preview"
+        class="mobile-preview" role="group"
         data-image="social-1200x630.png"
         aria-label="Current generated social image"
       ></div>
@@ -460,6 +459,10 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
             </div>
             <details id="tab-proof">
               <summary>Inspect the 16px icon on both tabs</summary>
+              <div class="loupe">
+                <span data-image="favicon-16.png"></span>
+                <p id="loupe-count"></p>
+              </div>
               <div class="tab-pair" aria-hidden="true">
                 <div>
                   Light<span data-image="favicon-16.png"></span
@@ -550,6 +553,7 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
               /></label>
               <p class="small" id="site-note" role="status"></p>
               <div id="site-output" hidden>
+                <p>For an offline check, save the HTML and open it in Link Check. These tags go alongside your existing page title.</p>
                 <label
                   >Merge these tags into your page’s &lt;head&gt;<textarea
                     id="site-html"
@@ -580,7 +584,7 @@ A purple analogue radio tuning in beside a curious moth.</textarea>
             <div id="asset-list"></div>
             <details>
               <summary>Inspect configuration and asset hashes</summary>
-              <pre id="package-view"></pre>
+              <pre tabindex="0" id="package-view"></pre>
             </details>
             <div class="actions">
               <button id="export-bottom" disabled>Download one ZIP</button

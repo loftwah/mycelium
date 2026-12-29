@@ -163,3 +163,11 @@ export function result(s, config) {
     settings: Object.freeze(validate(config)),
   });
 }
+
+/** Coaching uses the same precision window as a scored landing.
+ * @param {Stack} state @param {number} x */
+export function coach(state, x) {
+  const gap = x - state.x;
+  if (Math.abs(gap) <= Math.min(10, state.w * .25)) return "Drop now";
+  return gap < 0 ? "Left of centre" : "Right of centre";
+}

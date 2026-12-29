@@ -1,5 +1,5 @@
 """Serve only digest-checked UI files from locally built Fungi Apps."""
-import hashlib, html, json, mimetypes, re, sys
+import hashlib, json, mimetypes, re, sys
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -38,8 +38,11 @@ def index(base):
 def serve(port):
     assets,titles=index(BASE)
     if not titles:sys.exit('Build at least one App first.')
-    nav=''.join(f'<a href="/{slug}/"><small>{i:02}</small> {html.escape(title)} <span>↗</span></a>' for i,(slug,title) in enumerate(titles.items(),1))
-    page='''<!doctype html><html lang=en><title>Mycelium · Private trials</title><meta name=viewport content="width=device-width,initial-scale=1"><style>body{max-width:780px;margin:auto;font:17px system-ui;background:#eef1f5;color:#121820;padding:4vw}h1{font-size:clamp(48px,10vw,84px);letter-spacing:-.075em;margin:0}nav{border-top:4px solid;margin-top:28px}a{display:flex;align-items:center;gap:18px;font:bold 24px system-ui;padding:12px 6px;color:inherit;border-bottom:1px solid;text-decoration:none}a:hover,a:focus{background:#c9fa52}small{font:16px monospace}span{margin-left:auto;color:#2247df}</style><main><h1>Mycelium</h1>Private browser trials · Save your work before closing a tab.<nav>'''+nav+'</nav></main></html>'
+    if __package__:
+        from .launcher import launcher
+    else:
+        from launcher import launcher
+    page=launcher(titles)
     assets['/']=('text/html; charset=utf-8',page.encode())
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

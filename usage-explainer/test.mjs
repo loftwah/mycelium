@@ -14,3 +14,11 @@ assert.equal(compare('2026-01-01\na 0','2026-01-02\na 0').delta,0)
 assert.throws(()=>compare(...demo.slice().reverse()))
 demo.forEach((s,i)=>writeFileSync(i?'later.txt':'earlier.txt',s+'\n'))
 console.log('Passed example, altered input, invalid input, unknown, explicit zero and reversed dates')
+const estimates=compare('2026-01-01\na 0\nb ~0\nc 18','2026-01-02\na 13\nb 10\nc ~20')
+assert.equal(estimates.delta,13)
+assert.equal(estimates.comparable,1)
+assert.deepEqual(estimates.unknown,[
+ {id:'b',earlier:null,later:10,earlierEstimate:0,laterEstimate:null},
+ {id:'c',earlier:18,later:null,earlierEstimate:null,laterEstimate:20}
+])
+for(const value of ['~','~?','~~1','~-1','~1e2'])assert.throws(()=>parse('2026-01-01\na '+value))

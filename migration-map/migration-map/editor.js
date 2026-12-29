@@ -1,6 +1,6 @@
 import {save as saveWithHost} from "../oyster-frame.js";
 import { inspectWxr } from "./wxr.mjs";
-import { analyse, assignOrigin, exactKeeps, evidenceTemplate, assessEvidence, bulk, staticRules, staticVersion, staticExample, sourceOffExample, tutorialReceipt, checkPlan, columns, example, maxBytes, maxRows, parseCSV, parseInventory, comparePlans, inventoryVersion, row, version, } from "./plan.js";
+import { checkStaticFile, analyse, assignOrigin, exactKeeps, evidenceTemplate, assessEvidence, bulk, staticRules, staticVersion, staticExample, sourceOffExample, tutorialReceipt, checkPlan, columns, example, maxBytes, maxRows, parseCSV, parseInventory, comparePlans, inventoryVersion, row, version, } from "./plan.js";
 const get = (id) => document.getElementById(id);
 const field = (id) => get(id);
 const button = (id) => get(id);
@@ -55,6 +55,7 @@ function draw() {
         "staticHelp",
         "staticDownload",
         "staticExplanation",
+        "verifyStatic",
     ])
         get(id).hidden = !assets;
     for (const id of ["bulk", "bulkExplanation"])
@@ -62,6 +63,9 @@ function draw() {
     get("tutorialReceipt").hidden =
         !assets || JSON.stringify(plan) !== JSON.stringify(staticExample());
     button("staticDownload").disabled = !assets || !ready;
+    field("staticFile").disabled = !assets || !ready;
+    get("fileMatch").textContent = "";
+    get("fileIssues").replaceChildren();
     const prior = previous ? comparePlans(plan, previous) : undefined;
     const diff = prior?.rows[active];
     get("summary").hidden = !destinations && !prior;
@@ -772,3 +776,25 @@ window.addEventListener("beforeunload", (event) => {
     }
 });
 replace(plan, "Fictional sample · Macedon Weekender", false);
+
+let checkNumber = 0;
+field("staticFile").onchange = async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const snapshot = JSON.stringify(plan), sequence = ++checkNumber;
+    const output = get("fileMatch");
+    get("fileIssues").replaceChildren();
+    output.textContent = "Reading the rules…";
+    try {
+        if (file.size > maxBytes) throw Error("Choose a rules file up to 2 MiB.");
+        const text = await file.text();
+        if (sequence !== checkNumber || snapshot !== JSON.stringify(plan)) return;
+        const issues = checkStaticFile(plan, text);
+        output.textContent = issues.length ? "Review these differences before deployment." : "Every rule matches this plan. Live redirects still need testing.";
+        get("fileIssues").replaceChildren(...issues.map(message => element("li",message)));
+    } catch (error) {
+        if (sequence === checkNumber && snapshot === JSON.stringify(plan))
+            output.textContent = error.message;
+    }
+};

@@ -1,0 +1,63 @@
+# Try the collection on a separate Oyster
+
+Use a fresh local trial to check an upgrade or experiment with Stage Relay. These tools only target http://127.0.0.1:19876. Keep the trial and its evidence outside the repository. The trial contains a local owner key. Its backups can restore old grants.
+
+Use Python 3.9+, Git, tar, Node 24.21 and a local Oyster 0.102.1 CLI. This is the tested combination. Build the Apps first. The official builder uses an isolated dependency install, so reserve room for temporary files. From the collection root, choose a **new directory** for the trial. Leave this first Terminal open.
+
+```sh
+export RUN="$HOME/mycelium-trial"
+mkdir -m 700 "$RUN" && oyster try "$RUN/host" --port 19876 --no-open
+```
+
+In another Terminal at the collection root, set RUN to the same directory. Check the terminal shows port 19876 for the new trial. Run one installation first. Without `--apps`, trial.py exercises all eleven. The installer checks identity, release metadata and read-only declarations before accepting installations. Each test grants one App read access, checks discovery, sends fictional data, tries bad input, retries the operation, revokes the grant and expects HTTP 401. If you interrupt a test, check the local Oyster keys for a remaining trial- grant and revoke it before reuse.
+
+```sh
+export RUN="$HOME/mycelium-trial"
+python3 tools/round3/trial.py "$RUN/host" --install "$(command -v oyster)" \
+  --apps spin-draw > "$RUN/before.jsonl"
+```
+
+Read the resulting file for the active release, method name, input and returned ticket. To check the current installation without reinstalling, omit `--install`. Discovery and the temporary key still run. These are structured MCP checks. No model, Team, Bazaar account or public listing is involved.
+
+## Hand the order to a host
+
+In Apps, open Spin Draw. Choose Paste a saved draw. Paste the text of `mcp.output.ticket` without the outer JSON quoting and choose Resume draw. Advance one turn and save a copy.
+
+To repeat that handoff in Chromium, make Playwright and its Chromium binary available to Node. Use NODE_PATH if installed separately and CHROMIUM_BIN if the executable is outside Playwright’s default location. Supply a new output prefix each time. Run only with the fictional test data. Screenshots and tickets include names. With Spin Draw 0.4.2 or Stage Relay 0.1.2, add `--check-download` after the prefix to compare the host download with the ticket and reopen the downloaded file. In an embedded window where the browser blocks tab storage, keep a file or copy the ticket before you leave.
+
+```sh
+TOOLS="$PWD/tools/round3"
+(cd "$RUN" && node "$TOOLS/handoff.cjs" host before.jsonl 'Spin Draw' initial)
+```
+
+## Make a separate version for a live show
+
+From a full checkout, use the create-fungi-app 0.0.437 executable installed by Spin Draw’s npm ci. The generator takes Spin Draw 0.3.1 from the recorded Git revision and keeps the licence. It creates an independent Git repository and a new App identity from the official scaffold. The second commit adds two upcoming acts and a 90-second changeover clock. It leaves your original App untouched.
+
+```sh
+python3 tools/round3/remix.py "$RUN" spin-draw/node_modules/.bin/create-fungi-app
+(cd "$RUN/stage-relay" && npm ci && node check.mjs && npm run build)
+python3 tools/round3/trial.py "$RUN/host" --install "$(command -v oyster)" \
+  --source "$RUN" --apps stage-relay > "$RUN/fork.jsonl"
+(cd "$RUN" && node "$TOOLS/handoff.cjs" host initial-ticket.json 'Stage Relay' relay)
+```
+
+Open Stage Relay in Apps. Select a lineup and choose Start clock. Time’s up leaves the act on stage. Next resets the clock. To allow two minutes instead, change the seconds constant to 120 in src/Changeover.tsx, commit the edit, rebuild and repeat the install command. The clock test in handoff.cjs expects the original 90 seconds. Newer Spin Draw display preferences do not transfer to this fork. Keep your original ticket if those settings matter.
+
+## Upgrade and recover
+
+Save the active release directory before you build its replacement. Use a fresh backup folder. Keep the saved ticket separate.
+
+```sh
+mkdir -p "$RUN/prior/spin-draw"
+cp -R spin-draw/dist "$RUN/prior/spin-draw/"
+```
+
+Build your change in spin-draw and repeat the first install under the same ID. Use a new receipt filename. Compare the previous and active release fields. Pass initial-ticket.json to handoff.cjs to verify the saved order opens in the updated App. Repeat the command below to restore the earlier release. Repeat the first installation command to return to the new one.
+
+```sh
+python3 tools/round3/trial.py "$RUN/host" --install "$(command -v oyster)" \
+  --source "$RUN/prior" --apps spin-draw > "$RUN/rollback.jsonl"
+```
+
+The rollback restores App code. It cannot recover an unsaved list or reverse data migrations. Stop the trial with Control-C in its original Terminal. Preserve the folder and use the same try command to reopen it.

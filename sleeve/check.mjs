@@ -12,3 +12,8 @@ console.log("Passed legacy import, reorder, round trip, missing parent, cycle an
 assert.throws(()=>parse("One | Jo | v1 | https://example.org/"+"道".repeat(2000)), /saved list/);
 assert.throws(()=>parse("One | Jo | v1 | https://example.org/".padEnd(16000,"a")), /saved list/);
 console.log("Oversized canonical exports refused before applying edits.");
+import { lineage, descendants } from "./src/backend/credit.mjs";
+const family = parse(reordered + "\nMix | Joe | v3 | - | 2 | 9\nOther | Kai | v2 | - | 1 | 5");
+assert.deepEqual(lineage(family,9).map(x=>x.id), [1,2,9]);
+assert.deepEqual(descendants(family,1).map(x=>x.id), [2,9,5]);
+assert.deepEqual(parse(encode(lineage(family,9))), lineage(family,9));

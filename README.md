@@ -2,6 +2,12 @@
 
 Private working source for [the independent Maestro programme](https://github.com/loftwah/app-composer/issues/997). Open Spin Draw for a speaking order or try Cut Clock to see whether three cuts land on the beat.
 
+## Run a show
+
+In Spin Draw, choose Try five names. Open Stage settings, choose Use open mic settings and draw the order. Select Present. If the next act needs a few minutes, use Move to end when their turn comes. Undo restores the order. Save draw keeps the current turn and the two upcoming cues. Copy the ticket if your host declines the file.
+
+[Install the eleven apps in a separate Oyster and build Stage Relay](tools/round3/README.md). The remix gives the next performer a 90-second changeover clock. Each app keeps its own identity. A private Oyster install stays separate from the hosted Team and Bazaar.
+
 ## Try the collection
 
 On a Mac with Python 3, double-click Open.command. Leave its Terminal window open while testing. Press Control-C there to stop the preview. The private release archive includes all eleven builds. In a Git checkout, build each desired App first. This preview shares a browser origin across the collection. Use fictional examples. It offers no host isolation or agent access. Save your exports before leaving each App.
@@ -36,7 +42,7 @@ Use an App-scoped read grant for the installed method and revoke it after testin
 
 ## Release status
 
-No Bazaar listing, automatic deployment, paid plan or public distribution. Confirm source rights, the exact hosted revision and public address with the owner before publishing. Keep initial commit access separate from Agent command access. The hosted Team denied the first Agent clone despite a working Computer. A fork succeeded on the isolated Oyster. See app-composer#2474 for the current distinction.
+No Bazaar listing, automatic deployment, paid plan or public distribution. Confirm source rights, the exact hosted revision and public address with the owner before publishing. Keep initial commit access separate from Agent command access. The Team agent reported read and write access to the selected Spin Draw repository. Both clone and push returned HTTP 403 with the Team Git remote. A local Oyster trial ran Spin Draw and Stage Relay side by side. See app-composer#2474 for the current distinction.
 
 ## Check a change
 

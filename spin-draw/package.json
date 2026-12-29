@@ -1,6 +1,7 @@
 {
   "fungi": {
     "app": {
+      "icon": "loop",
       "displayName": "Spin Draw",
       "capabilities": [],
       "handlers": [],
@@ -64,7 +65,7 @@
     "vite": "8.2.6",
     "@vitejs/plugin-react": "6.1.1"
   },
-  "version": "0.3.1",
+  "version": "0.4.2",
   "license": "MIT",
   "private": true,
   "type": "module",

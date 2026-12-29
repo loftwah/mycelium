@@ -4,3 +4,5 @@
 header,.row{flex-wrap:wrap}
 header>*,.row>*,h2,label,button{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:650px){.desk{grid-template-columns:minmax(0,1fr)}}
+#difference:not(:empty){background:#101c33;color:#d6ff9b;padding:12px;font-variant-numeric:tabular-nums}
+button[hidden]{display:none}

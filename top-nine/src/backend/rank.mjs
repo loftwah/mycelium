@@ -10,3 +10,14 @@ export function rank(title,items){
  const alt=[title,...['Top row','Middle row','Bottom row'].map((row,k)=>row+' has '+labels.slice(3*k,3*k+3).map((s,i)=>'#'+(1+i+3*k)+' '+s).join(', '))].map(s=>/[.!?…]$/.test(s)?s:s+'.').join(' ')
  return {title,labels,alt}
 }
+
+export const themes = {
+  'Live set': {
+    title:'Last gig of summer', ink:'Flame',
+    items:['Opener','Bass solo','Crowd chorus','Drum break','First request','Guest verse','Acoustic cut','Last song','Encore']
+  },
+  'Location scout': {
+    title:'Nine shots before dark', ink:'Tide',
+    items:['Station clock','Footbridge','Back stairs','Milk bar','Loading bay','Roof garden','Last ferry','Bike lights','Neon sign']
+  }
+}

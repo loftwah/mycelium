@@ -1,5 +1,7 @@
 # Pass the Phone
 
+Use **Pass to the next player** after a pick. **Keep playing** cancels the handoff. **Clear rounds and pass** clears every mode, including unfinished edits and hidden results, and keeps each applied pack. Check your downloads and clipboard separately before sharing a device.
+
 Play a three-question quiz, deal five party prompts or settle an eight-entry bracket. Use Remix to change the examples. Choose Blank pack to export only the game, or Share round for the answers and score. Nothing is saved when you leave.
 
 In Quiz each option scores one point for the result in the same column. A tie goes to the earliest pick among the leaders. Edit the first line to rename results. The game suggests activities and makes no personality claims.

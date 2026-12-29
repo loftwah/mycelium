@@ -6,9 +6,9 @@ import {
   mkdirSync,
   readdirSync,
   realpathSync,
+  renameSync,
 } from "node:fs";
 import { resolve, join, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 process.umask(0o077);
@@ -22,15 +22,15 @@ const catalog =
 const [cli, output, revision, ...requested] = process.argv.slice(2);
 assert.ok(
   cli && output && revision,
-  "Usage: node build.mjs <Oyster project> <external output directory> <commit> [app ...]",
+  "Usage: node build.mjs <Oyster 0.101.3 build project> <external output directory> <commit> [app ...]",
 );
-assert.equal(process.version, "v24.20.0");
+assert.equal(process.version, "v24.21.0");
 assert.equal(run("npm", ["--version"]).toString().trim(), "11.19.0");
 const oyster = resolve(cli, "node_modules/@fungi.computer/oyster");
-assert.equal(read(join(oyster, "package.json")).version, "0.25.0");
-const { packRelease } = await import(
-  pathToFileURL(join(oyster, "dist/pack.js")).href
-);
+assert.equal(read(join(oyster, "package.json")).version, "0.101.3");
+const scaffold = resolve(cli, "node_modules/create-fungi-app");
+assert.equal(read(join(scaffold, "package.json")).version, "0.0.437");
+const builder = join(scaffold, "dist/app-cli.js");
 const sourceGit = (...args) =>
   run("git", ["-C", repo, ...args], { maxBuffer: 32 * 1024 * 1024 });
 const rev = sourceGit(
@@ -82,8 +82,15 @@ for (const app of requested.length ? requested : catalog) {
     if (pinned[key]) pkg.dependencies[key] = pinned[key];
   }
   assert.deepEqual(pkg.dependencies, pinned);
+  // Keep the older host protocol while updating its shared build dependencies.
+  pkg.overrides = {
+    zod: "$zod",
+    "postcss-selector-parser": "6.1.6",
+    semver: "7.8.6",
+    "smol-toml": "1.9.1",
+  };
   pkg.devDependencies = {
-    vite: "8.2.2",
+    vite: "8.2.6",
     "@vitejs/plugin-react": "6.1.1",
     esbuild: "0.28.2",
   };
@@ -135,13 +142,13 @@ for (const app of requested.length ? requested : catalog) {
     "-m",
     "Oyster 0.25 compatibility from " + rev,
   );
-  const { release } = await packRelease({
-    appId: pkg.fungi.appId,
-    recipe: pkg.fungi.build,
-    sourceDirectory: cwd,
-    sourceRevision: "git:" + git("rev-parse", "HEAD"),
-    outDirectory: join(root, "dist"),
-  });
+  // The app CLI selects the updated HTML recipe. A raw packRelease call
+  // uses the older default Vite recipe even with the newer packer installed.
+  run(process.execPath, [builder, "build"], { cwd, stdio: ["ignore", 2, 2] });
+  const dist = join(root, "dist");
+  const release = read(join(cwd, "dist/release.json"));
+  assert.equal(release.appId, pkg.fungi.appId);
+  renameSync(join(cwd, "dist"), dist);
   console.log(
     JSON.stringify({
       rev,

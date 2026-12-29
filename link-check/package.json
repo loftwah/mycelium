@@ -53,7 +53,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "unicorn-magic": "^0.3.0",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261201.1",
@@ -66,12 +66,16 @@
     "vite": "8.2.6",
     "wrangler": "4.171.0"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "fungi-app dev",
     "build": "fungi-app build"
+  },
+  "overrides": {
+    "zod": "$zod",
+    "postcss-selector-parser": "6.1.6"
   }
 }

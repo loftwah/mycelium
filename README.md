@@ -48,6 +48,6 @@ No Bazaar listing, automatic deployment, paid plan or public distribution. Confi
 
 ## Check a change
 
-Run `npm ci --ignore-scripts --omit=dev --prefix link-check` and `bash tools/check.sh` from the collection root. The [creator checks](tools/CREATOR-CHECKS.md) cover browser exports and imports. Run `python3 tools/concurrent_weekend.py` for an isolated catalogue exercise with concurrent readers and competing edits. All catalogue entries and cost units are fictional.
+Run `npm ci --ignore-scripts --include=dev` and `bash tools/check.sh` from a clean collection root. Only the HTML parser and its dependencies are needed for these source tests. Each App has its own separate build lock. The [creator checks](tools/CREATOR-CHECKS.md) cover browser exports and imports. Run `python3 tools/concurrent_weekend.py` for an isolated catalogue exercise with concurrent readers and competing edits. All catalogue entries and cost units are fictional.
 
 Use this repository for the portable editions. Keep the standalone applications in their existing repositories. A new build keeps its App ID for an upgrade. Before installing, export any open project and keep the previous release. After installing, reopen the export and compare the result. If it fails, reinstall the retained release and keep the failed file for diagnosis. Remove only the intended installation through the host after exporting your work. Revoke its test grants separately.

@@ -79,3 +79,11 @@ On private Oyster rel_08e159242808, each browser passed all 48 fixture checks. T
 This trial used a mouse. Touch, stylus, printing, signature deletion across sessions and a full privacy review remain open in #39.
 
 See [SP-16 and Quick Pads](instruments/README.md) for sample provenance, project recovery and browser tests.
+
+### Paperwork downloads and page copies
+
+Open the two-page running order from private-five-0.15. In Organise, move Doors open to the front, preview both sheets and download the copy. Reopen it and check that Soundcheck comes second. On a phone, find Print under More. If the system dialog does not open, preview the prepared PDF inside Paperwork or save it and print from a PDF reader. A successful host response still requires checking Downloads. A failed save should leave your changes available to retry.
+
+For regression tests run forms/fixtures.py with PyMuPDF in an empty directory. Set PAPERWORK_FIXTURES to the mixed fixture directory above and PAPERWORK_HOST to the absolute path of your private session adapter. Its open(browser, base, where, width) returns a fresh signed-in Playwright page, the pinned app frame f, errors, dialogs and traffic as [method, allowed] pairs. Allow only release assets after startup. Keep authentication outside the checkout. Use local only on a disposable host because the rejection test replaces its save function for one session.
+
+Run delivery-check.cjs then hundred-check.cjs with arguments OUTPUT local chromium, then repeat with webkit. Use remote for a private deployed test without injected failures. Run verify-delivery.py OUTPUT/local or OUTPUT/remote with pypdf and PyMuPDF to compare the original form value, print preview bytes, rendered copies, selected ranges and every checklist page. These checks cover browser downloads and offline editing after opening. Physical printers and a cold offline launch need separate tests.

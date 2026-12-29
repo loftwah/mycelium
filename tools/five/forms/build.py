@@ -1,4 +1,5 @@
 """Embed the release's own static fonts for repeated in-tab PDF opens."""
+from delivery import adapt
 import base64, hashlib, json, shutil, subprocess, sys
 from pathlib import Path
 
@@ -47,6 +48,6 @@ async function paperworkResource(path){
   return new Response(bytes,{headers:{"Content-Type":"font/ttf"}});
 }
 '''.replace('FONT_DATA', json.dumps(fonts, separators=(',', ':')))
-entry.write_text(prefix + code)
+entry.write_text(prefix + adapt(code))
 (project / 'changed.sha256').write_text(f'{digest(entry)}  bundle/assets/{entry.name}\n')
 subprocess.run(['node',here/'rebuild.mjs','paperwork',project,out,here/'legacy',here.parents[1]/'spin-draw'],check=True)

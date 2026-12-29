@@ -4,7 +4,7 @@ Open **Campaigns** and choose **Pick a film after the build**. Choose Bluesky. C
 
 Expand QR codes to download a slide and a handout separately. Preserve the white border. Scan your finished work and check the destination before distribution.
 
-This is a private copy of six Maestro campaign kits at app-composer 63098aa11c44a7efcf827f570114a760396b003e. The four original modules are share-campaigns.ts, campaign-links.ts, share-text.ts and qr-code.ts. The adapter uses the archive's revision function and verifies the local thumbnail. The panel works from the installed catalogue. Its link check compares the selected draft exactly after trimming surrounding whitespace. Pasted links stay in the app. It cannot detect a newer publication, a withdrawn public file or an expired permission. Recheck the source on Maestro. The thumbnails serve as previews only.
+This is a private copy of six Maestro campaign kits at app-composer 63098aa11c44a7efcf827f570114a760396b003e. The initial four original modules are share-campaigns.ts, campaign-links.ts, share-text.ts and qr-code.ts. The adapter uses the archive's revision function and verifies the local thumbnail. The panel works from the installed catalogue. Its link check matches either the registered short or direct link exactly after trimming surrounding whitespace. Pasted links stay in the app. It cannot detect a newer publication, a withdrawn public file or an expired permission. Recheck the source on Maestro. The thumbnails serve as previews only.
 
 ## Reproduce
 
@@ -13,7 +13,18 @@ Use the parent recovery procedure for the sheets edition. In a separate test wor
     mkdir public
     node compare.mjs INPUT/list.json
     node test.cjs RUN local
+    node editor.cjs RUN local
     node decode.cjs RUN/local-chromium RUN/local-webkit
     node website.mjs RUN/local-chromium RUN/local-webkit
 
 The comparison reads the public campaign APIs and observes redirects without following them. The website check compares the downloads with the production pages, including the QR SVG files. A changed campaign calls for review. Keep the evidence separate from the reviewed client input. On an authorised installation repeat with remote in place of local. The remote test skips fault injection. To avoid overlapping saves allow time between downloads. Check Downloads before retrying a missing file. The browser comparison cannot prove physical scanning or user acceptance.
+
+## Edit a draft and review it later
+
+Edit the caption and switch channels. Your changes stay with that placement until you reload or leave Share. Restore original resets just that caption. The saved TXT includes the edit. Link records remain the published template. An empty caption or an overlong Bluesky draft disables copying and saving.
+
+Open Remind me to review. Choose a future local time. Save and import the ICS file yourself. By default the reminder leaves out your edits. Include text only if everyone with calendar access may see it. Share never writes to your calendar.
+
+Under X, try Review for X with the CSV template. Enter whole counts and UTC dates for this exact link. Missing observations stay unknown. A second file replaces the first. No analytics leave this panel. The cost example is a calculation only. Check scheduled posts after a timeout. No external post, automated retry or charge occurs.
+
+The X review, campaign reminder and calendar-day modules come from the same source revision. The small share-calendar adapter retains only the original timestamp, folding and text escape functions plus the wall clock export. The editor test uses fictional aggregate counts and compares reminder contents with and without explicit inclusion. Keep testing of live source changes, original media, X intent and opt-in handoff recovery separate.

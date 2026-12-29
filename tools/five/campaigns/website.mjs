@@ -22,7 +22,12 @@ for (const file of files) {
   for (const dir of dirs) {
     const name = file.replace(".json", "-draft.txt");
     assert.equal(read(dir + "/" + name), assets.find(([k]) => k === name)[1]);
-    assert.deepEqual(JSON.parse(read(dir + "/" + file)), rec);
+    const record = file.replace(".json", "-links.json");
+    assert.deepEqual(JSON.parse(read(dir + "/" + record)), rec);
+    assert.equal(
+      read(dir + "/" + record),
+      assets.find(([k]) => k === record)[1],
+    );
     const qr = rec.campaign + "-qr-links.json";
     assert.deepEqual(
       JSON.parse(read(dir + "/" + qr)),

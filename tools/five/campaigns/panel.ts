@@ -1,3 +1,4 @@
+import { edit, editing, extra } from "./editor.ts";
 import {
   shareCampaigns,
   campaignDraft,
@@ -5,6 +6,7 @@ import {
 } from "./share-campaigns.ts";
 
 export function install(nav, items, sha) {
+  const edits = new Map();
   const button = document.createElement("button");
   button.id = "campaigns";
   button.textContent = "Campaigns";
@@ -39,6 +41,10 @@ export function install(nav, items, sha) {
  #campaign-room canvas{width:min(100%,185px);display:block;margin:6px 0}
  #campaign-room [hidden]{display:none!important}
  @media(max-width:680px){#campaign-room .deck{grid-template-columns:1fr;gap:12px;padding:14px}#campaign-room img{max-height:155px}#campaign-room header{padding:8px 14px}}
+ #campaign-room .include{display:flex;align-items:center;gap:8px;cursor:pointer}
+ #campaign-room .include input{width:22px;height:22px;margin:0}
+ #campaign-room details textarea{height:108px}
+ #campaign-room details label{margin-top:9px}
  </style>
  <header><h2 id="campaign-heading">Share / Campaigns</h2><button id="campaign-close">Close</button></header>
  <div class="deck"><div>
@@ -50,7 +56,7 @@ export function install(nav, items, sha) {
  <output role="status" id="campaign-state"></output>
  <section id="campaign-work" hidden>
  <label for="campaign-text">03 / DRAFT</label><p id="campaign-audience"></p>
- <textarea id="campaign-text" readonly></textarea>
+ ${editing}<textarea id="campaign-text" readonly></textarea>
  <p id="campaign-count"></p>
  <div class="keys"><button class="primary" id="campaign-save">Save draft + alt text</button><button id="campaign-copy">Copy draft</button><button id="campaign-record">Link record ↓</button></div>
  <output role="status" id="campaign-result"></output>
@@ -58,7 +64,7 @@ export function install(nav, items, sha) {
  <p>Compare a link with this channel and artwork revision. This checks the installed archive. Confirm availability and rights in Maestro before posting.</p>
  <label for="campaign-link">PASTE LINK</label><input type="text" id="campaign-link" maxlength="2048" autocomplete="off" spellcheck="false">
  <button id="campaign-check">Check link</button><output id="campaign-match" role="status"></output></details>
- <details id="campaign-qr"><summary>QR codes for slides and handouts</summary>
+ ${extra}<details id="campaign-qr"><summary>QR codes for slides and handouts</summary>
  <p>Keep the white border and scan a test print. The tags identify placement, not who scanned the code.</p>
  <div class="codes" id="campaign-codes"></div><button id="campaign-links">Save both links and revision</button></details>
  </section></div></div>`;
@@ -129,15 +135,8 @@ export function install(nav, items, sha) {
       ])
         note(el("source"), text);
       el("audience").textContent = c.audience;
-      el("text").value = draft.text;
-      el("count").textContent =
-        (draft.limit
-          ? draft.characters + " / " + draft.limit + " graphemes · "
-          : "") +
-        (c.id === "bluesky" ? "Maestro short link" : "Direct link") +
-        " · Nothing is posted.";
       const result = el("result");
-      async function save(name, body, mime) {
+      async function save(name, body, mime, feedback = result) {
         if (!active()) return;
         try {
           await window.saveToHost(
@@ -145,21 +144,21 @@ export function install(nav, items, sha) {
             body instanceof Blob ? body : new Blob([body], { type: mime }),
           );
           if (active())
-            result.textContent = "Check Downloads for " + name + ".";
+            feedback.textContent = "Check Downloads for " + name + ".";
         } catch {
           if (active())
-            result.textContent = "Save failed. Check Downloads and try again.";
+            feedback.textContent =
+              "Save failed. Check Downloads and try again.";
         }
       }
       const json = (name, obj) =>
         save(name, JSON.stringify(obj, null, 2), "application/json");
-      el("save").onclick = () =>
-        save(draft.fileName, draft.fileText, "text/plain;charset=utf-8");
+      edit({ el, p, c, x, draft, save, active, edits });
       el("record").onclick = () =>
-        json(p.id + "-" + c.id + ".json", draft.record);
+        json(p.id + "-" + c.id + "-links.json", draft.record);
       el("copy").onclick = async () => {
         try {
-          await navigator.clipboard.writeText(draft.text);
+          await navigator.clipboard.writeText(el("text").value);
           if (active()) result.textContent = "Draft copied.";
         } catch {
           if (active()) {
@@ -169,11 +168,12 @@ export function install(nav, items, sha) {
           }
         }
       };
-      el("link").oninput = () => (el("match").textContent = "");
+      el("link").oninput = () => el("check").onclick();
       el("check").onclick = () => {
         const input = el("link").value.trim();
-        el("match").textContent =
-          input === draft.link
+        el("match").textContent = !input
+          ? ""
+          : [draft.record.direct, draft.record.managed].includes(input)
             ? "Exact match for " + c.label + " in this archive."
             : "No match. Check the campaign, channel and revision. Use the link in the draft.";
       };

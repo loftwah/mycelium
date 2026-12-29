@@ -23,7 +23,7 @@ Read the resulting file for the active release, method name, input and returned 
 
 In Apps, open Spin Draw. Choose Paste a saved draw. Paste the text of `mcp.output.ticket` without the outer JSON quoting and choose Resume draw. Advance one turn and save a copy.
 
-To repeat that handoff in Chromium, make Playwright and its Chromium binary available to Node. Use NODE_PATH if installed separately and CHROMIUM_BIN if the executable is outside Playwright’s default location. Supply a new output prefix each time. Run only with the fictional test data. Screenshots and tickets include names.
+To repeat that handoff in Chromium, make Playwright and its Chromium binary available to Node. Use NODE_PATH if installed separately and CHROMIUM_BIN if the executable is outside Playwright’s default location. Supply a new output prefix each time. Run only with the fictional test data. Screenshots and tickets include names. With Spin Draw 0.4.2 or Stage Relay 0.1.2, add `--check-download` after the prefix to compare the host download with the ticket and reopen the downloaded file. In an embedded window where the browser blocks tab storage, keep a file or copy the ticket before you leave.
 
 ```sh
 TOOLS="$PWD/tools/round3"

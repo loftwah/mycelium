@@ -68,11 +68,26 @@ async function run(browser) {
   await button(/^Next/)
   assert.equal(await current(), order[cursor+1])
   if (name === 'Stage Relay') assert.equal(await frame.locator('[role=timer]').innerText(), '1:30')
+  const download = process.argv.includes('--check-download')
+    ? page.waitForEvent('download').catch(() => null)
+    : null
   await button(/Save draw/)
   const saved = await frame.locator('textarea[readonly]').last().inputValue()
   assert.equal(JSON.parse(saved).cursor, cursor+1)
   assert.deepEqual(JSON.parse(saved).picks, picks)
   fs.writeFileSync(phase+'-ticket.json', saved, {flag: 'wx', mode: 0o600})
+  if (download) {
+    const file = await download
+    assert.ok(file, 'The host did not start a file download')
+    const local = await file.path()
+    assert.equal(fs.readFileSync(local, 'utf8'), saved)
+    await button(/Edit list/)
+    await frame.locator('input[type=file]').setInputFiles({
+      name: file.suggestedFilename(), mimeType: 'application/json', buffer: fs.readFileSync(local)
+    })
+    assert.equal(await current(), order[cursor+1])
+    console.log(name, 'Downloaded JSON matches the ticket and reopened at the same turn')
+  }
   await button(/^Present/)
   for (const width of [1160,390,320]) {
     await page.setViewportSize({width,height:920})

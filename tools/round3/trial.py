@@ -124,7 +124,9 @@ class Trial:
             result = invoke(good)
             require(check(result), name + " returned unexpected data")
             invalid = invoke(bad)
-            require(invalid.get("error") or (name == "link-check" and invalid["problems"]),
+            require(invalid.get("error") or (name == "link-check" and any(
+                "title" in warning.lower() and warning not in result["problems"]
+                for warning in invalid["problems"])),
                     name + " did not flag bad input")
             again = invoke(good)
             require(check(again), name + " did not recover")

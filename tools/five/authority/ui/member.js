@@ -1,0 +1,157 @@
+// Only the Oyster bridge owns authentication. Never send the local owner flag.
+const optIn=byId('save-member'),memberStatus=byId('member-status'),lookup=byId('lookup-member')
+const lookupFields=byId('lookup-fields'),lookupId=byId('member-id'),drawId=byId('draw-id')
+const shareDialog=byId('member-sharing'),ticketField=byId('share-ticket'),ticketStatus=byId('ticket-status')
+const createTicket=byId('confirm-sharing'),revokeTicket=byId('revoke-result'),shareResult=byId('share-result')
+let memberId=''
+const unavailable='Could not reach Oyster. Check your connection and try again.'
+const invalidDraw='Oyster returned an invalid draw. Refresh before continuing.'
+const conflict='Another screen advanced this draw. The score is up to date. Your turn was not added.'
+const localMessage='Local only · Results include all choices.'
+optIn.checked=false
+function foldLookup(){
+ lookupFields.hidden=true
+ lookup.setAttribute('aria-expanded','false')
+ lookupId.value=''
+}
+function syncMember(active){
+ const busy=playing||transferring
+ byId('member-draw').hidden=window===window.top&&typeof window.callSpin!=='function'&&!memberId
+ byId('member-choice').hidden=lookup.hidden=active
+ optIn.disabled=lookup.disabled=lookupId.disabled=byId('resume-member').disabled=busy||active
+ if(active){optIn.checked=false;foldLookup()}
+ checkpoint.hidden=active&&!!memberId
+ byId('saved-member').hidden=!memberId
+ drawId.value=memberId
+ byId('copy-id').disabled=busy
+ revokeTicket.hidden=shareResult.hidden=!memberId||session?.status!=='completed'
+ revokeTicket.disabled=shareResult.disabled=busy
+}
+lookup.onclick=()=>{
+ if(!lookupFields.hidden)return foldLookup()
+ lookupFields.hidden=false;lookup.setAttribute('aria-expanded','true')
+ lookupId.focus()
+}
+optIn.onchange=()=>{
+ memberStatus.textContent=''
+ hint.textContent=optIn.checked?'Your next draw will be saved to this Oyster account.':memberId?'Keep the ID for the saved draw. Your next draw stays local.':localMessage
+}
+async function oyster(method,input){
+ let reply
+ try{reply=await window.callSpin(method,input);if(typeof reply==='string')reply=JSON.parse(reply)}catch{throw Error(unavailable)}
+ if(!reply||!Number.isSafeInteger(reply.status))throw Error(unavailable)
+ if(reply.status===403||reply.status===404||reply.status===410)throw Error('Draw unavailable. Check the ID, account and 30-day expiry.')
+ if(reply.status!==200&&reply.status!==201&&!(reply.status===409&&method==='takeTurn'))throw Error('Oyster could not complete that action. Check the draw and try again.')
+ return reply
+}
+async function accepted(reply,id){
+ try{
+  const s=decodeSpinHistory(JSON.parse(reply.record))
+  const config=validateSpinConfig(s.config)
+  if(!spinIdPattern.test(s.id)||id&&s.id!==id||!config||s.version!=='composer.spin/1'||
+    !spinSecretPattern.test(s.commitment)||s.configHash!==await configHash(s.id,config)||
+    !Number.isSafeInteger(s.revision)||!Number.isFinite(Date.parse(s.expiresAt)))throw Error()
+  if(s.status!=='open')return await window.checkReceipt(s)
+  if('seed' in s||s.revision!==s.rounds.length||s.rounds.some((r,i)=>r.index!==i||
+    !Number.isInteger(r.winner)||r.winner<0||r.winner>=config.entries.length))throw Error()
+  const progress=spinProgress(config,s.rounds)
+  if(s.winner!==-1||progress.winner!==-1||progress.tieBreak!==s.tieBreak||
+    JSON.stringify(s.totals)!==JSON.stringify(progress.totals))throw Error()
+  return s
+ }catch{throw Error(invalidDraw)}
+}
+async function requestMember(id,body){
+ memberStatus.textContent=''
+ try{
+  const reply=!id?await oyster('startSeries',{config:JSON.stringify(body),slots}):
+   body?await oyster('takeTurn',{id,revision:body.revision,action:body.action}):await oyster('currentSeries',{id})
+  const stale=reply.status===409
+  const next=await accepted(stale&&!reply.record?await oyster('currentSeries',{id}):reply,id)
+  if(id&&(next.revision<session.revision||next.commitment!==session.commitment))throw Error(invalidDraw)
+  if(!id){
+   if(next.status!=='open'||next.revision!==0||next.configHash!==await configHash(next.id,body))throw Error(invalidDraw)
+   memberId=next.id
+   optIn.checked=false
+  }
+  if(stale){
+   automatic=false
+   render(next)
+   throw Error(conflict)
+  }
+  return {session:next,owner:'member'}
+ }catch(error){
+  memberStatus.textContent=error.message
+  throw error
+ }
+}
+byId('resume-member').onclick=()=>transfer(async()=>{
+ if(session?.status==='open')return
+ const id=lookupId.value.trim().toLowerCase()
+ if(!spinIdPattern.test(id)){memberStatus.textContent='Enter the full draw ID.';return}
+ memberStatus.textContent='Opening draw…'
+ try{
+  const reply=await oyster('currentSeries',{id})
+  const next=await accepted(reply,id)
+  slots=reply.slots===true
+  memberId=id
+  optIn.checked=false
+  owner='member';example=''
+  foldLookup()
+  showError('')
+  displayLabels()
+  render(next)
+  memberStatus.textContent='Opened the saved draw.'
+  requestAnimationFrame(()=>get(next.status==='open'?'draw':'spin-again').focus())
+ }catch(error){memberStatus.textContent=error.message}
+})
+lookupId.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();byId('resume-member').click()}}
+byId('copy-id').onclick=async()=>{
+ try{await navigator.clipboard.writeText(drawId.value);memberStatus.textContent='Draw ID copied.'}
+ catch{drawId.select();memberStatus.textContent='Copy the selected draw ID.'}
+}
+const canIssue=()=>memberId&&session?.id===memberId&&session.status==='completed'
+const clearShare=()=>{
+ ticketField.value='';ticketField.type='password'
+ byId('ticket-box').hidden=true;byId('show-ticket').textContent='Show code'
+ createTicket.hidden=false
+ ticketStatus.textContent=''
+}
+shareResult.onclick=()=>{
+ if(!canIssue()||playing||transferring)return
+ clearShare()
+ shareDialog.showModal()
+}
+shareDialog.oncancel=e=>{if(transferring)e.preventDefault()}
+shareDialog.onclose=clearShare
+byId('close-sharing').onclick=()=>shareDialog.close()
+addEventListener('pagehide',()=>{clearShare();shareDialog.close();optIn.checked=false})
+createTicket.onclick=()=>transfer(async()=>{
+ if(!canIssue()||!shareDialog.open||createTicket.hidden)return
+ createTicket.disabled=byId('close-sharing').disabled=true
+ try{
+  const reply=await oyster('shareReceipt',{id:memberId})
+  if(!shareDialog.open)return
+  if(typeof reply.ticket!=='string'||!spinSecretPattern.test(reply.ticket))throw Error('Code unavailable. Revoke access before trying again.')
+  ticketField.value=reply.ticket
+  byId('ticket-box').hidden=false;createTicket.hidden=true
+  ticketStatus.textContent='Code ready. Closing hides it. Use Revoke access to stop new reads.'
+  byId('show-ticket').focus()
+ }catch(error){ticketStatus.textContent=error.message}
+ finally{createTicket.disabled=byId('close-sharing').disabled=false}
+})
+byId('show-ticket').onclick=()=>{
+ ticketField.type=ticketField.type==='password'?'text':'password'
+ byId('show-ticket').textContent=ticketField.type==='password'?'Show code':'Hide code'
+}
+byId('copy-ticket').onclick=async()=>{
+ try{await navigator.clipboard.writeText(ticketField.value);ticketStatus.textContent='Code copied. Send it separately.'}
+ catch{ticketField.type='text';byId('show-ticket').textContent='Hide code';ticketField.select();ticketStatus.textContent='Copy the selected code manually.'}
+}
+revokeTicket.onclick=()=>transfer(async()=>{
+ if(!canIssue())return
+ try{
+  await oyster('revokeReceipt',{id:memberId})
+  clearShare()
+  memberStatus.textContent='Access revoked. Existing copies remain readable.'
+ }catch(error){memberStatus.textContent=error.message}
+})

@@ -30,3 +30,13 @@ for name,pins in expected['packages'].items():
         if data['digest']!=digest:
             raise ValueError(f'{name} {mode} root mismatch')
     print('Verified both packages for',name,flush=True)
+
+# Keep the original offline-only packages reproducible as well as the member edition.
+node(here/'authority','test.mjs')
+node(here/'authority','build.mjs',src/'projects/spin',out/'member')
+pins=json.loads((here/'authority/pins.json').read_bytes())
+for mode,expected_root in pins.items():
+    receipt=json.loads((out/'member'/mode/'receipt.json').read_bytes())
+    if receipt['releaseDigest']!=expected_root or receipt['capabilities']!=[]:
+        raise ValueError(f'Member edition mismatch for {mode}')
+    print('Verified Spin member edition',mode,expected_root,flush=True)

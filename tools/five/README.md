@@ -1,10 +1,12 @@
 # Five private Maestro clients
 
+[Spin member edition](authority/README.md) adds optional shared state and revocable read codes. Use the member build to test stale turns. Offline checkpoint copies remain independent.
+
 Sign in to your own Oyster host, then open an app. Save your work before closing. These are private browser clients running inside a self-hosted Oyster installation. Managed Team acceptance remains open in [#41](https://github.com/loftwah/mycelium/issues/41).
 
 | Open | Try it | Limit |
 | --- | --- | --- |
-| [Spin](https://oyster-media.loftwah.workers.dev/apps/maestro-spin/) | Choose Best of 3, then wheel or slots. Spin once. Save series and keep the recovery code separate. Close the tab. Choose Resume series, supply both and finish. | Both copies can advance independently. Anyone with both pieces can predict the remaining draws. A live host must still arbitrate competing updates. |
+| [Spin](https://oyster-media.loftwah.workers.dev/apps/maestro-spin/) | Choose Best of 3, then wheel or slots. Spin once. Save series and keep the recovery code separate. Close the tab. Choose Resume series, supply both and finish. | Both copies can advance independently. Anyone with both pieces can predict the remaining draws. Choose member storage for a shared score. |
 | [Share](https://oyster-media.loftwah.workers.dev/apps/maestro-share/) | Search image lettering for “where should we eat”. Inspect the Spin map, credit and revision. Download the poster and export the shortlist. Open that file in a fresh session. | This snapshot has 3,859 catalogue records, 193 previews and 21 originals. Review older lists before reuse. Live removal, campaigns and permissions remain open. |
 | [Linkarooie](https://oyster-media.loftwah.workers.dev/apps/maestro-profile/) | Edit a private profile copy. Save the settings, then reopen them. | Changes remain in your copy. Account ownership, publishing and guestbook moderation need the original services. |
 | [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/) | Draw a rectangle. Save editable and open the file again. | Use files for recovery. Advanced diagrams and persistent workspaces need further tests. |
@@ -26,7 +28,7 @@ python3 tools/five/verify.py "$out/five-clients.zip" "$out/build"
 
 The verifier checks the archive before extraction. It rebuilds Spin’s session and wheel code and Share’s gallery from pinned modules and a private snapshot. It compares every asset, declaration and root digest for both SDK versions. A new modern release ID is expected. The three remaining clients and much of the shell and media are captured assets. Rebuilding these packages does not recreate all five upstream services.
 
-Each app has a release directory under `$out/build/<name>/<mode>/dist`. Use spin, share, profile, ldraw or paperwork for the name. On an isolated Oyster 0.25 host with owner authentication already configured, use `tools/five/legacy/node_modules/.bin/oyster install "$out/build/spin/legacy/dist" --installation-id maestro-spin`. Check the host first. Installing over an existing name changes the active release. Keep the preceding package for rollback and reopen a saved example after each change. Modern hosts need the modern directory and their matching installer.
+Use the [member package](authority/README.md#recovery) for shared Spin. Each original client has a release directory under `$out/build/<name>/<mode>/dist`. Use spin, share, profile, ldraw or paperwork for the name. On an isolated Oyster 0.25 host with owner authentication already configured, use `tools/five/legacy/node_modules/.bin/oyster install "$out/build/spin/legacy/dist" --installation-id maestro-spin`. Check the host first. Installing over an existing name changes the active release. Keep the preceding package for rollback and reopen a saved example after each change. Modern hosts need the modern directory and their matching installer.
 
 Spin and Share modules come from App Composer revision 63098aa11c44a7efcf827f570114a760396b003e. The adapter assumes the recorded original markup and fails the package comparison if that contract changes. The legacy bridge uses Agar 0.12. The LDraw recovery package omits the upstream collaboration settings documented in [the configuration review](notices/ldraw/CONFIG.md).
 

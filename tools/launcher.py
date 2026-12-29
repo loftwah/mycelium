@@ -14,6 +14,7 @@ KEYS = [
     ('this-or-that','9','Write a pack of either-or questions','M2 5H7V19H2ZM10 22L14 2M17 5H22V19H17Z'),
     ('pass-the-phone','0','Host a quiz, party round or bracket','M3 7H20L15 2M21 17H4L9 22'),
     ('dock-drop','-','Land cargo or build a harbour route','M12 1V8M7 8H17V16H7ZM2 18V21H22V18'),
+    ('stage-relay','=','Time a changeover and cue the next two acts','M3 2L15 12L3 22ZM20 2V22'),
 ]
 
 

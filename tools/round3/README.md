@@ -121,3 +121,9 @@ After installing the root dependencies, run `node tools/round3/managed/check.mjs
 This checks file compatibility and the calculations behind the results. It does not install anything or test the current live UI. Keep old examples when a format changes. Add the new case alongside them and verify both generations.
 
 The managed editor stopped accepting new paths after 128 saved records. A tab can look saved while Git is still processing the change. Compare every expected path against the remote revision before requesting a build. [Issue #29](https://github.com/loftwah/mycelium/issues/29) records the affected transfers and the recovery checks.
+
+## Open all twelve previews
+
+Extract Mycelium-3.6.zip and Stage-Relay.zip from private 3.6.1 into the same empty directory. The stage-relay folder should sit beside spin-draw. From that directory run `python3 tools/preview.py` and open http://127.0.0.1:19476/. Choose Stage Relay or enable keyboard shortcuts and press equals. Without the remix the same page shows eleven apps.
+
+For a browser check, use a separate folder with Playwright, Chromium and WebKit installed. Set PLAYWRIGHT_MODULE to the absolute path of that folder’s node_modules/playwright. With both archives extracted and the preview running, run `node tools/round3/resume.cjs` from the extracted directory. This checks the twelve key assignments and the equals shortcut, the downloaded Spin Draw ticket and the bracket handoff at three widths in each engine. Use fictional names. The previews share browser storage.

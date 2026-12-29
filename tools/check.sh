@@ -12,6 +12,18 @@ from pathlib import Path
 import json
 apps = sorted(Path('.').glob('*/package.json'))
 assert len(apps) == 11
+from tools.launcher import launcher
+titles = {p.parent.name: p.parent.name for p in apps}
+assert launcher(titles).count('aria-keyshortcuts="') == 11
+combined = launcher({**titles, 'stage-relay': 'Stage Relay'})
+assert combined.count('aria-keyshortcuts="') == 12
+assert 'href="/stage-relay/" aria-keyshortcuts="="' in combined
+try:
+    launcher({**titles, 'unlisted': 'Unknown'})
+except ValueError:
+    pass
+else:
+    raise AssertionError("An unlisted preview must not disappear silently")
 ids = set()
 for path in apps:
     pkg = json.loads(path.read_text())

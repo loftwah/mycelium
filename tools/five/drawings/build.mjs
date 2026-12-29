@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
 import {
   mkdirSync,
+  readdirSync,
   copyFileSync,
   cpSync,
   writeFileSync,
@@ -97,6 +98,86 @@ for (const [mode, sdk] of [
     main,
     "Drawings stay in IndexedDB; presentation and exports stay in the browser.",
     "Oyster drafts are optional. Presentation and exports run in the browser.",
+  );
+  // Excalidraw resolves relative font paths at the origin root. Resolve
+  // against the installed release first so exported SVGs can embed fonts.
+  patch(
+    "asset-path.js",
+    "'./excalidraw-assets/'",
+    "new URL('./excalidraw-assets/', document.currentScript.src).href",
+  );
+  // Keep all seven Excalifont subsets available when the connection drops.
+  const fonts = join(bundle, "excalidraw-assets/fonts/Excalifont");
+  const subsets = readdirSync(fonts)
+    .filter((name) => name.endsWith(".woff2"))
+    .sort();
+  assert.equal(subsets.length, 7);
+  for (const name of subsets) {
+    const bytes = readFileSync(join(fonts, name));
+    assert.equal(bytes.toString("ascii", 0, 4), "wOF2");
+    patch(
+      main,
+      "./fonts/Excalifont/" + name,
+      "data:font/woff2;base64," + bytes.toString("base64"),
+    );
+  }
+  patch(
+    main,
+    "async getContent(e){let t=0,n=[];for(;t<this.urls.length;)",
+    'async getContent(e){if(String(this.urls[0]).startsWith("data:font/woff2;base64,"))return String(this.urls[0]);let t=0,n=[];for(;t<this.urls.length;)',
+  );
+  // Never silently put a host URL into an exported font declaration.
+  patch(
+    main,
+    "this.urls.length?this.urls[this.urls.length-1].toString():``",
+    "(()=>{throw Error(`Could not embed a font. Reconnect and try again, or save an editable copy.`)})()",
+  );
+  // Use Oyster's asynchronous receipt for the editor and preview downloads.
+  // Keep the pending state scoped to a single tab, even for repeated Cmd+S.
+  patch(
+    main,
+    "function eZ(e,t){let n=URL.createObjectURL(e);Object.assign(document.createElement(`a`),{href:n,download:t}).click(),setTimeout(()=>URL.revokeObjectURL(n),1e3)}",
+    [
+      "let drawingSaving=false;",
+      "async function eZ(blob,name,notice){",
+      "if(drawingSaving)return;",
+      "drawingSaving=true;",
+      'try{notice("Preparing "+name+"…");',
+      "await window.saveToHost(name,blob);",
+      'notice("Check Downloads for "+name+".")}',
+      'catch{notice("Download not confirmed. Keep the drawing open and try again.")}',
+      "finally{drawingSaving=false}}",
+    ].join(""),
+  );
+  patch(
+    main,
+    "),`drawing.excalidraw`),ge(`Saved an editable .excalidraw download`)",
+    "),`drawing.excalidraw`,ge)",
+  );
+  patch(
+    main,
+    "[he,ge]=(0,m.useState)(``)",
+    "[he,ge]=(0,m.useState)(``),[exportNotice,setExportNotice]=(0,m.useState)(``)",
+  );
+  patch(
+    main,
+    "function nt(){w(void 0),De.current",
+    "function nt(){setExportNotice(``),w(void 0),De.current",
+  );
+  patch(
+    main,
+    "children:C.selection?`Save editable selection`:`Save editable drawing`})]}),",
+    "children:C.selection?`Save editable selection`:`Save editable drawing`})]}),(0,M.jsx)(`div`,{role:`status`,children:exportNotice}),",
+  );
+  patch(
+    main,
+    "function tt(){C&&eZ(C.editable,C.selection?`selection.excalidraw`:`drawing.excalidraw`)}",
+    "function tt(){C&&eZ(C.editable,C.selection?`selection.excalidraw`:`drawing.excalidraw`,setExportNotice)}",
+  );
+  patch(
+    main,
+    "eZ(C.blob,`${C.selection?`selection`:`drawing`}.${C.kind}`)",
+    "eZ(C.blob,`${C.selection?`selection`:`drawing`}.${C.kind}`,setExportNotice)",
   );
   const anchor = "children:y?`Save whole drawing`:`Save editable`})";
   patch(

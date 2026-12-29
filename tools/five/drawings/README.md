@@ -16,3 +16,19 @@ Use a test member without a saved draft. Open [the bound drawing](../examples/ar
 Expect 45 elements, four bound arrows and the embedded PNG in both files. The database test exercises two member IDs, an owner, unauthorised callers, invalid data, version conflicts and deletion. The server stores compressed data for each member. This is account access control. There is no end-to-end encryption. The server checks size and encoding. The client checks the decompressed scene with the original validator and tries the previous version on decode or validation failure.
 
 The parent recovery command rebuilds both SDK packages in drawings. The original application remains in ldraw for comparison. The new release uses three hidden member methods and asks for no additional capabilities. Automatic local IndexedDB recovery still depends on the host frame allowing storage. Managed Team, physical devices and independent users remain open in [#38](https://github.com/loftwah/mycelium/issues/38).
+
+## Check files without a connection
+
+Open the bound example and disconnect after the canvas loads. Add a rectangle and save an editable file. Try a damaged import, cancel a valid replacement and reopen the saved edit. Move the Init box down. The two arrows should follow. Use Undo while the object is selected. The editor recalculates arrow endpoints. For this example check both binding IDs and measure the difference from the original endpoints at 100% zoom.
+
+Export PNG and SVG from the whole drawing. Check Downloads before closing. If a save fails, leave the drawing open and retry. The toolbar reports the host response. The preview reports its own response below the controls. This release includes all seven Excalifont subsets in the client. Other fonts can still require a connection. Confirm the font and image in the exported example using the command below.
+
+    python3 tools/five/drawings/check-exports.py OUTPUT/local-*.svg
+    python3 tools/five/check-drawing.py OUTPUT/local-*.excalidraw
+
+For the browser tests use Playwright with an empty test account at 1300 × 950 and reduced motion. LDRAW_HOST is an absolute path to a private adapter exporting open(browser, releaseId). Return the signed-in page, the pinned frame f and call(method, input) for the draft status check. Keep credentials out of the checkout. Store the installed release ID as the active field in OUTPUT/local.log. Run both tests for chromium and webkit.
+
+    node tools/five/drawings/exports.cjs OUTPUT chromium local
+    node tools/five/drawings/offline.cjs chromium OUTPUT local
+
+Use local only on a disposable installation. This mode rejects the first editable, PNG and SVG downloads in the frame and restores the host function for retries. Use remote on the private deployment to skip refusal injection. Both tests compare the draft before and after. The file check covers the bound example at the default 2× PNG scale.

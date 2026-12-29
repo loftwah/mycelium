@@ -2,9 +2,23 @@ const availableFiles=new Map(/*files*/)
 const counter=node(nav,'p','Checking installed archive originals…')
 counter.className='edition'
 counter.setAttribute('role','status')
+function transientRead(error){
+ return error?.code==='HOST_FAILURE'&&error.retryable===true
+}
+async function archiveRead(method,input,signal,stopped=()=>false){
+ for(let attempt=0;;attempt++){
+  signal?.throwIfAborted()
+  if(stopped())throw Error('Cancelled')
+  try{return await window.callShare(method,input)}
+  catch(error){
+   if(attempt>=2||!transientRead(error)||stopped())throw error
+   await new Promise(resolve=>setTimeout(resolve,attempt===0?250:850))
+  }
+ }
+}
 async function refreshArchive(){
  try{
-  const result=await window.callShare('archiveImages',{})
+  const result=await archiveRead('archiveImages',{})
   if(result.status!==200||!Array.isArray(result.ready))throw Error()
   const ready=new Set(result.ready)
   for(const [id,file] of availableFiles){
@@ -27,12 +41,12 @@ async function archiveBlob(x,signal){
 }
 async function readArchiveFile(file,signal){
  const output=new Uint8Array(file.size)
- let next=0
+ let next=0,failed=false
  async function worker(){
-  while(next*45000<file.size){
+  while(!failed&&next*45000<file.size){
    signal?.throwIfAborted()
    const index=next++
-   const part=await window.callShare('archivePart',{digest:file.sha,index})
+   const part=await archiveRead('archivePart',{digest:file.sha,index},signal,()=>failed)
    if(part.status!==200||typeof part.bytes!=='string')throw Error('Missing part')
    const raw=atob(part.bytes)
    const offset=index*45000
@@ -40,7 +54,7 @@ async function readArchiveFile(file,signal){
    for(let i=0;i<raw.length;i++)output[offset+i]=raw.charCodeAt(i)
   }
  }
- await Promise.all([worker(),worker(),worker()])
+ try{await Promise.all([worker(),worker(),worker()])}catch(error){failed=true;throw error}
  signal?.throwIfAborted()
  if(await sha(output)!==file.sha)throw Error('Changed image')
  return new Blob([output],{type:file.ext==='jpg'?'image/jpeg':'image/'+file.ext})

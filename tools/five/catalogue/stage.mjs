@@ -115,7 +115,12 @@ export function galleryFiles(source) {
   source = patch(
     source,
     "  verified().then(blob=>{",
-    "  if(!multiple&&x.formats?.length)return formatPicker(parent,x,img,status,verified,source,ticket)\n  verified().then(blob=>{",
+    "  if(!multiple&&(x.formats?.length||x.archiveFile))return formatPicker(parent,x,img,status,verified,source,ticket)\n  verified().then(blob=>{",
+  );
+  source = patch(
+    source,
+    "function cleanup(){live?.closeReview();",
+    "function cleanup(){activeImageRead?.abort();activeImageRead=undefined;live?.closeReview();",
   );
   return source;
 }

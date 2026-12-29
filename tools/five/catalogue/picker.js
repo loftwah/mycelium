@@ -1,5 +1,5 @@
 const formatFiles=/*variants*/
-let installedFormats=new Set()
+let installedFormats=new Set(),activeImageRead
 function formatPicker(parent,x,img,status,original,source,ticket){
  const choices=formatFiles.filter(f=>f.id===x.assetId)
  const label=node(parent,'label','Image format')
@@ -16,7 +16,14 @@ function formatPicker(parent,x,img,status,original,source,ticket){
   opt.disabled=!installedFormats.has(file.sha)
   if(opt.disabled)opt.textContent+=' · Not installed'
  }
- parent.insertBefore(label,img)
+ if(choices.length)parent.insertBefore(label,img)
+ else label.remove()
+ const retry=node(parent,'button','Retry image')
+ retry.type='button'
+ retry.id='retry-image'
+ retry.hidden=true
+ retry.onclick=()=>choose()
+ status.after(retry)
  const info=node(parent,'p')
  info.style.cssText='overflow-wrap:anywhere;font:12px/1.5 monospace'
  status.after(info)
@@ -24,11 +31,12 @@ function formatPicker(parent,x,img,status,original,source,ticket){
  let job,url
  async function choose(){
   job?.abort()
-  job=new AbortController()
+  job=activeImageRead=new AbortController()
+  retry.hidden=true
   const signal=job.signal
   const active=()=>view===ticket&&dlg.open&&!signal.aborted
   const file=choices.find(f=>String(f.slot)===select.value)
-  const verify=file?()=>readArchiveFile(file,signal):original
+  const verify=file?()=>readArchiveFile(file,signal):x.archiveFile?()=>archiveBlob(x,signal):original
   const filename=x.assetId+(file?'-'+file.slot+'.'+file.ext:'.'+source.split('.').pop())
   if(url){URL.revokeObjectURL(url);urls.delete(url)}
   img.hidden=true
@@ -58,10 +66,16 @@ function formatPicker(parent,x,img,status,original,source,ticket){
      if(!active())return
      await window.saveToHost(filename,checked)
      if(active())message.textContent='Check Downloads for the verified file.'
-    }catch{if(active())message.textContent='Could not verify or save this file.'}
+    }catch(error){
+     if(active())message.textContent=transientRead(error)?'Download interrupted. Choose Save image to try again.':'Could not verify or save this file.'
+    }
     finally{if(active())save.disabled=false}
    }
-  }catch{if(active())status.textContent='File check failed. Preview and download are unavailable.'}
+  }catch(error){
+   if(!active())return
+   retry.hidden=!transientRead(error)
+   status.textContent=retry.hidden?'File check failed. Preview and download are unavailable.':'Image interrupted. Retry to load the selected file.'
+  }
  }
  select.onchange=choose
  choose()

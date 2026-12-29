@@ -14,3 +14,7 @@ Run catalogue/formats.cjs with the same arguments as catalogue/check.cjs to veri
 Probe installs the first missing file. Restore resumes missing and incomplete files. Verify reads every chunk through the signed-in app and compares it with the pinned source. Repair (lowercase repair in the command) replays all published chunks if stored bytes are damaged. The count only indicates that all parts exist. The server checks each read and the gallery verifies the complete file before saving.
 
 For a clean install, run campaigns/gallery.cjs after restoring the originals. For catalogue/check.cjs pass a proof directory containing share/local.log with the active release ID in the active field, followed by the target. The local test injects an invalid response in its own browser page. A fresh installation does not include restored records until the owner runs the restore.
+
+## Interrupted reads
+
+Run catalogue/interruption.cjs with the same proof directory and target as catalogue/check.cjs. It intercepts archivePart requests inside the test browser, never at the shared server. Each part gets up to two retries when the host explicitly reports a retryable HOST_FAILURE. Three parts may be in flight. A persistent interruption exposes Retry image without changing the selected file. Missing or denied parts and integrity failures do not trigger automatic retries. Saving rechecks the bytes before it hands them to the host.

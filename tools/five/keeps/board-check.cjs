@@ -126,7 +126,12 @@ let step = "open",
     console.log("PASS result, live winner in list, verified exported draw");
     step = "forget";
     await browse();
-    await g.locator("#draw-list li button").last().click();
+    const saved = await y.call("keptDraws", {});
+    assert.deepEqual(saved.items.map((item) => item.id), [id]);
+    await g.getByRole("button", {
+      name: "Forget " + saved.items[0].question + " " + id.slice(0, 8),
+      exact: true,
+    }).click();
     await g.getByText(/No kept draws/).waitFor();
     assert.deepEqual((await y.call("keptDraws", {})).items, []);
     assert.equal(

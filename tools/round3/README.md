@@ -73,3 +73,9 @@ With the local preview running on port 19476, point PLAYWRIGHT_MODULE at your Pl
 Serve the original Launch Kit build at 7a7b619 from its dist directory with `python3 -m http.server 19649 --bind 127.0.0.1`. With the local preview running as above, run `node tools/round3/profile.cjs chromium` and repeat with `webkit`. Set ORIGINAL_PORT to use a different local port. Both editors use fictional artwork. Keep the printed directories private because the project archives include the originals.
 
 The check opens six samples offline, changes tasks, checks that consent clears, saves a comparison and takes a project into the original editor. The original must export the same recipe. The port must open the returned edit and keep it after refusing a broken ZIP.
+
+## Replay a Dock Drop run
+
+Serve the original Dock Drop dist at 5ec6fd4 on loopback port 19659. Start tools/preview.py after building the port. Use the same PLAYWRIGHT_MODULE as above. Run `node tools/round3/dock.cjs chromium normal` and `node tools/round3/dock.cjs webkit reduced`. ORIGINAL_PORT and PREVIEW_PORT override the defaults.
+
+The preview blocks local storage. Exchange a route in both directions, pause mid-swing and play three rounds offline with a controlled clock. The original and the port must agree on each landing and result. Save a replay, open it in a fresh context, reject a forged score and start again at zero. Review the captures in each output folder. Repeat on a phone to judge timing and sound.

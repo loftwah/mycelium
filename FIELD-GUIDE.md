@@ -2,6 +2,8 @@
 
 ## For hosts
 
+**On the [Loftwah Team](https://loftwah.fungi.team/teams/team_52zz184cfo45ki3v2rhnk), choose Apps → Spin Draw.** Try five names, draw an order and advance once. Choose Save draw before you close the window. To pick up on another screen, choose Paste a saved draw, paste the ticket and select Resume draw. Check the name and turn number. Only share the ticket with someone who can see the whole list.
+
 **Run one round and hand it over.** One person can draw names, skip someone who’s outside, then give the next host a file that remembers whose turn it is. This works today with fictional names on our private installation. Everyone editing the same list from their phones is still an idea.
 
 1. [Open Spin Draw](https://oyster-media.loftwah.workers.dev/apps/spin-draw/) with your existing private login. Try five aliases. Draw once and save.
@@ -25,6 +27,6 @@
 
 Eleven Apps and one remix run on private self-hosted Oyster. Each exposes a scoped method. For example, call `SPIN_DRAW.draw` with five names, keep its returned ticket and use `show` with that ticket to recover the order. Calling with names again reshuffles. The file is editable and contains every name. It is unsuitable for proving a contested result.
 
-**Reproduce one handoff.** Use [private 3.1](https://github.com/loftwah/mycelium/releases/tag/private-3.1) for the matching host. Verify checksums, restrict read access to that installation, compare the agent result with the screen, revoke access and verify HTTP 401. The Mac trial uses 0.102.1 and the self-hosted installation uses 0.25.0. The managed Team Git route returned HTTP 403. [Track delivery here](https://github.com/loftwah/mycelium/issues/4).
+**Reproduce one handoff.** Use [private 3.1](https://github.com/loftwah/mycelium/releases/tag/private-3.1) for the matching host. Verify checksums, restrict read access to that installation, compare the agent result with the screen, revoke access and verify HTTP 401. The Mac trial uses 0.102.1 and the self-hosted installation uses 0.25.0. The managed Team installed Spin Draw through Bonsai and Inkcap. Direct Computer Git returned HTTP 403. Agent checks on Oyster cover those hosts only. [Track delivery here](https://github.com/loftwah/mycelium/issues/4).
 
 For live use, prove separate roles, durable shared records, conflicting edits, safe retries and recovery on two devices before accepting real orders or staff details. Decide who can see what. Run the same task with a sheet of paper or a spreadsheet and compare mistakes and time to recover.

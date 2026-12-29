@@ -39,6 +39,7 @@ export function App({ getHost }: { getHost: () => AppRoot | undefined }) {
   const [storageIssue, setStorageIssue] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const copyBox = useRef<HTMLTextAreaElement>(null);
+  const ticketBox = useRef<HTMLTextAreaElement>(null);
   const pending = useRef(0);
   const typing = useRef("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -95,6 +96,19 @@ export function App({ getHost }: { getHost: () => AppRoot | undefined }) {
       return;
     }
     change({ ...sheet, cursor: 0, result: next });
+  }
+  async function copyTicket() {
+    const request = ++pending.current;
+    try {
+      await navigator.clipboard.writeText(ticket);
+      if (request === pending.current)
+        status("Ticket copied. Choose Paste a saved draw on the next screen.");
+    } catch {
+      if (request !== pending.current) return;
+      ticketBox.current?.focus();
+      ticketBox.current?.select();
+      status("Use Copy on the selected ticket.");
+    }
   }
   async function copy() {
     if (!result) return;
@@ -581,16 +595,22 @@ export function App({ getHost }: { getHost: () => AppRoot | undefined }) {
                   />
                 )}
                 {ticket && (
-                  <label className="saved">
-                    Copy this ticket to resume in Spin Draw. It includes every
-                    name.
-                    <textarea
-                      readOnly
-                      rows={2}
-                      value={ticket}
-                      onFocus={(e) => e.target.select()}
-                    />
-                  </label>
+                  <>
+                    <label className="saved">
+                      {groups
+                        ? "Keep these teams."
+                        : `Resume at turn ${cursor + 1} of ${turns.length}.`}{" "}
+                      The ticket includes every name.
+                      <textarea
+                        ref={ticketBox}
+                        readOnly
+                        rows={2}
+                        value={ticket}
+                        onFocus={(e) => e.target.select()}
+                      />
+                    </label>
+                    <button onClick={copyTicket}>Copy ticket</button>
+                  </>
                 )}
                 <div className="pair">
                   <button

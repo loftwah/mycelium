@@ -57,6 +57,7 @@ const take = async (p, state) => {
     });
     framePage.setDefaultTimeout(6000);
     await framePage.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: undefined });
       Object.defineProperty(window, "sessionStorage", {
         get() {
           throw new DOMException("Unavailable", "SecurityError");
@@ -87,6 +88,14 @@ const take = async (p, state) => {
       JSON.parse(await frame.locator(".saved textarea").inputValue()).cursor,
       1,
     );
+    await frame.getByRole("button", { name: "Copy ticket" }).click();
+    const selection = await frame.locator(".saved textarea").evaluate(
+      (e) => e.value.slice(e.selectionStart, e.selectionEnd),
+    );
+    assert.equal(JSON.parse(selection).cursor, 1);
+    assert.match(await frame.locator(".saved").innerText(), /turn 2 of 3/);
+    await frame.getByRole("button", { name: "Next", exact: true }).click();
+    assert.equal(await frame.locator(".saved").count(), 0);
     await framePage.close();
     console.log(
       engine.name(),

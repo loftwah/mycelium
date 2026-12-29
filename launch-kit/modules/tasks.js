@@ -133,4 +133,7 @@ document.querySelector(".skip").onclick = event => {
     select(active, true);
 };
 byId("retry-examples").onclick = prepareExamples;
+// Enable navigation only once a first click can switch editors.
+// Example artwork can load independently, including after a retry.
+for (const button of controls) button.disabled = false;
 prepareExamples();

@@ -102,12 +102,12 @@
     </header>
     <div id="task-bar">
       <nav class="task-nav" aria-label="Choose what to make">
-        <button type="button" data-mode="package" aria-pressed="true">Full package</button>
-        <button type="button" data-mode="icons" aria-pressed="false">App icons</button>
-        <button type="button" data-task="profile" aria-pressed="false">Profile card</button>
-        <button type="button" data-task="help" aria-pressed="false">Help</button>
+        <button type="button" disabled data-mode="package" aria-pressed="true">Full package</button>
+        <button type="button" disabled data-mode="icons" aria-pressed="false">App icons</button>
+        <button type="button" disabled data-task="profile" aria-pressed="false">Profile card</button>
+        <button type="button" disabled data-task="help" aria-pressed="false">Help</button>
       </nav>
-      <div class="sample-readiness"><span id="sample-progress" role="status"></span>
+      <div class="sample-readiness"><span id="sample-progress" role="status">Opening editors…</span>
         <button type="button" hidden id="retry-examples">Retry</button></div>
     </div>
     <main id="workspace">

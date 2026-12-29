@@ -279,7 +279,15 @@ export function packageFiles(settings, source, assets) {
         },
         assets: assets.map(({ bytes: _bytes, ...a }) => a),
     }, null, 2) + "\n"));
-    files.set("readme.txt", encodeText("Launch Kit 1.0\n\nCopy the selected PNGs and site.webmanifest to one public directory. Merge head.html into your HTML head; replace its social image placeholder with your actual absolute HTTPS URL and check all paths against your page. Review names, scope and start_url before using the manifest. A manifest is not installation certification.\n\nOpen launch-kit.json to inspect settings, source digest, asset purpose and SHA-256 hashes. Original source bytes and EXIF are excluded. To regenerate, reopen this configuration and explicitly select the original image; the source digest must match. PNG encoder bytes may vary between browser engines/versions; the same source/settings/engine should be repeatable.\n\nComposer: open https://composer.loftwah.com/init/launch-kit and explicitly select this ZIP. Review fields before adopting. Export requested, draft import, app application, deployment and served inspection are separate states.\n\nYour artwork remains yours. Only export artwork you are permitted to use. The fictional Night Signal sample is AI-generated, provided under this repository's MIT licence. Space Grotesk font: SIL OFL, Florian Karsten. No ICO or SVG input. Native social rendering and physical installation remain unverified.\n"));
+    const install = hasSocial
+        ? "Copy the selected PNGs and site.webmanifest to one public directory. Merge head.html into your HTML head; replace its social image placeholder with your actual absolute HTTPS URL and check all paths against your page. Review names, scope and start_url before using the manifest. A manifest is not installation certification.\n\n"
+        : "Copy the eight PNGs and site.webmanifest into one public directory. Merge head.html into your page head and check the file paths. This package contains no social card.\n\n";
+    const adoption = hasSocial
+        ? "Composer: open https://composer.loftwah.com/init/launch-kit and explicitly select this ZIP. Review fields before adopting. Export requested, draft import, app application, deployment and served inspection are separate states.\n\n"
+        : "For Composer import, reopen the settings in Launch Kit, choose the original image and export a Full package.\n\n";
+    files.set("readme.txt", encodeText("Launch Kit 1.0\n\n" + install +
+        "Open launch-kit.json to inspect settings, source digest, asset purpose and SHA-256 hashes. Original source bytes and EXIF are excluded. To regenerate, reopen this configuration and explicitly select the original image; the source digest must match. PNG encoder bytes may vary between browser engines/versions; the same source/settings/engine should be repeatable.\n\n" +
+        adoption + "Your artwork remains yours. Only export artwork you are permitted to use. The fictional Night Signal sample is AI-generated, provided under this repository's MIT licence. Space Grotesk font: SIL OFL, Florian Karsten. No ICO or SVG input. Native social rendering and physical installation remain unverified.\n"));
     return files;
 }
 export function paintIcon(canvas, source, s, maskable) {

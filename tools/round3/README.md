@@ -63,3 +63,7 @@ python3 tools/round3/trial.py "$RUN/host" --install "$(command -v oyster)" \
 The rollback restores App code. It cannot recover an unsaved list or reverse data migrations. Stop the trial with Control-C in its original Terminal. Preserve the folder and use the same try command to reopen it.
 
 [Compare the three ports with the original projects](PORTS.md).
+
+## Test the two Launch Kit exports
+
+With the local preview running on port 19476, point PLAYWRIGHT_MODULE at your Playwright installation and run `node tools/round3/kit.mjs`. Set PREVIEW_PORT for a different loopback port. Chromium uses the keyboard and WebKit uses touch. The test edits the title and crop, goes offline, verifies the eight icon hashes, reopens the archive and switches back during rendering. The full ZIP must match the first export byte for byte within each engine. Inspect the screenshots and archives in the printed directories.

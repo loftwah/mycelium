@@ -11,7 +11,7 @@ import { descriptionForSource } from "./alt.js";
 import { bindAppearance } from "./theme.js";
 const $ = (id) => document.getElementById(id);
 let stopFraming;
-const operation = new URLSearchParams(location.search).get("operation") === "icons"
+let operation = new URLSearchParams(location.search).get("operation") === "icons"
     ? "icons"
     : "package";
 const form = $("controls"), status = $("status"), sourceStatus = $("source-status"), input = $("source");
@@ -1115,9 +1115,6 @@ configInput.addEventListener("change", async () => {
 });
 $("surround").addEventListener("change", () => $("surroundings").classList.toggle("light", $("surround").checked));
 bindAppearance();
-document
-    .querySelector(`.task-nav a[href="${operation === "icons" ? "https://composer-launch-kit.loftwah.workers.dev/?operation=icons" : "https://composer-launch-kit.loftwah.workers.dev/"}"]`)
-    ?.setAttribute("aria-current", "page");
 window.addEventListener("pagehide", () => {
     savedDialog.close();
     closeCrops();
@@ -1131,18 +1128,50 @@ window.addEventListener("pageshow", (event) => {
     if (event.persisted && sourceBlob)
         void choose(sourceBlob, "restore");
 });
-if (operation === "icons") {
-    document.querySelector(".frame-tools p").textContent =
-        "Adaptive icons keep the whole image.";
-    document.querySelector("h1").textContent = "App icons, ready to use.";
-    document.querySelector(".intro p").textContent =
-        "Make browser-tab, home-screen and maskable app icons from local artwork. Inspect the actual encoded files.";
-    for (const el of document.querySelectorAll(".social-preview, .mobile-preview, #controls fieldset:last-child"))
-        el.hidden = true;
-    $("continue").hidden = true;
-    $("package").querySelector("p").textContent =
-        "Eight app-icon PNGs, a web manifest, reusable configuration and installation notes. No shared-link image is generated for this focused operation.";
+// Both operations share the decoded image and the same editable settings.
+// Never reload the frame to switch output or reuse a previous package.
+const modes = document.querySelectorAll(".task-nav [data-mode]");
+const captions = [
+    ["h1", "App icons, ready to use."],
+    [".intro p", "Make eight icons from the current artwork. Switch back to Full package to include a social card."],
+    [".frame-tools p", "Adaptive icons keep the whole image."],
+    ["#package p", "Eight icon PNGs, a web manifest, HTML, reusable settings and installation notes."],
+    ["#controls fieldset:last-child legend", "App name"],
+].map(([selector, icons]) => {
+    const element = document.querySelector(selector);
+    return { element, icons, full: element.textContent };
+});
+function reflectMode() {
+    const iconsOnly = operation === "icons";
+    for (const button of modes)
+        button.setAttribute("aria-pressed", String(operation === button.dataset.mode));
+    for (const { element, icons, full } of captions)
+        element.textContent = iconsOnly ? icons : full;
+    for (const node of document.querySelectorAll(
+        ".social-preview, .mobile-preview, #continue, #export-status + p, #controls fieldset:last-child #title-hint ~ *"))
+        node.hidden = iconsOnly;
 }
+for (const button of modes) {
+    button.addEventListener("click", () => {
+        if (operation === button.dataset.mode) return;
+        operation = button.dataset.mode;
+        reflectMode();
+        configRead++;
+        // A pending file selection will render in the new mode when ready.
+        // If it fails, its previous ZIP no longer describes the selected mode.
+        if (reading) {
+            reading.keep = false;
+            return;
+        }
+        if (!source) return;
+        invalidate();
+        clearTimeout(timer);
+        $("cancel").hidden = false;
+        status.textContent = operation === "icons" ? "Preparing eight app icons…" : "Preparing the full package…";
+        void render();
+    });
+}
+reflectMode();
 // Optional Media Studio palette. Importing is inert: it only reads a local
 // file into swatches. An explicit Apply sets one identity colour and reuses
 // the debounced input -> render -> package path above.

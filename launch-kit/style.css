@@ -2043,3 +2043,26 @@ main#workspace .profile-entry a[href] {
   background:repeating-conic-gradient(#d3d6da 0 25%, #fff 0 50%) 0/24px 24px;
 }
 .loupe img { display:block; width:192px; height:192px; image-rendering:pixelated }
+
+/* Keep both output choices visible while the files regenerate. */
+main .task-nav { gap: 6px 10px; }
+.task-nav button[data-mode] {
+  font: inherit;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 8px 13px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.task-nav button[data-mode][aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.task-nav button[data-mode]:focus-visible { outline: 3px solid var(--signal-text); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .task-nav button[data-mode][aria-pressed="true"] { outline: 3px solid Highlight; text-decoration: underline; }
+}

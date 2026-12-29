@@ -50,7 +50,7 @@ function thumbnail(img, file) {
 const panel = byId("card-panel");
 const workspace = byId("workspace");
 const help = byId("guide");
-const controls = [...document.querySelectorAll("#task-bar button")];
+const controls = [...document.querySelectorAll("#task-bar .task-nav button")];
 const confirm = byId("replace-card");
 let profile, active = controls.find(b => b.getAttribute("aria-pressed") === "true").dataset.mode;
 let resume = active;

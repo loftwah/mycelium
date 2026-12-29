@@ -11,7 +11,7 @@ Sign in to your own Oyster host, then open an app. Save your work before closing
 | [Spin](https://oyster-media.loftwah.workers.dev/apps/maestro-spin/) | Choose Best of 3, then wheel or slots. Spin once. Save series and keep the recovery code separate. Close the tab. Choose Resume series, supply both and finish. | Both copies can advance independently. Anyone with both pieces can predict the remaining draws. Choose member storage for a shared score. |
 | [Share](https://oyster-media.loftwah.workers.dev/apps/maestro-share/) | Search image lettering for “where should we eat”. Inspect the Spin map, credit and revision. Download the poster and export the shortlist. Open that file in a fresh session. | This snapshot has 3,859 catalogue records, 193 previews and 21 originals. Review older lists before reuse. [Live library](live/README.md) supports withdrawal for new owner uploads. Campaigns and public distribution remain open. |
 | [Linkarooie](https://oyster-media.loftwah.workers.dev/apps/maestro-profile/) | [My collection](profiles/README.md) saves a draft. Show in Oyster, open the handle elsewhere and hide it. | The original website stays unchanged. Live Guestbook moderation remains open. |
-| [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/) | Save editable and reopen the download. | Reload lost the draft in both tested browsers. See the recovery check below. |
+| [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/) | Save editable for a local file or [save a private draft](drawings/README.md). | Save each revision explicitly. Unsaved edits are lost on reload. |
 | [Paperwork](https://oyster-media.loftwah.workers.dev/apps/maestro-paperwork/) | Open [the fictional form](examples/saved.pdf), change the name, save and reopen. | Use fictional records only. Signing, printing and privacy review remain open. |
 
 ## Recover a private build
@@ -38,7 +38,7 @@ Track missing behaviour in [#36](https://github.com/loftwah/mycelium/issues/36),
 
 ### Keep an editable LDraw file
 
-**Choose Save editable before closing, refreshing or leaving LDraw.** Check your download completes. The Oyster installation showed “Drawing in memory” and lost the drawing on refresh in both Chromium and WebKit. Keep the file until you have reopened it and verified the canvas.
+**Choose Save editable before leaving to keep a local file.** For automatic reopening, use [Draft → Save to Oyster](drawings/README.md) and wait for the version number. The original package lost unsaved drawings on refresh in both tested browsers.
 
 To repeat [#38](https://github.com/loftwah/mycelium/issues/38), use a fresh browser session with an empty canvas. Open [the architecture test drawing](examples/architecture-bound.excalidraw), derived from app-composer-ldraw revision 8a55737. Four pipeline arrows have bindings at both ends. The orange chequered patch is an embedded PNG. Save editable, refresh, record whether the draft survived, then open the download and save again. Compare both files from the checkout root.
 

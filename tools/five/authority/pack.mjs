@@ -42,11 +42,12 @@ const pkg = read(join(app, "package.json"));
 assert.equal(pkg.private, true);
 const share = pkg.name === "maestro-share";
 const profile = pkg.name === "maestro-profile";
-if (!share && !profile) assert.equal(pkg.name, "maestro-spin");
+const drawing = pkg.name === "maestro-ldraw";
+if (!share && !profile && !drawing) assert.equal(pkg.name, "maestro-spin");
 const meta = pkg.fungi;
-assert.equal(meta.appId, profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
+assert.equal(meta.appId, drawing ? "app_0zl0yab6f91rrr2ehloi5" : profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
 assert.deepEqual(meta.app, {
-  displayName: profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
+  displayName: drawing ? "LDraw" : profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
   icon: "fungi",
   roles: [],
   handlers: [],
@@ -185,12 +186,12 @@ git("init", "-q", "-b", "main");
 git("add", "-f", ".");
 git(
   "-c",
-  profile ? "user.name=Linkarooie private build" : share ? "user.name=Share private build" : "user.name=Spin private build",
+  drawing ? "user.name=LDraw private build" : profile ? "user.name=Linkarooie private build" : share ? "user.name=Share private build" : "user.name=Spin private build",
   "-c",
   "user.email=build@example.invalid",
   "commit",
   "-qm",
-  profile ? "Package Linkarooie client and durable facet" : share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
+  drawing ? "Package LDraw and private drafts" : profile ? "Package Linkarooie client and durable facet" : share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
 );
 const revision = git("rev-parse", "HEAD");
 const entry = (f) =>

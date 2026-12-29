@@ -84,3 +84,14 @@ for mode,expected_digest in json.loads((forms/'pins.json').read_bytes()).items()
     if result['digest']!=expected_digest or any(result[k]!=original[k] for k in ['appId','bridge','declaration','assets']):
         raise ValueError(f'Paperwork {mode} font package mismatch')
     print('Verified Paperwork font package',mode,result['digest'],flush=True)
+
+drawings=here/'drawings'
+node(drawings,'test.mjs')
+node(drawings,'build.mjs',src,out/'drawings')
+for mode,digest in json.loads((drawings/'pins.json').read_bytes()).items():
+    receipt=json.loads((out/'drawings'/mode/'receipt.json').read_bytes())
+    if receipt['appId']!=json.loads((src/'projects/ldraw/package.json').read_bytes())['fungi']['appId'] or receipt['releaseDigest']!=digest or receipt['capabilities']!=[]:
+        raise ValueError(f'LDraw draft edition mismatch for {mode}')
+    if receipt['api']!={'openDrawing':'read','saveDrawing':'write','clearDrawing':'write'}:
+        raise ValueError(f'LDraw methods changed for {mode}')
+    print('Verified LDraw member drafts',mode,digest,flush=True)

@@ -62,3 +62,28 @@ assert.equal(share(rows), text("questions.txt"));
 const answers = [2,1,1,2,1].map((side, i) => (i+1) + ". " + rows[i][side]);
 assert.equal(answers.join("\n"), text("picks.txt"));
 console.log("Eight managed App examples agree with the current source.");
+
+import { resumeBracket } from "../../../pass-the-phone/src/backend/play.mjs";
+const active = entries.join("\n");
+assert.deepEqual(resumeBracket(text("bracket.txt"), active).picks, [...retained, 0, 1, 1, 1]);
+assert.throws(() => resumeBracket(text("bracket.txt").replace("Winner — River stage","Winner — Film club"),active));
+assert.throws(() => resumeBracket(text("bracket.txt"),active.replace("Karaoke","Dance")));
+for (let size = 1; size <= 7; size++) {
+  for (let n = 0; n < 2 ** size; n++) {
+    const picks = n.toString(2).padStart(size,"0").split("").map(Number);
+    const custom = ["A vs B → C", ...entries.slice(1)];
+    const pack = custom.join("\n");
+    const saved = {format:"bracket/1", entries:custom, picks};
+    const expected = {pack,picks};
+    assert.deepEqual(resumeBracket(JSON.stringify(saved),active),expected);
+    const round = bracket(custom, picks);
+    const report = round.history.map(({pair,winner}) => pair.join(" vs ") + " → " + winner);
+    if (round.winner) report.push("Winner — " + round.winner);
+    assert.deepEqual(resumeBracket(report.join("\r\n"),pack),expected);
+  }
+}
+for(const picks of [[],[true],[2],[-1],["1"],Array(8).fill(0)])
+  assert.throws(()=>resumeBracket(JSON.stringify({format:"bracket/1", entries, picks}),active));
+for(const bad of ["", "x".repeat(8193), "{}", "null", "Night ferry vs Bike ride → Film club"])
+  assert.throws(()=>resumeBracket(bad,active));
+console.log("Recovered 254 partial and complete brackets from both formats.");

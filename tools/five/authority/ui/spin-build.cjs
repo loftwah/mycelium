@@ -31,7 +31,7 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  // Forward the actual one-step undo token. A label comparison cannot identify
  // an artwork when two different boards use the same titles.
  if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-editor\.mjs$/},({path})=>{
-  let src=fs.readFileSync(path,'utf8')
+  let src=require("../../wheels/stage.cjs")(fs.readFileSync(path,"utf8"))
   for(const [marker,event] of [['beforeQuickEdit = previous;','board-replace'],['showDraft(previous.draft, previous.usingDraft);','board-restore']]){
    if(src.split(marker).length!==2)throw Error('Check Spin undo integration')
    src=src.replace(marker,marker+" undo.dispatchEvent(new CustomEvent('"+event+"',{detail:previous}));")

@@ -6,6 +6,7 @@ for entry in */check.mjs */test.mjs; do
   (cd "$(dirname "$entry")" && node "$(basename "$entry")")
 done
 node tools/replay.mjs check
+python3 tools/check-locks.py
 python3 - <<'PY'
 from pathlib import Path
 import json

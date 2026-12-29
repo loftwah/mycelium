@@ -2,9 +2,9 @@
 
 Oyster 0.25.0 can accept a newer Release and still fail on the first agent call. Its caller record lacks the scope required by Puffball 0.30.2. This build uses Agar 0.12.0 and Puffball 0.6.0 on both sides of the App. The browser connects through Agar on this version.
 
-Use Node 24.20.0, npm 11.19.0, Git, tar and a separate project with `@fungi.computer/oyster@0.25.0` already installed in its node_modules. The builder runs npm ci in a temporary source copy and needs access to the npm registry. Keep several gigabytes free.
+Build with Node 24.21.0, npm 11.19.0, Git, tar and the pinned `@fungi.computer/oyster@0.101.3` packer. The target host stays on 0.25.0. Its original builder requires Vite 8.2.2 and rejects the updated 8.2.6 recipe. The newer packer accepts the compatibility source and preserves its older caller contract. The builder runs npm ci in a temporary source copy and needs access to the npm registry. Keep several gigabytes free.
 
-From the collection root, set OYSTER_PROJECT to that project's directory. Start with one App.
+From the collection root, set OYSTER_PROJECT to the absolute path of a build project such as spin-draw after running npm ci there. Start with one App.
 
 ```sh
 OUT="$(mktemp -d)"

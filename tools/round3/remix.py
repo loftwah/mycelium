@@ -31,9 +31,13 @@ def create(folder, scaffold):
     package = json.loads((target / "package.json").read_text())
     if package["fungi"]["appId"] == identity:
         raise ValueError("Use a new App identity")
-    lock = json.loads((target / "package-lock.json").read_text())
+    # Keep the original remix source and identity separate from its build inputs.
+    current = json.loads((ROOT / "spin-draw/package.json").read_text())
+    for field in ("dependencies", "devDependencies", "overrides"):
+        package[field] = current[field]
+    lock = json.loads((ROOT / "spin-draw/package-lock.json").read_text())
     for obj in (package, lock, lock["packages"][""]):
-        obj.update(name="stage-relay", version="0.1.2")
+        obj.update(name="stage-relay", version="0.1.3")
     package["fungi"]["appId"] = identity
     package["fungi"]["app"].update(displayName="Stage Relay", icon="run")
     for name, obj in (("package.json", package), ("package-lock.json", lock)):

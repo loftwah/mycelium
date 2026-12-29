@@ -8,7 +8,7 @@ The browser processes the markup locally, never opens a pasted address and keeps
 
 ## Reproduce and remix
 
-Use Node 24.21. Run npm ci, node test.mjs and npm run build. For a standalone development preview, run node_modules/.bin/vite --host 127.0.0.1. Edit example.json to change the invitation. Keep the original under version control and give a redistributed fork its own registered identity. Start a clean local Oyster separately. Using its documented owner setup run oyster install ./dist --installation-id link-check. Confirm the target is your trial. Review the request for zero new permissions. Open Apps and select Link Check.
+Use Node 24.21. For source checks alone run `npm ci --ignore-scripts --include=dev` at the collection root and then `node link-check/test.mjs`. To build the installed App, run `npm ci` and `npm run build` inside link-check. For a standalone development preview, run node_modules/.bin/vite --host 127.0.0.1. Edit example.json to change the invitation. Keep the original under version control and give a redistributed fork its own registered identity. Start a clean local Oyster separately. Using its documented owner setup run oyster install ./dist --installation-id link-check. Confirm the target is your trial. Review the request for zero new permissions. Open Apps and select Link Check.
 
 Save the previous dist directory before upgrading. For a rollback, install the earlier release under the same ID. Use the host’s App settings to remove a trial installation only after authorisation. A source folder, account, remote Computer, metered model or cloud build is unnecessary to run the installed App. The private test used local Oyster 0.102.1 with the locked scaffold SDK. This is not a fully qualified matched package set.
 

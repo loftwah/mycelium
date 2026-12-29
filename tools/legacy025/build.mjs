@@ -22,12 +22,12 @@ const catalog =
 const [cli, output, revision, ...requested] = process.argv.slice(2);
 assert.ok(
   cli && output && revision,
-  "Usage: node build.mjs <Oyster project> <external output directory> <commit> [app ...]",
+  "Usage: node build.mjs <Oyster 0.101.3 build project> <external output directory> <commit> [app ...]",
 );
-assert.equal(process.version, "v24.20.0");
+assert.equal(process.version, "v24.21.0");
 assert.equal(run("npm", ["--version"]).toString().trim(), "11.19.0");
 const oyster = resolve(cli, "node_modules/@fungi.computer/oyster");
-assert.equal(read(join(oyster, "package.json")).version, "0.25.0");
+assert.equal(read(join(oyster, "package.json")).version, "0.101.3");
 const { packRelease } = await import(
   pathToFileURL(join(oyster, "dist/pack.js")).href
 );

@@ -95,3 +95,15 @@ for mode,digest in json.loads((drawings/'pins.json').read_bytes()).items():
     if receipt['api']!={'openDrawing':'read','saveDrawing':'write','clearDrawing':'write'}:
         raise ValueError(f'LDraw methods changed for {mode}')
     print('Verified LDraw member drafts',mode,digest,flush=True)
+
+reviews=here/'reviews'
+node(here/'boards','build.mjs',src,out/'reviews','reviews')
+node(reviews,'test.mjs',out/'reviews/share/backend')
+for mode,digest in json.loads((reviews/'pins.json').read_bytes()).items():
+    result=json.loads((out/'reviews/share'/mode/'receipt.json').read_bytes())
+    base=json.loads((out/'boards/share'/mode/'receipt.json').read_bytes())
+    if result['releaseDigest']!=digest or any(result[k]!=base[k] for k in ('appId','deps','capabilities','bridge')):
+        raise ValueError(f'Share reviews mismatch for {mode}')
+    if result['api']!={**base['api'],'loadReviews':'read','addReviews':'write','removeReview':'write'}:
+        raise ValueError(f'Share methods changed for {mode}')
+    print('Verified Share named lists',mode,digest,flush=True)

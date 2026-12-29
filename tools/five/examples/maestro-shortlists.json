@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "boards": [
+    {
+      "name": "Friday night",
+      "note": "Open with Torquay. Keep the pier visible.",
+      "ids": [
+        "composer-spin-arcade-fast-food",
+        "composer-spin-arcade-sunbury",
+        "composer-spin-arcade-torquay",
+        "composer-spin-arcade-essendon"
+      ],
+      "choice": "composer-spin-arcade-torquay"
+    },
+    {
+      "name": "Encore",
+      "note": "",
+      "ids": [
+        "composer-spin-arcade-sunbury",
+        "composer-spin-arcade-torquay"
+      ],
+      "choice": ""
+    }
+  ]
+}

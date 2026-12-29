@@ -1,6 +1,6 @@
 # Five private Maestro clients
 
-[Pick artwork in Share and draw a winner in Spin](boards/README.md). The board editions retain member storage and the private library.
+[Pick artwork in Share and draw a winner in Spin](boards/README.md). The board editions retain member storage and the private library. [Keep a private pick and notes](reviews/README.md).
 
 [Spin member edition](authority/README.md) adds optional shared state and revocable read codes. Use the member build to test stale turns. Offline checkpoint copies remain independent.
 

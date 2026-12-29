@@ -1,3 +1,4 @@
+import {stageCovers} from "../explorer/stage.mjs"
 import {installArchive,galleryFiles} from '../catalogue/stage.mjs'
 import {stageKeeps} from '../keeps/stage.mjs'
 import {campaigns,galleryOriginals} from '../campaigns/stage.mjs'
@@ -37,7 +38,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   copyFileSync(join(source,'package.json'),join(client,'package.json'))
   cpSync(join(source,'bundle'),ui,{recursive:true})
   if(edition==='sheets')cpSync(join(here,'../campaigns/originals'),join(ui,'campaign-originals'),{recursive:true})
-  if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
+  if(spin){stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)

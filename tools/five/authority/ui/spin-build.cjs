@@ -14,6 +14,7 @@ if(process.argv[3]==='boards'){
  member='let syncBookmarks=()=>{};\n'+member.replace('function syncMember(active){','function syncMember(active){syncBookmarks(active);')
  actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
  actions+='\n'+fs.readFileSync('../../keeps/result.js','utf8')
+ actions+='\nlet replaceQuestion;\n'+fs.readFileSync('../../explorer/return.js','utf8')
  const resume="byId('resume-member').onclick=()=>transfer(async()=>{"
  const rendered="render(next)\n  memberStatus.textContent="
  if(member.split(resume).length!==2||member.split(rendered).length!==2)throw Error('Review the saved draw adapter')
@@ -37,6 +38,21 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  if(process.argv[3]==='boards')build.onLoad({filter:/\/browser\/spin-order\.mjs$/},({path})=>({
   contents:require('../../keeps/order.cjs')(fs.readFileSync(path,'utf8')),loader:'js'
  }))
+ if(process.argv[3]==='boards')build.onLoad({filter:/\/(wheel-library|spin-dining)\.mjs$/},({path})=>{
+  let src=fs.readFileSync(path,'utf8')
+  if(path.endsWith('/lib/spin-dining.mjs')){
+   const start='export function packArtwork(id, thumbnail = false) {'
+   if(src.split(start).length!==2)throw Error('Review cover path')
+   src=src.replace(start,start+"return '.'+baseArtwork(id,thumbnail)} function baseArtwork(id, thumbnail){")
+  }
+  if(path.endsWith('/wheel-library.mjs')){
+   const redirect="location.assign(spinTemplate(wheel, root.dataset.display === 'slots'));"
+   if(src.split(redirect).length!==2)throw Error('Review library mix')
+   src=src.replace(redirect,"trigger.dispatchEvent(new CustomEvent('wheelmix',{detail:wheel}));returnToGame();")
+    .replace('target.src = target.dataset.cover;', "target.src = target.dataset.cover.replace(/^\\//,'./');")
+  }
+  return {contents:src,loader:'js'}
+ })
  // Forward the actual one-step undo token. A label comparison cannot identify
  // an artwork when two different boards use the same titles.
  if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-editor\.mjs$/},({path})=>{
@@ -73,6 +89,14 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  .replace('    if (playing) return;\n    playing = true;', '    if (playing || transferring || modal.open || shareDialog.open) return;\n    playing = true; syncTransfer();')
  .replace('      playing = false;','      playing = false; syncTransfer();')
  .replace('  if (example) {\n    showResult(',()=>actions.replace('let transferring=false',()=>member+'\nlet transferring=false')+'  if (example) {\n    showResult(')
+ if(process.argv[3]==='boards'){
+  const marker='if(session)location.assign(path);'
+  if(src.split(marker).length!==2)throw Error('Review question navigation')
+  src=src.replace(marker,'if(session)replaceQuestion(config);')
+   .replace("get('edit-copy').href = editUrl.href;", "get('edit-copy').href = '#';")
+   .replace("get('fresh-play').href=templateLink(next.config);","get('fresh-play').href='#';")
+   .replace(/get\('eliminate'\)\.href=templateLink.*;/,"get('eliminate').href='#';")
+ }
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.
  const replay=src.indexOf("get('spin-again').addEventListener('click'")
  const redirect=src.indexOf('if(slots && !quick){',replay)

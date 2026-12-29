@@ -1,3 +1,30 @@
+function resetStage(){
+    // Return a closed result to the original, editable setup without navigating.
+    if(session){
+      session=undefined
+      memberId=owner=example=''
+      delete panel.dataset.state
+      panel.removeAttribute('data-celebrate')
+      setup.hidden=false
+      get('spin-now').hidden=false
+      get('edit-choices').hidden=false
+      for(const key of ['edit-copy','spin-again','stage-replay','session','next-game','draw','auto','finish','abandon','waiting','nearby','playback','trip-stop'])get(key).hidden=true
+      root.removeAttribute('data-session-links')
+      bestOf.disabled=false
+      get('verification-warning').textContent=''
+    }
+    optIn.checked=false
+    memberStatus.textContent=''
+    foldLookup()
+    hint.textContent=localMessage
+    syncTransfer()
+    showError('')
+    show.clear()
+    challenge=undefined
+    spark.reset()
+    game=initialMatch()
+    displayLabels()
+}
 
 ;(() => {
   // This adapter runs inside Spin's mount(). Only the archive resolver reads file data.
@@ -203,29 +230,7 @@
     if(!config)return
     const launcher=get('browse-wheels')
     if(!launcher){review.close();status.textContent='Open a fresh wheel to use this board.';return}
-    // Return a closed result to the original, editable setup without navigating.
-    if(session){
-      session=undefined
-      memberId=owner=example=''
-      delete panel.dataset.state
-      panel.removeAttribute('data-celebrate')
-      setup.hidden=false
-      get('spin-now').hidden=false
-      get('edit-choices').hidden=false
-      for(const key of ['edit-copy','spin-again','stage-replay','session','next-game','draw','auto','finish','abandon','waiting','nearby'])get(key).hidden=true
-      root.removeAttribute('data-session-links')
-      bestOf.disabled=false
-    }
-    optIn.checked=false
-    memberStatus.textContent=''
-    foldLookup()
-    hint.textContent=localMessage
-    syncTransfer()
-    showError('')
-    show.clear()
-    challenge=undefined
-    spark.reset()
-    game=initialMatch()
+    resetStage()
     quick=reels
     sparkMode=false
     slots=reels

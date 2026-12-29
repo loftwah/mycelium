@@ -4,7 +4,7 @@
     "modern": "sha256:1d0e3a19e9b826d774da5a0222e510181a60ffab71bd9f9239a535e83fa1aba7"
   },
   "spin": {
-    "legacy": "sha256:fc3ccbe95d4985b279f4f8a8bfac450a55a8d68f1b24c1d88bcc0bdb1b18d7fb",
-    "modern": "sha256:089ea2a93ff504a0a3831bc31c498ccb4739b750a9ba6dc6e960aed8d2485a8c"
+    "legacy": "sha256:23a413db714c07ce7d9d46eb5615f66b73047cd75f75d376370c0e716c473841",
+    "modern": "sha256:1f0ffbd52c02286ef1ee4af19136a14f549c672a1d30c06c41be7713fd871d6c"
   }
 }

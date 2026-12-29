@@ -113,3 +113,11 @@ PY
 ```
 
 A matching payload proves local build parity. Check Team Git, Hub release, installation, use and recovery separately.
+
+### Check a saved example against current code
+
+After installing the root dependencies, run `node tools/round3/managed/check.mjs`. It runs offline and also runs in the application checks. The [field guide](../../FIELD-GUIDE.md#eight-things-to-try) covers the eight installed workflows. The examples come from private Team tests with fictional data. Cut Clock retains just the timing and direction of each shot. Spin Draw uses two separate tickets, one from the browser and one from the agent.
+
+This checks file compatibility and the calculations behind the results. It does not install anything or test the current live UI. Keep old examples when a format changes. Add the new case alongside them and verify both generations.
+
+The managed editor stopped accepting new paths after 128 saved records. A tab can look saved while Git is still processing the change. Compare every expected path against the remote revision before requesting a build. [Issue #29](https://github.com/loftwah/mycelium/issues/29) records the affected transfers and the recovery checks.

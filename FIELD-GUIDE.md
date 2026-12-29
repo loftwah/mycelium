@@ -21,6 +21,23 @@
 | [Rosters](https://github.com/loftwah/mycelium/issues/12) | A shift stays covered until a swap is approved. |
 | [Menus and orders](https://github.com/loftwah/mycelium/issues/7) | A dropped connection never sends a second kitchen order. |
 
+## Eight things to try
+
+Open [Loftwah](https://loftwah.fungi.team/teams/team_52zz184cfo45ki3v2rhnk) and choose **Apps**. The examples below use fictional data. Keep a copy before closing a session.
+
+| App | Try this | What to check |
+| --- | --- | --- |
+| Spin Draw | Paste [the saved draw](tools/round3/managed/moss.json) and resume. | Moss is second. Pippa follows. |
+| Cut Clock | Save the example at 120 BPM. | The [three labels](tools/round3/managed/cut-labels.txt) end at one, three and six seconds. |
+| Sleeve | Pin After dark, then replace Jetty’s link with a dash. | The [history](tools/round3/managed/sleeve-2.txt) keeps the credit and removes the address. |
+| Link Check | Choose Example, Keep for comparison, then Fixed example. | [Two warnings clear](tools/round3/managed/link-check.txt). The app checks pasted markup without fetching the image. |
+| Your Top Nine | Choose Live set, then swap 1 and 9. | Encore comes first on both the poster and the [editable board](tools/round3/managed/top-nine.json). |
+| Usage Explainer | In the [sample](tools/round3/managed/usage-2026-12-06.json), change 5700 to ~5700 and compare. | The estimate drops out. A rise of 2,760 becomes a fall of 540. |
+| Pass the Phone | Choose Bracket. Take the second option seven times. Replay match 4, choose River stage, then take the second option to the end. | [River stage beats Film club](tools/round3/managed/bracket.txt). Replay clears all later results, even an unrelated semi-final. [Event organisers need a different correction rule](https://github.com/loftwah/mycelium/issues/11). |
+| This or That | Choose Night ferry. Shuffle in Remix and cancel. Finish the round. | [The answer sheet](tools/round3/managed/picks.txt) remembers Night ferry. [The blank pack](tools/round3/managed/questions.txt) gives both choices without marking the selection. |
+
+For Launch Kit, Dock Drop and Migration Map, use the private Oyster links in the [collection](README.md). [The three managed installs](https://github.com/loftwah/mycelium/issues/29) are still open.
+
 ## What changes when a Maestro app moves to Fungi?
 
 Imagine the karaoke host goes home after the second singer. The next host needs the order and the current turn. In Spin Draw, the ticket carries both. The new host can resume on screen. With permission, an agent can read the same ticket and return the next turn. Nobody has to type the names again. Typing them again would shuffle everybody.
@@ -45,6 +62,6 @@ On Loftwah, Inkcap saves the source, Bonsai records the Git revision and Hub bui
 
 Eleven Apps and one remix run on private self-hosted Oyster. Each exposes a scoped method. For example, call `SPIN_DRAW.draw` with five names, keep its returned ticket and use `show` with that ticket to recover the order. Calling with names again reshuffles. The file is editable and contains every name. It is unsuitable for proving a contested result.
 
-**Reproduce one handoff.** Use [private 3.1](https://github.com/loftwah/mycelium/releases/tag/private-3.1) for the matching host. Verify checksums, restrict read access to that installation, compare the agent result with the screen, revoke access and verify HTTP 401. The Mac trial uses 0.102.1 and the self-hosted installation uses 0.25.0. On the managed Team, try Spin Draw, Cut Clock, Sleeve or Link Check from Apps. Direct Computer Git returned HTTP 403. Agent checks on Oyster cover those hosts only. [Track delivery here](https://github.com/loftwah/mycelium/issues/4).
+**Reproduce one handoff.** Use [private 3.5.1](https://github.com/loftwah/mycelium/releases/tag/private-3.5.1) for the matching host. Verify checksums, restrict read access to that installation, compare the agent result with the screen, revoke access and verify HTTP 401. The Mac trial uses 0.102.1 and the self-hosted installation uses 0.25.0. On the managed Team, [try the eight installed Apps](#eight-things-to-try). Direct Computer Git returned HTTP 403. Agent checks on Oyster cover those hosts only. [Track delivery here](https://github.com/loftwah/mycelium/issues/4).
 
 For live use, prove separate roles, durable shared records, conflicting edits, safe retries and recovery on two devices before accepting real orders or staff details. Decide who can see what. Run the same task with a sheet of paper or a spreadsheet and compare mistakes and time to recover.

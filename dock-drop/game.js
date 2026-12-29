@@ -2,6 +2,7 @@ import {save as saveWithHost} from "./oyster-frame.js";
 import preset from "./default.js";
 import {
   routes,
+  coach,
   options,
   fresh,
   position,
@@ -62,6 +63,7 @@ let cut = null;
 let audio;
 /** @type {"home" | "play" | "pause" | "end"} */
 let mode = "home";
+let practice = false;
 let cfg = routes.sunset,
   state = fresh(),
   now = 0,
@@ -206,7 +208,7 @@ function draw() {
 }
 const loads = () => state.height + (state.height === 1 ? " load" : " loads");
 function update() {
-  text("#metric", metric() === "height" ? "Loads" : "Points");
+  text("#metric", (practice ? "Practice · " : "") + (metric() === "height" ? "Loads" : "Points"));
   text("#count", state[metric()]);
   text(
     "#other",
@@ -222,6 +224,7 @@ function land() {
     next = place(state, x, cfg.rescue);
   flight = 0;
   const sign = Math.sign(x - state.x);
+  if (practice) text("#cue", "");
   if (next.over || !next.combo)
     cut = {
       x: next.over ? x : x + (sign * next.w) / 2,
@@ -275,7 +278,14 @@ function loop(ms) {
     } else if (flight) {
       flight += dt / 0.15;
       if (flight >= 1) land();
-    } else if (!state.over) t += dt;
+    } else if (!state.over) {
+      t += practice ? dt / 2 : dt;
+      if (practice) {
+        const cue = coach(state, position(state, t, cfg.pace));
+        if ($("#cue").textContent !== cue) text("#cue", cue);
+        $("#cue").classList.toggle("aligned", cue === "Drop now");
+      }
+    }
   }
   draw();
   if (mode === "play" || (mode === "home" && !reduced.matches))
@@ -292,6 +302,8 @@ function home(config) {
   cfg = validate(config);
   document.title = cfg.title + " · " + cfg.credit;
   mode = "home";
+  practice = false;
+  show("#cue", false);
   state = fresh();
   cut = null;
   flight = hold = 0;
@@ -326,6 +338,8 @@ function start() {
   flight = hold = 0;
   cut = null;
   mode = "play";
+  show("#cue", practice);
+  text("#cue", "");
   show("#home", false);
   show("#hud", true);
   show("#routes", false);
@@ -377,6 +391,15 @@ function resume() {
 function finish() {
   if (mode !== "play") return;
   mode = "end";
+  if (practice) {
+    text("#panel h2", "Practice complete");
+    text("#summary", loads() + " · " + state.perfect + " perfect · no score saved");
+    text("#resume", "Practise again");
+    text("#feedback", missHint);
+    show("#share", false);
+    panel.showModal();
+    return;
+  }
   const prior = Number(get(scoreKey())) || 0;
   if (state[metric()] > prior) set(scoreKey(), state[metric()]);
   text(
@@ -472,7 +495,13 @@ $("#help").onclick = () => {
   );
   guide.showModal();
 };
-$("#guide button").onclick = () => guide.close();
+$("#dismiss").onclick = () => guide.close();
+$("#practice").onclick = () => {
+  guide.close();
+  practice = true;
+  start();
+  $("#drop").focus();
+};
 /** @param {Blob} blob @param {string} name */
 function save(blob, name) {
  if(parent!==window)return blob.arrayBuffer().then(data=>saveWithHost(data,name,blob.type));
@@ -562,15 +591,27 @@ $("#export").onclick = () =>
     ),
   );
 $("#import").onclick = () => fileInput.click();
+let fileRequest = 0;
+editor.addEventListener("close", () => { fileRequest++; });
+const routeSnapshot = () => JSON.stringify([...new FormData(routeForm)]);
 fileInput.onchange = async () => {
   const f = fileInput.files?.[0];
   if (!f) return;
   fileInput.value = "";
+  const request = ++fileRequest;
+  const initial = routeSnapshot();
   try {
     if (f.size > 4096) throw Error();
-    fill(readSpec(JSON.parse(await f.text())));
+    const candidate = readSpec(JSON.parse(await f.text()));
+    if (request !== fileRequest || !editor.open) return;
+    if (routeSnapshot() !== initial) {
+      text("#error", "Your edits are safe. Choose the file again to replace them.");
+      return;
+    }
+    fill(candidate);
     text("#error", "Route loaded. Choose Play this remix.");
   } catch {
+    if (request !== fileRequest || !editor.open) return;
     text(
       "#error",
       "Choose a valid Dock Drop route file. Your settings are unchanged.",

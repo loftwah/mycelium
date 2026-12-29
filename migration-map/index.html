@@ -357,7 +357,7 @@
         <p id="scope"></p>
         <div class="buttons">
           <button class="primary" id="bulk" disabled>Download Bulk CSV</button>
-          <p>For Workers static assets, rename <code>_redirects.txt</code> to <code>_redirects</code> before you deploy.</p><button class="primary" id="staticDownload" hidden disabled>
+          <button class="primary" id="staticDownload" hidden disabled>
             Download _redirects
           </button>
           <button id="plan">Save private plan</button>
@@ -386,6 +386,14 @@
           dynamic rules, with 1,000 characters per rule. Review existing rules
           before merging. No account settings were checked.
         </p>
+        <details id="verifyStatic" hidden>
+          <summary>Compare a saved _redirects file</summary>
+          <p>Resolve blocked moves first. Choose the file you saved to check its exact paths, destinations and status codes against this plan. This runs in your tab. No requests are sent.</p>
+          <label>Workers rules<input type="file" id="staticFile"></label>
+          <p id="fileMatch" role="status"></p>
+          <ul id="fileIssues"></ul>
+          <p>If your browser added .txt, rename the file to <code>_redirects</code> before deploying.</p>
+        </details>
         <button id="tutorialReceipt" hidden>
           Compare the recorded Weekender check
         </button>

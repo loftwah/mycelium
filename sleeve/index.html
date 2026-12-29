@@ -131,6 +131,12 @@
     background-repeat: no-repeat !important;
   }
 }
+[hidden] { display:none!important }
+#family { overflow-wrap:anywhere }
+#family h2 { font-size:1.12rem; margin:1.2em 0 .4em }
+#lineage { padding-inline-start:1.6em; line-height:1.6 }
+#lineage li::marker { color:#ffab9a; font-variant-numeric:tabular-nums }
+#confirm { background:#ffab9a; color:#131519 }
 </style>
   <main>
     <h1>Sleeve</h1>
@@ -152,7 +158,7 @@ Low tide | River | v3 | https://example.org/low | 1 | 3</textarea>
           ><button id="source">Save list</button>
         </div>
         <label>Open list<input type="file" id="open" accept=".txt,text/plain"></label>
-        <p id="status" role="status"></p>
+        <p id="status" role="status"></p><button id="confirm" hidden>Apply changed credits</button><button id="discard" hidden>Keep original credits</button>
         <p>
           Use a dash in place of a URL to withdraw the link and keep its credit.
           Keep each release ID when moving lines. Leave the parent ID blank for an original. Only include work you have
@@ -167,6 +173,12 @@ Low tide | River | v3 | https://example.org/low | 1 | 3</textarea>
           ><button id="png">Save card</button>
         </div>
         <canvas width="1200" height="900" id="card" role="img"></canvas>
+        <section id="family">
+          <h2>Credit history</h2>
+          <ol id="lineage"></ol>
+          <button id="branch">Save this credit chain</button>
+          <p>Includes the pinned release and its sources. Credits alone give no permission to redistribute the work.</p>
+        </section>
         <div id="links"></div>
       </section>
     </div>

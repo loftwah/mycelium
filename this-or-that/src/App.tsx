@@ -1,6 +1,6 @@
 import { send } from "./export.js";
 import { useState, useRef, useEffect } from "react";
-import { parse, share } from "./backend/pairs.mjs";
+import { parse, share, shufflePack } from "./backend/pairs.mjs";
 import example from "./example.json";
 import "./choice.css";
 const sample = example.join("\n");
@@ -129,6 +129,11 @@ export function App() {
           <h1 ref={heading} tabIndex={-1}>
             Make a pack
           </h1>
+          <button disabled={loading} onClick={() => {
+            const { rows, error } = parse(draft);
+            if (!rows) return warn(error || "Check the choices.");
+            change(shufflePack(rows));
+          }}>Shuffle questions and sides</button>
           <label htmlFor="pairs">
             Enter 5, 9 or 11 lines. Use a | or a tab between choices. You can
             add a question first.
@@ -191,6 +196,7 @@ export function App() {
                   .map((side, i) => i + 1 + ". " + rows[i][side])
                   .join("\n")}
               />
+              <button onClick={() => start(shufflePack(rows))}>Shuffle and play</button>
               <button className="start" onClick={() => choose([])}>
                 Play again
               </button>

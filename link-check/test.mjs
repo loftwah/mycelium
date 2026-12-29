@@ -8,3 +8,8 @@ for(const s of ['http://bad.example','https://u:p@bad.example','/photo','javascr
 assert.equal(inspect('<title>A &amp; B</title>').page,'A & B')
 assert.equal(inspect('<title>Good</title><!-- <title>Bad</title> --><body><title>Bad</title>').page,'Good')
 console.log('14 checks passed')
+import {compareChecks} from './src/backend/check.mjs'
+const diff=compareChecks(inspect(sample.before),inspect(sample.after))
+assert.ok(diff[0].includes('image address'))
+assert.ok(diff[1].includes('2 removed, 0 new'))
+assert.ok(!diff.join(' ').includes('Night Swim'))

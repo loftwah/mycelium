@@ -94,3 +94,18 @@ export function parse(text) {
 export function encode(rows) {
   return rows.map(row => [row.title, row.author, row.tag, row.url || "-", row.parent || "", row.id].join(" | ")).join("\n");
 }
+
+// Follow validated IDs even if rows move or a parent link is withdrawn.
+export function lineage(rows, id) {
+  const byId = new Map(rows.map(row => [row.id, row]));
+  const chain = [];
+  let current = byId.get(id);
+  while (current) {
+    chain.unshift(current);
+    current = byId.get(current.parent);
+  }
+  return chain;
+}
+export function descendants(rows, id) {
+  return rows.filter(row => row.id !== id && lineage(rows, row.id).some(item => item.id === id));
+}

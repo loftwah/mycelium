@@ -1,7 +1,7 @@
-import {inspect} from './src/backend/check.mjs'
+import {inspect,compareChecks} from './src/backend/check.mjs'
 import example from './example.json'
 const el=id=>document.getElementById(id)
-let previous,analysis
+let previous,analysis,baseline
 const input=el('head')
 function reset(){analysis=null;el('empty').hidden=false;el('output').hidden=true;el('report').hidden=true;el('notice').textContent='';el('error').textContent='';el('result').textContent='Share preview'}
 input.oninput=reset
@@ -18,6 +18,7 @@ function check(){
   el('warnings').replaceChildren(...a.problems.map(s=>{const item=document.createElement('li');item.textContent=s;return item}))
   el('result').textContent=a.problems.length?'Review '+a.problems.length+(a.problems.length===1?' item':' items'):'No markup warnings'
   el('report').value=['Link Check · '+new Date().toISOString(),'Untrusted metadata. No network requests. Images and platform rendering unverified.',...fields.map(([k,v])=>k+' — '+(v||'Missing')),...(a.problems.length?a.problems:['No markup warnings'])].join('\n')
+  compare()
   el('empty').hidden=true;el('output').hidden=false;el('result').focus()
  }catch(e){el('error').textContent=e.message;input.focus()}
 }
@@ -58,3 +59,18 @@ el('open').onchange = async event => {
   if (ticket === fileRead) el('error').textContent='Your edits are safe. Choose a saved page head with up to 32,000 characters.'
  }
 }
+
+
+function compare(){
+ const lines=baseline?compareChecks(baseline,analysis):[]
+ el('clear').hidden=!baseline
+ el('pin').textContent=baseline?'Replace first check':'Keep for comparison'
+ el('difference').textContent=lines.join(' ')
+ if (lines.length) el('report').value+='\n'+lines.join('\n')
+}
+el('pin').onclick=()=>{
+ baseline=analysis
+ check()
+ el('difference').textContent='First check kept. Edit the markup or load another file, then check again.'
+}
+el('clear').onclick=()=>{baseline=undefined;check()}

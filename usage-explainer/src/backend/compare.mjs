@@ -7,14 +7,16 @@ export function parse(text){
  const [day,...lines]=text.trim().split(/\r?\n/)
  if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)throw Error('Start with a UTC date such as 2026-12-05.')
  if(!lines.length||lines.length>128)throw Error('Add 1 to 128 lines after the date.')
- const services=new Map()
+ const services=new Map(), estimates=new Map()
  lines.forEach((line,i)=>{
-  const match=/^([a-z][a-z0-9-]{0,19})\s+(\?|0|[1-9][0-9]{0,11})$/.exec(line.trim())
-  if(!match)throw Error('Line '+(i+2)+' needs a short lower-case alias and a whole count or ?. Example: gallery 2400.')
+  const match=/^([a-z][a-z0-9-]{0,19})\s+(\?|~?(?:0|[1-9][0-9]{0,11}))$/.exec(line.trim())
+  if(!match)throw Error('Line '+(i+2)+' needs a short lower-case alias and a whole count such as gallery 2400, ~2400 for an estimate or ? for a gap.')
   if(services.has(match[1]))throw Error('Line '+(i+2)+' repeats an alias. Combine its counts.')
-  services.set(match[1],match[2]==='?'?null:Number(match[2]))
+  const [,id,value]=match
+  if(value.startsWith('~')) estimates.set(id,Number(value.slice(1)))
+  services.set(id,value==='?'||estimates.has(id)?null:Number(value))
  })
- return {day,services}
+ return {day,services,estimates}
 }
 export function compare(before,after){
  const checked=(s,label)=>{try{return parse(s)}catch(e){throw Error(label+' • '+e.message)}}
@@ -24,7 +26,7 @@ export function compare(before,after){
  let first=0,last=0
  for(const id of new Set([...a.services.keys(),...b.services.keys()])){
   const x=a.services.get(id),y=b.services.get(id)
-  if(x==null||y==null){unknown.push({id,earlier:x??null,later:y??null});continue}
+  if(x==null||y==null){unknown.push({id,earlier:x??null,later:y??null,earlierEstimate:a.estimates.get(id)??null,laterEstimate:b.estimates.get(id)??null});continue}
   first+=x;last+=y;changes.push({id,earlier:x,later:y,delta:y-x})
  }
  changes.sort((x,y)=>Math.abs(y.delta)-Math.abs(x.delta)||(x.id<y.id?-1:1))

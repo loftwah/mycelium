@@ -1,5 +1,7 @@
 # Usage Explainer
 
+Use `gallery 0` for a measured zero, `gallery ~2400` for an estimate and `gallery ?` for a gap. A single estimated or missing value excludes that alias from both totals. Reports preserve the original inputs and list the excluded aliases separately. The agent receives estimates in earlierEstimate and laterEstimate, separate from measured counts.
+
 Run `node inspect.mjs` for a fictional comparison. Run `node inspect.mjs earlier.txt later.txt` to compare two files. The browser supports the same text format. Change gallery from 5700 to 200 on the later day to turn the example from 2,760 extra requests into 2,740 fewer.
 
 Start with a date in YYYY-MM-DD format. For each complete UTC day, add up requests across event types per service. Use the same invented alias on both days. Use ? when a count is unavailable. Never enter a token, hostname, original report or account identifier. Incomplete rows stay outside both totals. The three largest differences are ordered by magnitude. Equal differences follow alias order. These counts cannot establish cost.

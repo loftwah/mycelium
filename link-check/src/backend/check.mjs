@@ -46,3 +46,13 @@ export function inspect(html){
  if(!read('og:description')&&!read('description'))problems.push('Add a short description of the page.')
  return {page,social,image,alternate,titleX:read('twitter:title'),description:read('og:description')||read('description'),problems}
 }
+
+// Include changed field names, never the previous page's values.
+export function compareChecks(before,after){
+ const fields={page:'tab title',social:'Open Graph title',description:'description',image:'image address',titleX:'X title',alternate:'X image'}
+ const changes=Object.entries(fields).filter(([key])=>before[key]!==after[key]).map(([,label])=>label)
+ const resolved=before.problems.filter(x=>!after.problems.includes(x)).length
+ const added=after.problems.filter(x=>!before.problems.includes(x)).length
+ return [changes.length?'Changed fields · '+changes.join(', ')+'.':'The preview fields match the first check.',
+   'Warnings since the first check · '+resolved+' removed, '+added+' new.']
+}

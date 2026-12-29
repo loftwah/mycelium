@@ -322,3 +322,9 @@ body summary { align-content: center; }
 @media (max-width: 640px) {
   body :is(input, select, textarea) { font-size: 16px !important; }
 }
+#hud #cue { width:fit-content; min-width:10em; margin:6px auto; padding:4px 8px; border-radius:5px; background:#101834; color:white; text-shadow:none }
+#hud #cue[hidden], #hud #cue:empty { display:none }
+#hud #cue.aligned { background:#aeffc2; color:#0b2531 }
+@media (max-height:520px) {
+  #hud #cue { margin:0 auto; min-width:0; font-size:14px }
+}

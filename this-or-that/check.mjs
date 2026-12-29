@@ -13,3 +13,7 @@ for (const invalid of ["", "a|b", "a|a", "left|", "X".repeat(8193)])
   assert.equal(validate(invalid).valid, false);
 assert.match(validate(source + "\nSame|same").error, /Line 6/);
 console.log("Validation and round-trip checks passed");
+import { shufflePack } from "./src/backend/pairs.mjs";
+const mixed = parse(shufflePack(rows, () => 0)).rows;
+assert.deepEqual(mixed, [...rows.slice(1),rows[0]].map(([q,a,b])=>[q,b,a]));
+assert.equal(share(rows),share(parse(source).rows));

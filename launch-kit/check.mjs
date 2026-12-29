@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { coverage, faviconHint } from "./modules/favicon.js";
+import { contrast } from "./modules/contract.js";
+const rgba = new Uint8ClampedArray(1024);
+assert.match(faviconHint(rgba), /fully transparent/);
+rgba[3] = 255;
+rgba[7] = 127;
+assert.deepEqual(coverage(rgba), {solid:1,clear:254,partial:1});
+assert.equal(contrast("#ffffff","#000000"),21);
+assert.equal(contrast("#121212","#121212"),1);

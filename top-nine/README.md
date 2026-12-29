@@ -1,5 +1,7 @@
 # Your Top Nine
 
+Open **Start from a template** and choose **Live set** or **Location scout**. Edit the title, move an entry and review the numbered image description. Save the PNG and the JSON board separately. Undo returns to the previous board after a template change.
+
 Put nine favourites in order. Switch the first and last, try a new colour, then select **Save PNG**. **Save board** gives you a JSON file that opens in this app. Save both before closing the tab.
 
 The poster uses local type and shapes drawn from the names. Choose **Copy or save by hand** if the host blocks downloads. Save the full-size image from the preview and copy the editable board into a UTF-8 file ending in .json. The image description follows the printed order. Keep private names off shared boards.

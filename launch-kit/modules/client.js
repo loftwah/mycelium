@@ -1,6 +1,6 @@
 import {save as saveWithHost} from "../oyster-frame.js";
 import { frameIcon } from "./frame.js";
-import { faviconHint } from "./favicon.js";
+import { faviconHint, coverage } from "./favicon.js";
 import { siteMarkup, destination } from "./install.js";
 import { MAX_BYTES, inspectRaster, sha256, DEFAULTS, contrast, validateSettings, } from "./contract.js";
 import { decodeSource, generate, packageFiles, } from "./processing.js";
@@ -254,6 +254,13 @@ function guidance() {
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         ctx.drawImage(tiny, 0, 0);
         const pixels = ctx.getImageData(0, 0, 16, 16).data;
+        const { solid, clear, partial } = coverage(pixels);
+        const ratio = Math.min(contrast(settings.ink, settings.background),
+            settings.layout === "band" ? contrast(settings.ink, settings.accent) : Infinity);
+        $("loupe-count").textContent = "At 12× magnification · " + solid + " solid, " +
+            partial + " partly transparent and " + clear + " clear pixels." +
+            (operation === "package" ? " Lowest ink contrast on the chosen social card colours · " +
+              (Math.floor(ratio * 100) / 100).toFixed(2) + " to 1." : "");
         const hint = faviconHint(pixels);
         if (hint) {
             const li = document.createElement("li");

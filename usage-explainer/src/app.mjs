@@ -29,9 +29,9 @@ function calculate(){
   checked={input:pair,result}
   $('warning').textContent=''
   $('state').textContent=pair.every((s,i)=>s===demo[i])?'Fictional example':'Current comparison'
-  $('net').textContent=result.delta===null?'No overlap':signed(result.delta)+' requests'
+  $('net').textContent=result.delta===null?'No matched counts':signed(result.delta)+' requests'
   $('dates').textContent=result.earlier+' → '+result.later+' UTC'+(result.comparable?' · '+fmt(result.first)+' → '+fmt(result.last)+' across '+result.comparable+' matched':'')
-  $('heading').textContent=result.comparable?'Largest changes':'Use the same aliases on both days.'
+  $('heading').textContent=result.comparable?'Largest changes':'Use measured counts for the same aliases on both days.'
   $('lines').replaceChildren()
   const scale=Math.abs(result.changes[0]?.delta)||1
   $('expand').hidden=result.changes.length<=3
@@ -52,7 +52,13 @@ function calculate(){
    li.append(line,bar,fmt(x.earlier)+' → '+fmt(x.later))
    $('lines').append(li)
   }
-  $('missing').textContent=result.unknown.length?'Unknown change · '+result.unknown.map(x=>x.id).join(', '):'All services matched.'
+  const describe=(n,estimate)=>n!==null?fmt(n):estimate!==null?'estimated '+fmt(estimate):'missing'
+  $('missing').textContent=result.unknown.length?'Excluded from the change':'All services matched.'
+  $('excluded').replaceChildren(...result.unknown.map(x=>{
+    const li=document.createElement('li')
+    li.textContent=x.id+' · '+describe(x.earlier,x.earlierEstimate)+' → '+describe(x.later,x.laterEstimate)
+    return li
+  }))
   $('save').disabled=false
   return true
  }catch(e){stale();$('warning').textContent=e.message;return false}

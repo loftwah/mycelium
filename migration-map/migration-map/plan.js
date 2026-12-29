@@ -914,3 +914,26 @@ export const tutorialReceipt = {
         },
     ],
 };
+
+// Compare only the supported exact Workers profile. The first matching path
+// wins on the host, so a duplicate or a second hop needs an explicit review.
+export function checkStaticFile(plan, text) {
+    const expected = parseStaticRules(staticRules(plan));
+    const actual = parseStaticRules(text);
+    const byPath = new Map(actual.map(rule => [rule.source, rule]));
+    const planned = new Set(expected.map(rule => rule.source));
+    const findings = [];
+    for (const rule of expected) {
+        const item = byPath.get(rule.source);
+        if (!item) findings.push("Missing rule for " + rule.source);
+        else if (item.status !== rule.status || item.destination !== rule.destination)
+            findings.push(rule.source + " should give " + rule.status + " → " + rule.destination);
+    }
+    for (const item of actual) {
+        if (!planned.has(item.source)) findings.push("Extra rule for " + item.source);
+        const target = new URL(item.destination);
+        if (target.origin === new URL(plan.oldSite).origin && byPath.has(target.pathname))
+            findings.push("Another rule catches " + item.source + " at " + target.pathname);
+    }
+    return findings;
+}

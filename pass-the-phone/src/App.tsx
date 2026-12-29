@@ -33,9 +33,14 @@ function Export({ title, text }: { title: string; text: string }) {
     </details>
   );
 }
-function Game({ mode }: { mode: Mode }) {
+function Game({ mode, pack, save, onPass }: {
+  mode: Mode;
+  pack: string;
+  save: (text: string) => void;
+  onPass: () => void;
+}) {
   const importVersion = useRef(0);
-  const [pack, save] = useState(example[mode].join("\n"));
+
   const [edit, draft] = useState<string>();
   const [picks, set] = useState<number[]>([]);
   const [error, warn] = useState("");
@@ -222,6 +227,7 @@ function Game({ mode }: { mode: Mode }) {
         <button onClick={() => draft(pack)}>Remix</button>
         <button onClick={reset}>Reset</button>
       </div>
+      {at > 0 && <button className="pass" onClick={onPass}>Pass to the next player</button>}
       {at > 0 && (
         <>
           <ol>
@@ -251,6 +257,22 @@ function Game({ mode }: { mode: Mode }) {
 }
 export function App() {
   const [mode, use] = useState<Mode>("Quiz");
+  const [packs, setPacks] = useState<Partial<Record<Mode, string>>>({});
+  const [handoff, stage] = useState<"confirm" | "ready" | null>(null);
+  const pass = useRef<HTMLDialogElement>(null);
+  const ready = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (handoff === "confirm") pass.current?.showModal();
+    if (handoff === "ready") ready.current?.focus();
+  }, [handoff]);
+  // Unmount every mode so previous picks, card orders and drafts are gone.
+  if (handoff === "ready") return (
+    <main>
+      <h1 tabIndex={-1} ref={ready}>Your turn</h1>
+      <p>Three packs ready. The previous rounds have been cleared.</p>
+      <button className="start" onClick={() => stage(null)}>Play {mode}</button>
+    </main>
+  );
   return (
     <main>
       <header>
@@ -269,9 +291,17 @@ export function App() {
       </nav>
       {(Object.keys(example) as Mode[]).map((name) => (
         <section key={name} hidden={mode !== name}>
-          <Game mode={name} />
+          <Game mode={name} pack={packs[name] ?? example[name].join("\n")}
+            save={text => setPacks(old => ({ ...old, [name]: text }))}
+            onPass={() => stage("confirm")} />
         </section>
       ))}
+      <dialog ref={pass} aria-labelledby="pass-title" onCancel={() => stage(null)}>
+        <h2 id="pass-title">Clear all three rounds?</h2>
+        <p>This removes every pick, result and unfinished edit. Your packs stay. Files and the clipboard are separate.</p>
+        <button onClick={() => { pass.current?.close(); stage(null); }}>Keep playing</button>
+        <button className="start" onClick={() => stage("ready")}>Clear rounds and pass</button>
+      </dialog>
     </main>
   );
 }

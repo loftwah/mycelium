@@ -47,3 +47,13 @@ export function validate(pack) {
 export function share(rows) {
   return rows.map((row) => row.join("\t")).join("\n");
 }
+
+// Preserve the question and its choices together. Export never reads answers.
+export function shufflePack(rows, random = Math.random) {
+  const order = rows.map(([q, a, b]) => random() < .5 ? [q,b,a] : [q,a,b]);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i],order[j]] = [order[j],order[i]];
+  }
+  return share(order);
+}

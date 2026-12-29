@@ -41,6 +41,10 @@ summary{font-weight:bold;padding:12px 0;cursor:pointer;min-height:46px}
     background-repeat: no-repeat !important;
   }
 }
+#templates button:first-child{background:#ffa991;color:#361423}
+#templates button:last-child{background:#6beac0;color:#012d34}
+.row button:enabled:active{background:#201448;color:#fff}
+h1{letter-spacing:-.04em}
 </style>
 <main>
 <h1>Your Top Nine</h1>
@@ -49,6 +53,9 @@ summary{font-weight:bold;padding:12px 0;cursor:pointer;min-height:46px}
 <div class="editor">
 <label>Collection title<input id="title" maxlength="48" autocomplete="off"></label>
 <div class="actions"><button id="swap">Swap 1 and 9</button><button id="undo" disabled>Undo</button><button id="reset">Example</button></div>
+<details><summary>Start from a template</summary>
+<p>Replace the title and nine places. Undo brings your board back.</p>
+<div class="actions" id="templates"></div></details>
 <details><summary>Paste nine favourites</summary>
 <label>One per line<textarea id="paste" rows="9" maxlength="1024"></textarea></label>
 <button id="apply-list">Use list</button></details>

@@ -31,7 +31,9 @@ async function open(page) {
   await apps.waitFor()
   await page.keyboard.press('Escape')
   await apps.click()
-  await page.getByRole('button', {name, exact: true}).first().press('Enter')
+  // An open window may have the same accessible name as the launcher item.
+  await page.locator('[data-maosaico-layer="popover"]')
+    .getByRole('button', {name, exact: true}).click()
   for (let i = 0; i < 45; i++) {
     await page.waitForTimeout(400)
     for (const frame of page.frames()) {

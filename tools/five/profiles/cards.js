@@ -97,7 +97,17 @@ export function cardPanel({ pane, draft, make, button, update, lock }) {
   layout.onchange();
   const save = async (name, bytes, type) => {
     await window.linkarooie.save(name, new Blob([bytes], { type }));
-    feedback.textContent = "Check Downloads for " + name + ".";
+    // Oyster can acknowledge a request even when a browser drops a burst.
+    // Pace only file actions. Leave editing and the comparison available.
+    const exports = section.querySelectorAll(
+      "#lk-card-snapshot, #lk-card-png, #lk-card-zip",
+    );
+    for (const control of exports) control.disabled = true;
+    setTimeout(() => {
+      for (const control of exports) control.disabled = false;
+    }, 350);
+    feedback.textContent =
+      "Check Downloads for " + name + ". If it’s missing, wait a moment and try again.";
   };
   const run = (fn) =>
     lock(async () => {

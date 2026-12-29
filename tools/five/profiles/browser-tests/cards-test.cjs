@@ -93,6 +93,18 @@ const hash = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
             ".png",
         );
         assert.equal(await file("card-zip", mode + ".zip"), "profile-card.zip");
+        if (mode === "typography" && process.env.CARD_BURST === "1") {
+          const baseline = hash(fs.readFileSync(dir + "/" + mode + ".zip"));
+          for (let i = 0; i < 12; i++) {
+            const [download] = await Promise.all([
+              page.waitForEvent("download", { timeout: 9000 }),
+              click("card-zip"),
+            ]);
+            assert.equal(download.suggestedFilename(), "profile-card.zip");
+            assert.equal(hash(fs.readFileSync(await download.path())), baseline);
+          }
+          console.log("Verified 12 repeated ZIPs", engine.name());
+        }
         await click("card-cancel");
         assert.equal(await image.getAttribute("src"), current);
         console.log("PASS", engine.name(), mode);

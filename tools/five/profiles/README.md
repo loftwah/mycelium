@@ -53,3 +53,5 @@ For checks use Node 24, Playwright and the fictional Poster Club collection supp
     python3 browser-tests/verify-cards.py RUN/remote-chromium RUN/remote-webkit
     node browser-tests/cards-handoff.cjs RUN remote chromium
     node browser-tests/cards-handoff.cjs RUN remote webkit
+
+Set `CARD_BURST=1` for the first command to request twelve additional copies of the first card ZIP in each browser. Each copy must match the first file byte for byte. The browser may drop a rapid series even after Oyster accepts a save. Card export buttons pause for 350 ms after each request. Check Downloads before closing the editor. If the file is missing, wait a moment and try again.

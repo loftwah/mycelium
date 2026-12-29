@@ -122,6 +122,11 @@ node(here/'boards','build.mjs',src,out/'sheets','sheets')
 for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     result=json.loads((out/'sheets/share'/mode/'receipt.json').read_bytes())
     base=json.loads((out/'reviews/share'/mode/'receipt.json').read_bytes())
+    # The campaign panel ships one verified original per campaign in addition to the previews.
+    originals=json.loads((here/'campaigns/images.json').read_bytes())
+    if len(originals)!=6:
+        raise ValueError('Expected six original campaign images')
+    base['assets']+=len(originals)
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(
             result[k]!=base[k] for k in base if k not in ('releaseId','releaseDigest','sourceRevision')):
         raise ValueError(f'Share archive sheet mismatch for {mode}')

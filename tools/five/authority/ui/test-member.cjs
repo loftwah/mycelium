@@ -71,6 +71,47 @@ async function run(){
  await spin(local,'spin-now');await local.click('[data-view=slots]');await spin(local,'spin-again')
  assert.equal(calls.length,0)
  console.log('default local wheel and Play again sent no bridge calls')
+ for(const [browser,width] of [[a,1160],[b,390]]){
+  const interrupted=await fresh(browser,'one',width)
+  await mode(interrupted,5)
+  if(width===390)await interrupted.click('[data-view=slots]')
+  if(await interrupted.isVisible('[data-game-skip]'))await interrupted.click('[data-game-skip]')
+  await interrupted.check('#save-member')
+  await spin(interrupted,'spin-now')
+  const saved=await interrupted.inputValue('#draw-id')
+  assert.equal(rows.get(saved).session.revision,1)
+  await interrupted.evaluate(()=>{
+   const host=window.callSpin
+   let lost=true,offline=true
+   window.callSpin=async(method,input)=>{
+    if(method==='takeTurn'){
+     if(lost){lost=false;await host(method,input)}
+     throw Error('no reply')
+    }
+    if(method==='currentSeries'&&offline){offline=false;throw Error('offline')}
+    return host(method,input)
+   }
+  })
+  await spin(interrupted)
+  assert.equal(rows.get(saved).session.revision,2)
+  assert.match(await interrupted.innerText('#member-status'),/may have counted/)
+  await shot(interrupted,'uncertain-'+width)
+  const check=async()=>{await interrupted.click('#check-score');await idle(interrupted)}
+  await check()
+  assert(await interrupted.isVisible('#check-score'))
+  const before=calls.length
+  if(width===390)await spin(interrupted,'auto')
+  else await check()
+  assert.deepEqual(calls.slice(before),['currentSeries'])
+  assert.match(await interrupted.innerText('#member-status'),/Saved score restored/)
+  assert(!await interrupted.isVisible('#check-score'))
+  await spin(interrupted)
+  await check()
+  assert.match(await interrupted.innerText('#member-status'),/Score unchanged/)
+  assert.equal(rows.get(saved).session.revision,2)
+  await interrupted.close()
+  console.log('PASS lost reply, offline read, read-only reconciliation and unsent turn',width)
+ }
  const p=await fresh(a)
  await mode(p,3);await p.check('#save-member')
  await shot(p,'opt-in')

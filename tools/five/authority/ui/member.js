@@ -3,7 +3,10 @@ const optIn=byId('save-member'),memberStatus=byId('member-status'),lookup=byId('
 const lookupFields=byId('lookup-fields'),lookupId=byId('member-id'),drawId=byId('draw-id')
 const shareDialog=byId('member-sharing'),ticketField=byId('share-ticket'),ticketStatus=byId('ticket-status')
 const createTicket=byId('confirm-sharing'),revokeTicket=byId('revoke-result'),shareResult=byId('share-result')
-let memberId=''
+let memberId='', uncertainId=''
+const checkScore=byId('check-score')
+const uncertain='Your last action may have counted. Check the saved score before continuing.'
+checkScore.onclick=()=>get('refresh').click()
 const unavailable='Could not reach Oyster. Check your connection and try again.'
 const invalidDraw='Oyster returned an invalid draw. Refresh before continuing.'
 const conflict='Another screen advanced this draw. The score is up to date. Your turn was not added.'
@@ -22,6 +25,9 @@ function syncMember(active){
  if(active){optIn.checked=false;foldLookup()}
  checkpoint.hidden=active&&!!memberId
  byId('saved-member').hidden=!memberId
+ if(uncertainId!==memberId)uncertainId=''
+ checkScore.hidden=!uncertainId
+ checkScore.disabled=busy
  drawId.value=memberId
  byId('copy-id').disabled=busy
  revokeTicket.hidden=shareResult.hidden=!memberId||session?.status!=='completed'
@@ -61,9 +67,13 @@ async function accepted(reply,id){
  }catch{throw Error(invalidDraw)}
 }
 async function requestMember(id,body){
+ const checking=id&&id===uncertainId
  memberStatus.textContent=''
  try{
-  const reply=!id?await oyster('startSeries',{config:JSON.stringify(body),slots}):
+  // Reconcile uncertain writes once, even if the player presses Run series.
+  // Never hand a read back to drawOne as a fresh spin.
+  if(checking)automatic=false
+  const reply=checking?await oyster('currentSeries',{id}):!id?await oyster('startSeries',{config:JSON.stringify(body),slots}):
    body?await oyster('takeTurn',{id,revision:body.revision,action:body.action}):await oyster('currentSeries',{id})
   const stale=reply.status===409
   const next=await accepted(stale&&!reply.record?await oyster('currentSeries',{id}):reply,id)
@@ -73,6 +83,16 @@ async function requestMember(id,body){
    memberId=next.id
    optIn.checked=false
   }
+  if(checking){
+   const changed=next.revision>session.revision
+   uncertainId=''
+   const message=changed?'Saved score restored. Check the latest result.':'Score unchanged at last check. No new turn requested.'
+   memberStatus.textContent=message
+   if(body){
+    render(next)
+    throw Error(message)
+   }
+  }
   if(stale){
    automatic=false
    render(next)
@@ -80,6 +100,13 @@ async function requestMember(id,body){
   }
   return {session:next,owner:'member'}
  }catch(error){
+  if(id&&((!checking&&body&&error.message!==conflict)||uncertainId===id)){
+   automatic=false
+   uncertainId=id
+   const message=error.message===unavailable?uncertain:error.message+' '+uncertain
+   memberStatus.textContent=message
+   throw Error(message)
+  }
   memberStatus.textContent=error.message
   throw error
  }

@@ -1,24 +1,35 @@
 // Prepare a private editor transfer. This script has no Team credentials.
-import {readFileSync,writeFileSync,mkdirSync,rmSync,mkdtempSync,renameSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,rmSync,mkdtempSync,lstatSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 import {resolve,dirname} from 'node:path'
 import assert from 'node:assert/strict'
 
-const root=fileURLToPath(new URL('../../spin-draw/',import.meta.url))
-const files=['LICENSE','src/backend/index.ts','package-lock.json',
-  ...['lineup.mjs','methods.ts','round.mjs','session.mjs','spin-order.mjs','spin-protocol.mjs'].map(x=>'src/backend/'+x),
-  'src/controls.tsx','src/draw.css','src/App.tsx','src/main.tsx','tsconfig.json','tsconfig.backend.json',
-  'index.html','check.mjs','browser-check.cjs','package.json']
-assert(process.argv.length===3,'Pass a new output directory')
+const slug=process.argv[3]??'spin-draw'
+const apps=['spin-draw','cut','launch-kit','dock-drop','link-check','migration-map',
+  'pass-the-phone','sleeve','this-or-that','top-nine','usage-explainer']
+assert(apps.includes(slug),'Unknown collection App')
+assert([3,4].includes(process.argv.length),'Pass a new output directory and optional App slug')
+const root=fileURLToPath(new URL('../../'+slug+'/',import.meta.url))
+const binary=['launch-kit','dock-drop'].includes(slug)
+const tracked=execFileSync('git',['ls-files','-z','.'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean)
+const files=tracked.filter(x=>!['.gitignore','README.md','package.json'].includes(x)&&!x.startsWith('oyster/'))
+files.push('package.json')
+for (const name of files) {
+  assert(/^[a-z0-9_.\/-]+$/i.test(name) && !name.split('/').some(x=>x.startsWith('.')),name)
+  assert(lstatSync(root+name).isFile(),name)
+  assert(/^(LICENSE|.*\.(json|css|html|mjs|js|ts|tsx|txt|cjs|svg|webmanifest|png|webp|woff2))$/.test(name),name)
+}
 const out=resolve(process.argv[2])
 const tmp=mkdtempSync(dirname(out)+'/.team-')
 const pick=(obj,names)=>Object.fromEntries(names.map(key=>[key,obj[key]]))
 try {
   const pkg=JSON.parse(readFileSync(root+'package.json'))
-  assert.equal(pkg.name,'spin-draw')
-  pkg.dependencies=pick(pkg.dependencies,['@fungi.computer/agar','@fungi.computer/agar-browser','react','react-dom','zod'])
+  assert.equal(pkg.name,slug)
+  const deps=pkg.dependencies
+  pkg.dependencies=pick(deps,['@fungi.computer/agar','@fungi.computer/agar-browser','react','react-dom','zod'])
+  if(slug==='link-check')pkg.dependencies.htmlparser2=deps.htmlparser2
   pkg.devDependencies=pick(pkg.devDependencies,['vite','@vitejs/plugin-react'])
   delete pkg.scripts
   writeFileSync(tmp+'/package.json',JSON.stringify(pkg,null,2)+'\n')
@@ -36,16 +47,18 @@ try {
   }
   writeFileSync(path,JSON.stringify(lock)+'\n')
   const inventory={}
+  const bodies=new Map()
   for(const file of files){
-    const bytes=readFileSync((file.startsWith('package')?tmp+'/':root)+file)
-    assert(Buffer.byteLength(JSON.stringify(bytes.toString()))<65536,file)
+    const bytes=readFileSync((['package.json','package-lock.json'].includes(file)?tmp+'/':root)+file)
+    bodies.set(file,bytes)
+    if(!binary)assert(Buffer.byteLength(JSON.stringify(bytes.toString()))<65536,file)
     inventory[file]=[bytes.length,createHash('sha256').update(bytes).digest('hex')]
   }
   mkdirSync(out,{mode:0o700})
-  mkdirSync(out+'/src/backend',{recursive:true})
+
   for(const file of files){
-    if(file.startsWith('package')) renameSync(tmp+'/'+file,out+'/'+file)
-    else writeFileSync(out+'/'+file,readFileSync(root+file))
+    mkdirSync(dirname(out+'/'+file),{recursive:true})
+    writeFileSync(out+'/'+file,bodies.get(file),{flag:'wx'})
   }
   console.log(JSON.stringify(inventory,null,2))
 }finally{rmSync(tmp,{recursive:true,force:true})}

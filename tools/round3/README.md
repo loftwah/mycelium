@@ -94,3 +94,22 @@ node check.mjs
 The inventory lists the 19 transfer files in order with byte counts and SHA-256 hashes. The editor rejected the full lockfile. The smaller recipe keeps the runtime, Vite and React plugin and relies on the separate Fungi builder. It checks each retained version and integrity against the original lock. Keep the full development environment for type checks and browser tests. Compare the two builds with the payload function in tools/rebuild/verify.py before transfer.
 
 Use only the inventory files. Leave the project README in place. In Inkcap check the Team, project and branch before each save. Keep package.json until last. A saved editor tab can still report a Git sync failure. Retry that tab, then check the actual paths in Bonsai and record the final commit before building in App releases. Keep distribution off.
+
+### Use the same recipe for the other Apps
+
+Pass a checkout directory name as the last argument, for example `node tools/round3/team-source.mjs "$HOME/cut-source" cut > "$HOME/cut-inventory.json"`. Start in a clean Git checkout. The script enumerates tracked App files, excludes Oyster deployment configuration and leaves out the repository README. Review the inventory before transfer. No upload or permissions change happens.
+
+Launch Kit and Dock Drop need binary transfer for artwork and fonts. Keep every asset byte intact. A pasted text transfer cannot carry those two projects. Link Check retains htmlparser2. The remaining projects use the same dependency selection as Spin Draw. The npm cache must already contain the packages for the chosen App.
+
+After building both copies in clean directories, compare them from the checkout root. Replace the two paths when testing another App.
+
+```sh
+PYTHONPATH=tools/rebuild python3 - <<'PY'
+from pathlib import Path
+from verify import payload
+if payload(Path("cut/dist")) != payload(Path.home() / "cut-source/dist"):
+    raise SystemExit("Cut Clock payload mismatch")
+PY
+```
+
+A matching payload proves local build parity. Check Team Git, Hub release, installation, use and recovery separately.

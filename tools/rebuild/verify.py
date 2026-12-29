@@ -87,7 +87,7 @@ def run(root, *command):
 
 
 def rebuild(temp, expected, apps):
-    source = temp / "Mycelium-3.5"
+    source = temp / "Mycelium-3.6"
     run(source, "git", "init", "-q", "-b", "main")
     run(source, "git", "add", "--", *APPS)
     run(source, "git", "-c", "user.email=test@example.invalid", "-c",

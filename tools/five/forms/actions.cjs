@@ -61,9 +61,9 @@ module.exports = async function annotate({ page, f, fixture, shot, go }) {
   await tool("eraser");
   await tap(100, 520);
   assert.equal(await count(), 1);
-  await click("#undo");
+  await click("#undo:visible, #undo-mobile:visible");
   assert.equal(await count(), 2);
-  await click("#redo");
+  await click("#redo:visible, #redo-mobile:visible");
   assert.equal(await count(), 1);
   await stroke(
     [

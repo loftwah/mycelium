@@ -4,13 +4,13 @@ const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<
 let actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
 let member=fs.readFileSync('member.js','utf8')
 if(process.argv[3]==='boards'){
- // A saved session has no authenticated archive IDs. Only clear the association
+ // Finished receipts and member records carry no archive IDs. Clear the association
  // after validation succeeds, immediately before replacing the displayed draw.
  const detach=(src,marker)=>{
   if(src.split(marker).length!==2)throw Error('Spin restore hook changed: '+marker)
   return src.replace(marker,()=> 'detachBoard();'+marker)
  }
- actions='let detachBoard=()=>{};\n'+detach(detach(actions,'render(record)'), 'render(saved.session)')
+ actions='let detachBoard=()=>{};\n'+require('../../boards/checkpoint.cjs').actions(detach(actions,'render(record)'))
  member=detach(member,'render(next)\n  memberStatus.textContent=')
 }
 let html=fs.readFileSync('../../spin/start.html','utf8')
@@ -21,7 +21,10 @@ let html=fs.readFileSync('../../spin/start.html','utf8')
 if(!html.includes('id="checkpoint"'))throw Error('controls missing')
 fs.writeFileSync(dir+'index.html',html)
 fs.writeFileSync(dir+'connect.js','if(window!==window.top){const s=document.createElement("script");s.src="./bridge.js";document.head.append(s)}')
-esbuild.buildSync({entryPoints:['../../spin/spin-local.ts'],bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
+const local = process.argv[3]==='boards'
+ ? {stdin:{contents:require('../../boards/checkpoint.cjs').localSource(fs.readFileSync('../../spin/spin-local.ts','utf8')),resolveDir:require('path').resolve('../../spin'),loader:'ts'}}
+ : {entryPoints:['../../spin/spin-local.ts']}
+esbuild.buildSync({...local,bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
 esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
  // Forward the actual one-step undo token. A label comparison cannot identify
  // an artwork when two different boards use the same titles.

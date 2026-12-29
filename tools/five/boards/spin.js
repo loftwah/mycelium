@@ -25,6 +25,9 @@
   const heading = node(review, 'h2', '', 'board-heading')
   heading.tabIndex=-1
   const list = node(review, 'ol', '', 'board-choices')
+  const lengthLabel = node(review,'label','Rounds','board-length')
+  const rounds = node(lengthLabel,'select','','board-rounds')
+  rounds.append(...Array.from(bestOf.children,option=>option.cloneNode(true)))
   const summary = node(review, 'p', '', 'board-summary')
   const actions = node(review,'div')
   const cancel = node(actions, 'button', 'Cancel', 'board-cancel')
@@ -48,6 +51,8 @@
     #board-choices li span,#board-winner span{display:block;color:#cfdae7;margin:4px 0 0}
     #board-review details,#board-winner details{margin:0;padding:0;font:400 13px/1.45 system-ui;color:#c9d1dc}
     #board-review summary,#board-winner summary{font-weight:650;padding:8px 0;min-height:36px;margin:0;color:#eef1f6;cursor:pointer}
+    #board-length{display:flex;align-items:center;justify-content:space-between;gap:10px;font:650 14px system-ui;color:#fff}
+    #board-rounds{font:600 16px system-ui;min-height:44px;padding:6px 12px;max-width:72%;background:#11151a;color:white;border:1px solid #717781;border-radius:7px}
     #board-summary{color:#f3f6fb;margin:10px 0 16px}
     #board-review>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
     #board-review button{font:700 14px system-ui;min-height:44px;padding:8px 14px;border-radius:7px;border:none;background:#e4e7ec;color:#171a20;box-shadow:inset 0 -3px #0002;cursor:pointer}
@@ -104,6 +109,24 @@
     updateWinner()
     status.textContent=''
   }
+  // Use the same strict archive check as a file import. Labels alone never
+  // select a record. Credits and descriptions always come from this release.
+  checkpointBoard=()=>{
+    if(!applied||!session||!matches(session.config,applied))return
+    return window.makeMaestroBoard(applied.pieces.map(piece=>piece.id),slots).file
+  }
+  restoreBoard=saved=>{
+    detachBoard()
+    if(saved.board===undefined)return
+    try{
+      const board=window.resolveMaestroBoard(saved.board)
+      if(board.slots!==saved.slots||!matches(saved.session.config,board))throw Error()
+      applied={...saved.session.config,pieces:board.pieces}
+      status.textContent='Share board restored · '+board.pieces.length+' artworks'
+    }catch{
+      status.textContent='Series restored. Artwork details could not be matched to this archive.'
+    }
+  }
   get('undo-wheel')?.addEventListener('board-replace',event=>{
     previousEdit=event.detail
     previousBoard=applied
@@ -153,6 +176,8 @@
       if(entries[index]!==String(index+1)+'. '+piece.title)node(row,'span',piece.title)
       info(row,piece)
     }
+    rounds.value='1'
+    lengthLabel.hidden=single
     pending={pieces,config,reels,original}
     status.textContent=''
     heading.textContent=prompt
@@ -172,7 +197,9 @@
   review.onclose=()=>{pending=undefined;list.replaceChildren()}
   use.onclick=()=>{
     if(!review.open||!pending?.config||pending.original!==session||!usable()){review.close();return}
-    const {pieces,config,reels}=pending
+    const {pieces,reels}=pending
+    const config=validateSpinConfig({...pending.config,bestOf:Number(rounds.value)})
+    if(!config)return
     const launcher=get('browse-wheels')
     if(!launcher){review.close();status.textContent='Open a fresh wheel to use this board.';return}
     // Return a closed result to the original, editable setup without navigating.
@@ -211,7 +238,7 @@
     }
     applied={...config,pieces}
     updateWinner()
-    status.textContent='Board loaded. Review or edit the choices before spinning.'
+    status.textContent='Board loaded. '+spinModeLabel(config.bestOf)+' · Review or edit the choices before spinning.'
     get('spin-now').focus()
   }
 })()

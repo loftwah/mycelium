@@ -140,6 +140,12 @@ async function run(){
  await u.click('[data-undo-wheel]')
  await finish(u,a1)
  console.log('PASS identical titles, distinct boards, file restore and undo')
+ const series=require('./series.cjs')
+ for(const scenario of ['wheel','slots','edited','stale']){
+  const source=await u.evaluate(({ids,slots})=>window.makeMaestroBoard(ids,slots),{ids:a1.pieces.map(p=>p.id),slots:scenario==='slots'})
+  await series({from:await fresh(first,scenario==='slots'?390:1160),to:await fresh(second),source,decoy:a2,edit:scenario==='edited',stale:scenario==='stale'})
+  console.log('PASS series handoff',scenario)
+ }
  assert.deepEqual(errors,[])
  console.log('PASS no external requests, bridge calls or page errors')
 }

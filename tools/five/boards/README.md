@@ -30,4 +30,14 @@ The Share browser fixture substitutes clipboard and save operations. For the ins
 
 Open one board with composer-spin-arcade-fast-food and composer-workshop-01-manifesto. Save the finished draw. Open another with composer-spin-let-it-spin and composer-vision-cover. Both numbered labels match. The artwork IDs differ. Finish the second draw and reopen the first file. Check the result and verify that no selected artwork or stale credit appears.
 
-A result file proves the draw against choices. It carries no authenticated poster identity. Restoring a file, series or account draw clears the previous board. Undo uses the editor’s own previous draft to restore the right association. The browser regression in test-spin.cjs checks both the collision and undo.
+A result file proves the draw against choices. It carries no authenticated poster identity. Opening a finished receipt, an older checkpoint or an account draw clears the previous board. Undo uses the editor’s own previous draft to restore the right association. The browser regression in test-spin.cjs checks both the collision and undo.
+
+## Carry a board through a local series
+
+Choose Open Share board and select a file. In Rounds choose Best of 3, then choose Use on wheel or Use in Slots. After the first round choose Save series. Store the .spin file and its code separately. Open Spin 0.17 or later in a fresh browser, choose Resume series, select the file and enter its code. Check the round count and commitment before continuing. Once the draw finishes, open Artwork details and compare the ID and revision against the original board.
+
+A new artwork checkpoint includes the ordered board references inside the private series data. The receiving app checks the catalogue, each revision, display mode, question and ordered labels before it shows credits from its own archive. The references describe what the file supplied. They cannot establish who selected an artwork. The draw receipt still covers the choices alone. Keep the Share board if you need to revisit the artwork after exporting only the finished result.
+
+Spin can still read earlier checkpoints. Those files have no board references. Earlier versions cannot read the new artwork checkpoints. Editing labels or loading an unavailable archive suppresses attribution. This change does not add board references to Oyster member records.
+
+The browser tests include both modes, a phone-width preview, two boards with identical labels, an edited choice and a simulated missing archive. For older-file acceptance run series.cjs with legacy enabled, an earlier source client and a fresh current destination. Keep the code and file out of logs.

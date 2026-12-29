@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+for entry in */check.mjs */test.mjs; do
+  echo "$entry"
+  (cd "$(dirname "$entry")" && node "$(basename "$entry")")
+done
+node tools/replay.mjs check
+python3 - <<'PY'
+from pathlib import Path
+import json
+apps = sorted(Path('.').glob('*/package.json'))
+assert len(apps) == 11
+ids = set()
+for path in apps:
+    pkg = json.loads(path.read_text())
+    lock = json.loads(path.with_name('package-lock.json').read_text())['packages']['']
+    assert pkg['name'] == path.parent.name == lock['name'], path
+    assert pkg['version'] == lock['version'], path
+    assert pkg['private'] is True and pkg['fungi']['appId'] not in ids, path
+    ids.add(pkg['fungi']['appId'])
+    for key in ['dependencies','devDependencies']:
+        assert pkg.get(key) == lock.get(key), path
+PY

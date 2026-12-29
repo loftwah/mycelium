@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const { archive } = await import(resolve(process.argv[2], "catalogue.mjs"));
 const { sources } = await import(resolve(process.argv[2], "allowed.mjs"));
-assert.equal(sources.size, 166);
+assert.equal(sources.size, 279);
 const db = new DatabaseSync(":memory:");
 const sql = {
   exec(q, ...args) {

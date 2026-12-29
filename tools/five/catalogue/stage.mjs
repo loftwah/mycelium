@@ -4,22 +4,33 @@ import assert from "node:assert/strict";
 const root = import.meta.dirname;
 const read = (p) => readFileSync(p, "utf8");
 const manifest = JSON.parse(read(join(root, "manifest.json")));
+const variants = JSON.parse(read(join(root, "formats.json")));
 function patch(src, match, replacement) {
   assert.equal(src.split(match).length, 2, match);
   return src.replace(match, () => replacement);
 }
 export function installArchive(path, data) {
   const allowed = [];
-  for (const file of manifest) {
+  assert.equal(variants.length, 113);
+  const slots = new Set();
+  for (const file of [...manifest, ...variants]) {
     const x = data.find((v) => v.assetId === file.id);
-    assert(
-      x &&
-        x.thumb &&
-        !x.full &&
-        !x.hiddenFromGallery &&
-        x.original.url === x.previewUrl,
-    );
-    assert.equal(x.original.sha256, file.sha);
+    assert(x && x.thumb && !x.hiddenFromGallery);
+    if (file.slot) {
+      const format = x.formats[file.slot - 1];
+      assert(
+        Number.isInteger(file.slot) &&
+          format &&
+          format.url.endsWith("." + file.ext),
+      );
+      if (format.sha256) assert.equal(format.sha256, file.sha);
+      slots.add(file.id + "/" + file.slot);
+    } else {
+      assert(!x.full && x.original.url === x.previewUrl);
+      assert.equal(x.original.sha256, file.sha);
+    }
+    assert.match(file.sha, /^[a-f0-9]{64}$/);
+    assert(file.hashes.length <= 140);
     assert.equal(x.revision, file.revision);
     assert.match(file.ext, /^(jpg|png|webp)$/);
     assert.equal(file.hashes.length, Math.ceil(file.size / 45000));
@@ -33,8 +44,9 @@ export function installArchive(path, data) {
       },
     ]);
   }
-  assert.equal(allowed.length, 166);
-  assert.equal(new Map(allowed).size, 166);
+  assert.equal(slots.size, 113);
+  assert.equal(allowed.length, 279);
+  assert.equal(new Map(allowed).size, 279);
   writeFileSync(
     join(path, "allowed.mjs"),
     "export const sources=new Map(" + JSON.stringify(allowed) + ")",
@@ -59,7 +71,7 @@ export function installArchive(path, data) {
       ),
       "    loadShelf: method(",
       `
-    archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(166).optional()})),
+    archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(279).optional()})),
     archivePart:archiveMethod("archivePart","Read a checked part of a complete public archive image.","read",z.strictObject(sourcePart),z.strictObject({...reply,bytes:archiveBytes.optional()})),
     installArchivePart:archiveMethod("installArchivePart","Restore an exact version of a published archive image as owner.","write",z.strictObject({...sourcePart,bytes:archiveBytes}),status),
     loadShelf: method(`,
@@ -84,5 +96,26 @@ export function galleryFiles(source) {
     "if(x.archiveFile)return archiveBlob(x);const response=await fetch(source,{cache:'no-store',redirect:'error'})",
   );
   source = patch(source, "live.ready()", "live.ready();refreshArchive()");
+  const picker = read(join(root, "picker.js")).replace("/*variants*/", () =>
+    JSON.stringify(
+      variants.map(({ id, slot, sha, size, ext }) => ({
+        id,
+        slot,
+        sha,
+        size,
+        ext,
+      })),
+    ),
+  );
+  source = patch(
+    source,
+    "const availableFiles=new Map(",
+    picker + "\nconst availableFiles=new Map(",
+  );
+  source = patch(
+    source,
+    "  verified().then(blob=>{",
+    "  if(!multiple&&x.formats?.length)return formatPicker(parent,x,img,status,verified,source,ticket)\n  verified().then(blob=>{",
+  );
   return source;
 }

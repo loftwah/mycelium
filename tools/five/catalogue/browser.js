@@ -15,13 +15,17 @@ async function refreshArchive(){
     x.full='./archive/'+id+'.'+file.ext
    }else if(x.archiveFile){delete x.archiveFile;delete x.full}
   }
-  counter.textContent=data.filter(v=>v.full).length+' originals in Archive · '+data.filter(v=>v.thumb&&!v.full).length+' previews only · '+data.filter(v=>!v.thumb).length+' records without images'
+  installedFormats=new Set(formatFiles.filter(f=>ready.has(f.sha)).map(f=>f.sha))
+  counter.textContent=data.filter(v=>v.full).length+' originals in Archive · '+installedFormats.size+' alternate formats · '+data.filter(v=>v.thumb&&!v.full).length+' previews only · '+data.filter(v=>!v.thumb).length+' records without images'
   render()
  }catch{counter.textContent='Additional originals unavailable. Reopen Share to retry.'}
 }
 async function archiveBlob(x,signal){
  const file=x.archiveFile
  if(!file||x.live||file.sha!==x.original.sha256)throw Error('Unavailable')
+ return readArchiveFile(file,signal)
+}
+async function readArchiveFile(file,signal){
  const output=new Uint8Array(file.size)
  let next=0
  async function worker(){

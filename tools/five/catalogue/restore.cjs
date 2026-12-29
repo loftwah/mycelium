@@ -3,7 +3,7 @@ const assert = require("node:assert/strict"),
   path = require("node:path"),
   crypto = require("node:crypto");
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
-const files = require("./manifest.json");
+const files = [...require("./manifest.json"), ...require("./formats.json")];
 const [target, rid, action] = process.argv.slice(2);
 const origin = {
   local: "http://127.0.0.1:19625",
@@ -18,7 +18,8 @@ const rows = new Map(
   JSON.parse(fs.readFileSync(process.env.CATALOGUE)).map((x) => [x.assetId, x]),
 );
 function load(file) {
-  const url = rows.get(file.id).original.url;
+  const row = rows.get(file.id);
+  const url = file.slot ? row.formats[file.slot - 1].url : row.original.url;
   assert(url.startsWith("https://composer.loftwah.com/campaign/"));
   const p = fs.realpathSync(path.join(root, new URL(url).pathname.slice(10)));
   assert(p.startsWith(root + path.sep));
@@ -44,7 +45,7 @@ async function main() {
       return new Set(r.ready);
     }
     const ready = await list();
-    console.log("Initial originals", ready.size);
+    console.log("Installed files", ready.size);
     const queue = files.filter(
       (x) => action === "repair" || action === "verify" || !ready.has(x.sha),
     );
@@ -74,7 +75,7 @@ async function main() {
             );
           total += part.length;
         }
-        console.log(action, ++n, file.id, total);
+        console.log(action, ++n, file.id, file.slot || 0, total);
       }
     }
     await Promise.all(Array.from({ length: 4 }, worker));

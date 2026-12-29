@@ -1,0 +1,30 @@
+# Who’s up next?
+
+## For hosts
+
+**Run one round and hand it over.** One person can draw names, skip someone who’s outside, then give the next host a file that remembers whose turn it is. This works today with fictional names on our private installation. Everyone editing the same list from their phones is still an idea.
+
+1. [Open Spin Draw](https://oyster-media.loftwah.workers.dev/apps/spin-draw/) with your existing private login. Try five aliases. Draw once and save.
+2. [Open Stage Relay](https://oyster-media.loftwah.workers.dev/apps/stage-relay/) and load that file. Check who’s next, start the clock, advance once and save the new file.
+3. Reopen the new file in Spin Draw. Can the next host pick up without asking you? If the order changed, record the step and device. Keep names out of the report.
+
+**Try karaoke first.** Use a draw for the first round and let a second host take over. A signup queue needs a fair rule for repeats and missed turns. If paper wins, write down where it was easier.
+
+| Proposed use | What to prove before relying on it |
+|---|---|
+| [Karaoke](https://github.com/loftwah/mycelium/issues/9) | Two singers called Sam keep their own turns. |
+| [Trivia](https://github.com/loftwah/mycelium/issues/10) | Teams cannot see the answer early. |
+| [Sports and events](https://github.com/loftwah/mycelium/issues/11) | A court closes and players get the right new call. |
+| [Footy tips](https://github.com/loftwah/mycelium/issues/6) | Late tips stay locked and a corrected result updates the ladder. |
+| [Rosters](https://github.com/loftwah/mycelium/issues/12) | A shift stays covered until a swap is approved. |
+| [Menus and orders](https://github.com/loftwah/mycelium/issues/7) | A dropped connection never sends a second kitchen order. |
+
+## For builders
+
+**Port the existing workflow first.** [Compare against the original](https://github.com/loftwah/mycelium/issues/5) with the same input, output and recovery test. Preserve the useful controls. Add a Fungi integration where someone benefits from an installed tool, a repeatable agent action or a remix. Keep an ordinary link for guests if that is faster.
+
+Eleven Apps and one remix run on private self-hosted Oyster. Each exposes a scoped method. For example, call `SPIN_DRAW.draw` with five names, keep its returned ticket and use `show` with that ticket to recover the order. Calling with names again reshuffles. The file is editable and contains every name. It is unsuitable for proving a contested result.
+
+**Reproduce one handoff.** Use [private 3.1](https://github.com/loftwah/mycelium/releases/tag/private-3.1) for the matching host. Verify checksums, restrict read access to that installation, compare the agent result with the screen, revoke access and verify HTTP 401. The Mac trial uses 0.102.1 and the self-hosted installation uses 0.25.0. The managed Team Git route returned HTTP 403. [Track delivery here](https://github.com/loftwah/mycelium/issues/4).
+
+For live use, prove separate roles, durable shared records, conflicting edits, safe retries and recovery on two devices before accepting real orders or staff details. Decide who can see what. Run the same task with a sheet of paper or a spreadsheet and compare mistakes and time to recover.

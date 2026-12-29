@@ -196,6 +196,50 @@ console.log(out);
     assert.equal(png.readUInt32BE(16), 1800);
     assert.equal(png.readUInt32BE(20), 2100);
     await shot("ranking");
+    // Delay the actual browser callback so the next action can finish first.
+    for (const action of ["none", "move", "save"]) {
+      await el("#poster").evaluate((canvas) => {
+        canvas.toBlob = (done) => { canvas.finish = () => done(null); };
+      });
+      await el("#png").click();
+      if (action === "move") await press("Move 1 down");
+      if (action === "save") {
+        const copy = JSON.parse(read(await file("#json")));
+        assert.deepEqual(copy, JSON.parse(await el("#board").inputValue()));
+      }
+      const status = await el("#status").textContent();
+      if (action === "move") assert.match(status, /Swapped/);
+      if (action === "save") assert.match(status, /top-nine\.json/);
+      await el("#poster").evaluate((canvas) => {
+        canvas.finish();
+        delete canvas.finish;
+        delete canvas.toBlob;
+      });
+      const after = await el("#status").textContent();
+      if (action === "none") assert.match(after, /Could not save/);
+      else assert.equal(after, status);
+    }
+    const edited = JSON.parse(await el("#board").inputValue());
+    await el("#fallback summary").click();
+    await el("#manual").waitFor();
+    for (const mode of ["empty", "throw"]) {
+      await el("#poster").evaluate((canvas, mode) => {
+        canvas.toDataURL = () => {
+          if (mode === "throw") throw new Error("Encoder unavailable");
+          return "data:,";
+        };
+      }, mode);
+      await el("#title").fill("New order " + mode);
+      assert.equal(await el("#manual").isVisible(), false);
+      assert.equal(await el("#manual").getAttribute("src"), null);
+      const recovered = JSON.parse(read(await file("#json")));
+      assert.deepEqual(recovered, { ...edited, title: "New order " + mode });
+      await el("#poster").evaluate((canvas) => delete canvas.toDataURL);
+      await el("#title").fill("Recovered " + mode);
+      await el("#manual").waitFor();
+    }
+    assert.deepEqual(errors, []);
+    console.log("Poster failure, stale callbacks and board recovery passed");
     await open("link-check");
     await el("#before").click();
     await el("#pin").click();

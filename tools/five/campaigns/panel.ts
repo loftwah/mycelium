@@ -1,3 +1,4 @@
+import { originals, original } from "./recovery.ts";
 import { edit, editing, extra } from "./editor.ts";
 import {
   shareCampaigns,
@@ -6,7 +7,8 @@ import {
 } from "./share-campaigns.ts";
 
 export function install(nav, items, sha) {
-  const edits = new Map();
+  const edits = new Map(),
+    notes = new Map();
   const button = document.createElement("button");
   button.id = "campaigns";
   button.textContent = "Campaigns";
@@ -51,7 +53,7 @@ export function install(nav, items, sha) {
  <label for="campaign-plan">01 / CAMPAIGN</label><select id="campaign-plan"></select>
  <label for="campaign-channel">02 / CHANNEL</label><select id="campaign-channel"></select>
  <p id="campaign-goal"></p><img id="campaign-picture" hidden>
- <p id="campaign-credit"></p><details><summary>Artwork and destination</summary><div id="campaign-source"></div></details>
+ <p id="campaign-credit"></p>${originals}<details><summary>Artwork and destination</summary><div id="campaign-source"></div></details>
  </div><div>
  <output role="status" id="campaign-state"></output>
  <section id="campaign-work" hidden>
@@ -83,6 +85,7 @@ export function install(nav, items, sha) {
     if (url) URL.revokeObjectURL(url);
     url = "";
     picture.hidden = true;
+    el("media").hidden = true;
     picture.removeAttribute("src");
     work.hidden = true;
     for (const key of ["source", "codes", "credit", "goal", "result", "match"])
@@ -153,7 +156,8 @@ export function install(nav, items, sha) {
       }
       const json = (name, obj) =>
         save(name, JSON.stringify(obj, null, 2), "application/json");
-      edit({ el, p, c, x, draft, save, active, edits });
+      edit({ el, p, c, x, draft, save, active, edits, notes });
+      original({ el, x, active, save, sha });
       el("record").onclick = () =>
         json(p.id + "-" + c.id + "-links.json", draft.record);
       el("copy").onclick = async () => {

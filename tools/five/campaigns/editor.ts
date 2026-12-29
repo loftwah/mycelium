@@ -3,6 +3,7 @@ import {
   blueskyUsage,
   campaignFile,
 } from "./share-text.ts";
+import { recovery, restoreX } from "./recovery.ts";
 import { campaignReminder } from "./campaign-reminder.ts";
 import { xAdvice, xTemplate, xTotals, xEstimate } from "./x-campaign-review.ts";
 
@@ -36,12 +37,13 @@ export const extra = `
 <select id="campaign-other"><option value="">Select a result</option><option value="timeout">Timed out</option><option value="budget">Over budget</option><option value="credit">No credits</option><option value="401">Sign-in failed (401)</option><option value="403">Access denied (403)</option><option value="429">Rate limited (429)</option><option value="review">Waiting for app review</option><option value="expired">Connection expired</option></select>
 <output role="status" id="campaign-advice"></output>
 <button id="campaign-checked" hidden>I checked X and scheduled posts</button>
+${recovery}
 <p>Use daily UTC counts for this link only. Leave out personal data and days you did not measure. Files stay in this browser. Each import replaces the last one.</p>
 <button id="campaign-template">Download CSV template</button>
 <label for="campaign-file">Open daily totals</label><input type="file" accept=".csv,text/csv" id="campaign-file">
 <output id="campaign-report" role="status"></output><button id="campaign-clear" hidden>Clear totals</button></details>`;
 
-export function edit({ el, p, c, x, draft, save, active, edits }) {
+export function edit({ el, p, c, x, draft, save, active, edits, notes }) {
   const title = p.title + " · " + c.label,
     key = draft.record.stamp,
     caption = el("caption"),
@@ -178,6 +180,7 @@ export function edit({ el, p, c, x, draft, save, active, edits }) {
     other.value = "";
     other.onchange();
   };
+  restoreX({ el, p, c, draft, save, active, edits, notes, key, sync });
   el("template").onclick = () =>
     save(
       "campaign-totals.csv",

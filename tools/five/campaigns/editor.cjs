@@ -37,7 +37,7 @@ const open = require(process.env.SHARE_HOST).open;
       await L("plan").selectOption("build-break");
       await L("work").waitFor();
       await channel("bluesky");
-      const expand = (k) => L(k).locator("summary").click();
+      const expand = (k) => L(k).locator(":scope > summary").click();
       await expand("editor");
       const old = await L("text").inputValue();
       for (const v of [" ", "🧡".repeat(301)]) {

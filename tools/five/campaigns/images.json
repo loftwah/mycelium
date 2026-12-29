@@ -1,0 +1,56 @@
+{
+  "composer-spin-rotation-tech-films": {
+    "name": "composer-spin-rotation-tech-films.jpg",
+    "sha256": "9733a2f26654c36ff4b3c74daf3b828e58b181da816b62f35a57a18affc337e0",
+    "width": 1200,
+    "height": 630,
+    "bytes": 180782,
+    "mime": "image/jpeg",
+    "revision": "8f52a99c3bea031a3a4aa1bcbec3205f03ecf68ae19d13eaaee837634b886bd9"
+  },
+  "composer-internet-05-the-small-build": {
+    "name": "composer-internet-05-the-small-build.jpg",
+    "sha256": "690e881a6e7dffc3da88a8af7d998a76282f3c9a37d43d58b36190f96bc3ebb0",
+    "width": 1080,
+    "height": 1080,
+    "bytes": 432610,
+    "mime": "image/jpeg",
+    "revision": "b579425f9f67b237b18e457d61043bbf68b5a517aed350553a37fe37218dd0c6"
+  },
+  "it-kept-working": {
+    "name": "it-kept-working.png",
+    "sha256": "03ce481c167cfba86023ab68117e23a81650dd66fcd2a6b474ff3d51a3e5903a",
+    "width": 1600,
+    "height": 900,
+    "bytes": 1891763,
+    "mime": "image/png",
+    "revision": "cf9247f712108af0807373cf455df17a991e3a8533eac9be6badd5b7886715ec"
+  },
+  "map-release-sleeve": {
+    "name": "map-release-sleeve.webp",
+    "sha256": "c64bf572684d94d1178f240e6aba774ab88610b06726e1c5da059a8d7558650a",
+    "width": 900,
+    "height": 900,
+    "bytes": 426158,
+    "mime": "image/webp",
+    "revision": "507a18e2828c138a338f73d2607b09f225897950394794068a84169d27b26494"
+  },
+  "composer-internet-08-top-nine": {
+    "name": "composer-internet-08-top-nine.jpg",
+    "sha256": "4c8b3886448819d573dbfe1acb307aa1b1c96370a7adc7e66f4992b2732d4e40",
+    "width": 1080,
+    "height": 1350,
+    "bytes": 507711,
+    "mime": "image/jpeg",
+    "revision": "ccfb2e7dcb8aa39ad365220039ea19830748bb87f7fe45869cbe23a084134a43"
+  },
+  "maestro-brand-card-private-press": {
+    "name": "maestro-brand-card-private-press.webp",
+    "sha256": "70d69f81628cf25c018f1511871823c7e2f1a2ef7633b26ae10c19e3e1f7797e",
+    "width": 1122,
+    "height": 1402,
+    "bytes": 53586,
+    "mime": "image/webp",
+    "revision": "014e762c33599227e4612c50c631c5de4ddfb4f72574b75bb3fa6a843418c46b"
+  }
+}

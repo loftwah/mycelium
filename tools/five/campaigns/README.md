@@ -27,4 +27,14 @@ Open Remind me to review. Choose a future local time. Save and import the ICS fi
 
 Under X, try Review for X with the CSV template. Enter whole counts and UTC dates for this exact link. Missing observations stay unknown. A second file replaces the first. No analytics leave this panel. The cost example is a calculation only. Check scheduled posts after a timeout. No external post, automated retry or charge occurs.
 
-The X review, campaign reminder and calendar-day modules come from the same source revision. The small share-calendar adapter retains only the original timestamp, folding and text escape functions plus the wall clock export. The editor test uses fictional aggregate counts and compares reminder contents with and without explicit inclusion. Keep testing of live source changes, original media, X intent and opt-in handoff recovery separate.
+The X review, campaign reminder and calendar-day modules come from the same source revision. The small share-calendar adapter retains only the original timestamp, folding and text escape functions plus the wall clock export. The editor test uses fictional aggregate counts and compares reminder contents with and without explicit inclusion. Test live source changes separately.
+
+## Take an X draft to another browser
+
+Choose a campaign and X. Save the original image and alt text separately. The six originals matched the published Maestro downloads for these revisions at capture. The build checks the file list, size and SHA-256. Share checks the installed artwork revision and original digest before saving. Confirm current rights and availability in Maestro.
+
+Edit the caption. Save a draft file under Review for X. This plain JSON includes your text, the campaign details and your posting note. Keep it private. In another browser choose the same campaign and X, load the file, review it and apply. A different revision lets you recover the old caption as text. The installed frame can deny tab storage. Use the file before reloading.
+
+The original share-x-handoff.ts builds the review URL locally. Opening that URL yourself sends your text to X. Add the artwork and alt text yourself. A posting note records what you say happened. It cannot verify publication. After a timeout check X before trying again.
+
+Run handoff.cjs with SHARE_HOST pointing at a trusted installer test adapter exporting open(browser, releaseId), NODE_PATH pointing at Playwright dependencies, and arguments for the evidence directory and local or remote. The adapter must return page and f for the installed frame. The test reads share/local.log for the release, downloads six files and their descriptions in each browser and checks recovery across contexts. Only local runs intercept a damaged image.

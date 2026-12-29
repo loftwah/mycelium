@@ -34,6 +34,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   mkdirSync(client)
   copyFileSync(join(source,'package.json'),join(client,'package.json'))
   cpSync(join(source,'bundle'),ui,{recursive:true})
+  if(edition==='sheets')cpSync(join(here,'../campaigns/originals'),join(ui,'campaign-originals'),{recursive:true})
   if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')

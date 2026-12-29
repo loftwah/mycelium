@@ -16,6 +16,10 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
  </fieldset>
  <div class="bd-keys"><button id="review-refresh">Refresh saved lists</button><button id="review-all">Download all</button><button id="review-read">Import lists</button><input id="review-file" type="file" accept=".json" aria-label="Import shortlist file" hidden></div>
  <div id="review-preview" hidden><p></p><ol></ol><div class="bd-keys"><button id="review-add">Add to Oyster</button><button id="review-cancel">Cancel import</button></div></div>
+ <section id="review-repair" hidden aria-labelledby="review-repair-title">
+ <h3 id="review-repair-title" tabindex="-1">Review unavailable artwork</h3>
+ <p>Nothing was imported. Open one list in the editor to keep the available artwork in order. Your original file and saved lists stay unchanged. Check your notes before saving a copy.</p>
+ <div></div><button id="review-dismiss">Close review</button></section>
  <p id="review-status" role="status" aria-live="polite"></p><div id="review-items"></div></section>`;
   panel.querySelector("#board-list").before(root);
   const style = document.createElement("style");
@@ -34,6 +38,13 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
  #shortlists #review-status{color:#d1ff75;font-weight:600}
  #shortlists #review-items>div,#review-preview{border-top:1px solid #505763;padding:12px 0 4px}
  #shortlists #review-items p,#review-preview li{white-space:pre-wrap;overflow-wrap:anywhere}
+ #shortlists #review-repair{padding:12px;background:#20252a;border-left:3px solid #ff9866;border-radius:5px;overflow-wrap:anywhere}
+ #review-repair h3{font:700 18px/1.3 system-ui;margin:0;color:white}
+ #review-repair article{display:block;padding:12px 0;border-top:1px solid #67707a}
+ #review-repair article p{white-space:pre-wrap}
+ #shortlists .missing-picks{color:#ffc099;overflow-wrap:anywhere}
+ #shortlists #review-repair button{background:#d1ff75;color:#15181c;min-height:44px}
+ #shortlists #review-dismiss{background:#dfe4ea}
  #shortlists strong{font:700 17px system-ui}
  #shortlists [hidden]{display:none!important}
  @media(max-width:620px){#shortlists fieldset{grid-template-columns:100%;padding:9px}#shortlists button{min-height:44px}}
@@ -79,6 +90,92 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
     parent.append(x);
     return x;
   };
+  // Recheck each ID against this installation. Never recover by matching a title.
+  function availability(book) {
+    const available = [],
+      missing = [];
+    for (const id of book.ids) {
+      try {
+        check([id]);
+        available.push(id);
+      } catch {
+        missing.push(id);
+      }
+    }
+    return { book, available, missing };
+  }
+  function describe(parent, { book, available, missing }) {
+    if (!missing.length) return;
+    const warning = add(
+      parent,
+      "p",
+      "Unavailable here · " + missing.join(", "),
+    );
+    warning.className = "missing-picks";
+    if (!available.length) warning.textContent += ". No artwork can be opened.";
+    else if (missing.includes(book.choice))
+      warning.textContent +=
+        ". Your pick is missing. The copy will be undecided.";
+  }
+  function openCopy(parent, { book, available, missing }, fromFile) {
+    if (!available.length) return;
+    const button = add(
+      parent,
+      "button",
+      missing.length ? "Open " + available.length + " available" : "Open board",
+    );
+    button.onclick = () => {
+      if (
+        !change(
+          available.slice(),
+          "Board opened. Undo restores the previous order.",
+        )
+      )
+        return;
+      el("name").value = book.name;
+      el("note").value = book.note;
+      el("choice").value = pick = available.includes(book.choice)
+        ? book.choice
+        : "";
+      if (fromFile) reset();
+      say(
+        "Opened " +
+          book.name +
+          ". " +
+          (missing.length
+            ? missing.length +
+              " unavailable. " +
+              (missing.includes(book.choice) ? "Choose a new pick. " : "")
+            : "") +
+          "Saving changes creates a separate list.",
+      );
+      el("name").focus();
+    };
+  }
+  function reviewFile(rows) {
+    const repair = el("repair");
+    const list = repair.querySelector("div");
+    list.replaceChildren();
+    for (const row of rows) {
+      const entry = add(list, "article", "");
+      add(
+        entry,
+        "strong",
+        row.book.name +
+          " · " +
+          row.available.length +
+          " of " +
+          row.book.ids.length +
+          " available",
+      );
+      if (row.book.note) add(entry, "p", row.book.note);
+      describe(entry, row);
+      openCopy(entry, row, true);
+    }
+    say("Import stopped. Review the unavailable artwork below.");
+    repair.hidden = false;
+    el("repair-title").focus();
+  }
   function render() {
     root.querySelector("summary span").textContent =
       version === null ? "—" : books.length + " / 24";
@@ -92,24 +189,10 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
       add(row, "p", desc + (book.note ? "\n" + book.note : ""));
       const actions = add(row, "div", "");
       actions.className = "bd-keys";
-      const open = add(actions, "button", "Open board");
-      open.onclick = () => {
-        if (
-          !change(
-            book.ids.slice(),
-            "Saved order restored. Undo restores the previous order.",
-          )
-        )
-          return;
-        el("name").value = book.name;
-        el("note").value = book.note;
-        el("choice").value = pick = book.choice;
-        say(
-          "Opened " + book.name + ". Saving changes creates a separate list.",
-        );
-        el("name").focus();
-      };
-      if (selected >= 0) {
+      const availabilityRow = availability(book);
+      describe(row, availabilityRow);
+      openCopy(actions, availabilityRow, false);
+      if (selected >= 0 && availabilityRow.available.includes(book.choice)) {
         const view = add(actions, "button", "View my pick");
         view.onclick = () => {
           try {
@@ -203,9 +286,16 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
   el("all").onclick = () => run(() => download(books));
   const reset = () => {
     pending = [];
+    el("repair").hidden = true;
+    el("repair").querySelector("div").replaceChildren();
     el("preview").hidden = true;
     el("preview").querySelector("ol").replaceChildren();
     toggle();
+  };
+  el("dismiss").onclick = () => {
+    reset();
+    say("Review closed. No lists changed.");
+    el("read").focus();
   };
   el("read").onclick = () => el("file").click();
   el("file").onchange = () =>
@@ -218,6 +308,8 @@ window.mountBoardReviews = ({ panel, check, change, inspect, ids }) => {
         if (file.size > 256 * 1024) throw Error();
         const incoming = parseShelf(await file.text());
         if (!incoming.length) throw Error();
+        const rows = incoming.map(availability);
+        if (rows.some((row) => row.missing.length)) return reviewFile(rows);
         for (const r of incoming) check(r.ids);
         const next = appendReviews(books, incoming);
         if (next.length === books.length) return say("Already saved here.");

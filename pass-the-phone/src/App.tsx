@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { read, score, bracket, deal, rule } from "./backend/play.mjs";
+import { read, score, bracket, deal, rule, resumeBracket } from "./backend/play.mjs";
 import { send } from "./export.js";
 import example from "./example.json";
 import "./choice.css";
@@ -30,6 +30,31 @@ function Export({ title, text }: { title: string; text: string }) {
         <button onClick={() => act("copyText")}>Copy</button>
       </div>
       <p role="status">{note}</p>
+    </details>
+  );
+}
+function Resume({pack, apply}: {
+  pack: string;
+  apply: (text: string, picks: number[]) => void;
+}) {
+  const [source, change] = useState("");
+  const [error, warn] = useState("");
+  return (
+    <details>
+      <summary>Resume a bracket</summary>
+      <label>Paste a saved bracket or a Share round report
+        <textarea value={source} onChange={e => { change(e.target.value); warn(""); }} />
+      </label>
+      <p>A saved bracket restores all eight names. For a report, load the original pack first.</p>
+      <p role="alert">{error}</p>
+      <button className="start" onClick={() => {
+        try {
+          const saved = resumeBracket(source, pack);
+          apply(saved.pack, saved.picks);
+        } catch (cause) {
+          warn(cause instanceof Error ? cause.message : "Check the saved bracket.");
+        }
+      }}>Resume matches</button>
     </details>
   );
 }
@@ -245,10 +270,20 @@ function Game({ mode, pack, save, onPass }: {
           <Export key={summary} title="Share round" text={summary} />
         </>
       )}
+      {mode === "Bracket" && (at === 0 ? (
+        <Resume pack={pack} apply={(original, turns) => {
+          save(original);
+          set(turns);
+          last.current = performance.now();
+        }} />
+      ) : (
+        <Export key={"resume-" + summary} title="Save bracket"
+          text={JSON.stringify({format: "bracket/1", entries: rows, picks})} />
+      ))}
       <Export title="Blank pack" text={pack} />
       <footer>
         {mode === "Bracket"
-          ? "Replay clears that match and every later pick. "
+          ? "Save bracket includes all eight names and every pick. Replay clears that match and every later pick. "
           : ""}
         Your session stays in this tab. Copy a pack before closing.
       </footer>

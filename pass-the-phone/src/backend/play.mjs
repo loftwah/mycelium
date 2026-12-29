@@ -102,3 +102,41 @@ export function inspect(mode, text, picks = []) {
   }
   return { winner: bracket(rows, picks).winner };
 }
+
+// A human-readable report omits unplayed entrants. Match it to the active
+// pack, never infer missing names or split a label on " vs " or " → ".
+export function resumeBracket(source, activePack) {
+  if (typeof source !== "string" || source.length > 8192)
+    throw Error("Choose a bracket under 8,193 characters.");
+  const text = source.trim();
+  if (!text) throw Error("Paste a saved bracket or a Share round report.");
+  let file;
+  try { file = JSON.parse(text); } catch { /* Older reports are plain text. */ }
+  if (file !== undefined) {
+    if (file?.format !== "bracket/1" || !Array.isArray(file.entries) ||
+        file.entries.length !== 8 || !file.entries.every(s => typeof s === "string") ||
+        !Array.isArray(file.picks) || file.picks.length < 1 || file.picks.length > 7 ||
+        !file.picks.every(n => n === 0 || n === 1))
+      throw Error("Use a saved bracket with eight names and one to seven picks.");
+    const pack = file.entries.join("\n");
+    const {rows} = read("Bracket", pack);
+    if (!rows || !rows.every((s, i) => s === file.entries[i]))
+      throw Error("Check the eight names in the saved bracket.");
+    return {pack, picks: file.picks};
+  }
+
+  const {rows} = read("Bracket", activePack);
+  const lines = text.split(/\r\n?|\n/);
+  if (!rows || lines.length > 8) throw Error("Check the pack and the number of matches.");
+  const picks = [];
+  for (const line of lines.slice(0, 7)) {
+    const {pair} = bracket(rows, picks);
+    const side = pair.findIndex(name => line === pair.join(" vs ") + " → " + name);
+    if (side < 0)
+      throw Error("Match " + (picks.length + 1) + " differs. Use the original pack and check the report.");
+    picks.push(side);
+  }
+  if (picks.length === 7 && lines[7] !== "Winner — " + bracket(rows, picks).winner)
+    throw Error("The winner line is missing or disagrees with the final.");
+  return {pack: activePack, picks};
+}

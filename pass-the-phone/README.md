@@ -1,5 +1,7 @@
 # Pass the Phone
 
+In 0.2.3 choose **Bracket → Save bracket** after a match. Keep the text private. It includes all eight names and the picks so far. To continue on another screen, start an empty bracket, open **Resume a bracket**, paste the text and choose **Resume matches**. An older **Share round** report works with the same pack. For a custom report, load its original pack through Remix first. Replay clears the chosen match and every later pick. The host still needs to save before leaving.
+
 Use **Pass to the next player** after a pick. **Keep playing** cancels the handoff. **Clear rounds and pass** clears every mode, including unfinished edits and hidden results, and keeps each applied pack. Check your downloads and clipboard separately before sharing a device.
 
 Play a three-question quiz, deal five party prompts or settle an eight-entry bracket. Use Remix to change the examples. Choose Blank pack to export only the game, or Share round for the answers and score. Nothing is saved when you leave.

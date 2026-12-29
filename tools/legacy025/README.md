@@ -1,0 +1,20 @@
+# Build for Oyster 0.25.0
+
+Oyster 0.25.0 can accept a newer Release and still fail on the first agent call. Its caller record lacks the scope required by Puffball 0.30.2. This build uses Agar 0.12.0 and Puffball 0.6.0 on both sides of the App. The browser connects through Agar on this version.
+
+Use Node 24.20.0, npm 11.19.0, Git, tar and a separate project with `@fungi.computer/oyster@0.25.0` already installed in its node_modules. The builder runs npm ci in a temporary source copy and needs access to the npm registry. Keep several gigabytes free.
+
+From the collection root, set OYSTER_PROJECT to that project's directory. Start with one App.
+
+```sh
+OUT="$(mktemp -d)"
+COMMIT="$(git rev-parse HEAD)"
+node tools/legacy025/build.mjs "$OYSTER_PROJECT" "$OUT" "$COMMIT" spin-draw
+printf '%s\n' "$OUT/$COMMIT/spin-draw/dist"
+```
+
+Pass more App directory names to build a subset. Omit all names to build the eleven. Choose a fresh output directory for a repeat run. The builder stops before overwriting an existing App directory.
+
+Each output includes a local Git repository in `src` and the official Oyster packer's `dist`. Only the copy changes. It keeps the App ID, adds `-oyster025.1` to the version, uses the pinned dependency lock and switches the browser import. Link Check has its own lock for htmlparser2. The packer uses the copy's Git commit for the Release ID and creates a new artifact reference on each build. Keep the exact dist you tested, including release.json and every artifact.
+
+The builder uploads nothing. Before installing on a shared host, test the exact files on an isolated Oyster of the same version. Open the App in the desktop and check an agent call with a temporary read grant. Revoke the grant and confirm access stops. For Spin Draw, paste the returned ticket into the App, advance once and reopen the downloaded file. Check the speaker and remaining order.

@@ -28,12 +28,13 @@ for(const engine of [chromium,webkit]){
  await p.route('**/*',r=>{
     const u=new URL(r.request().url());
     if(u.origin!==origin){errors.push(u.hostname);return r.abort()}
+    if(u.protocol==='blob:')return r.continue();
     if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><meta charset="utf-8"><title>Profile editor fixture</title><body style="margin:0"><main id="root"></main></body></html>'});
     if(/^\/(?:backend\/)?[a-z-]+\.m?js$/.test(u.pathname))return r.fulfill({contentType:'text/javascript; charset=utf-8',body:readFileSync(here+'/..'+u.pathname)});
     return r.abort();
  });
  await p.goto(origin);
- await p.addScriptTag({url:origin+'/editor.js'});
+ await p.addScriptTag({type:'module',url:origin+'/editor.js'});
  await p.evaluate(async()=>{
   const {validate,blank,snapshot}=await import('/backend/validate.mjs');
   window.files=[];
@@ -135,6 +136,27 @@ for(const engine of [chromium,webkit]){
  assert.equal(full.profile.achievements[0].date,'2024-02-29');
  assert(await L('clear').isDisabled());
  const load=async (data,whitespace=0)=>{await L('import').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)+" ".repeat(whitespace))});await wait()};
+ if(process.env.LINKAROOIE_IMAGE){
+  await click('tab-pictures');
+  for(const key of ['avatar','banner','shareImage']){
+   await L('upload-'+key).setInputFiles(process.env.LINKAROOIE_IMAGE);
+   await wait();
+   await p.locator('[data-slot='+key+'] img').waitFor();
+  }
+  assert(!await overflow());
+  const issues=await p.evaluate(async()=>(await axe.run(document.querySelector('.picture-grid'))).violations.map(x=>x.id));
+  assert.deepEqual(issues,[]);
+  await click('tab-files');await click('export-profile');await wait();
+  const withImages=await p.evaluate(()=>files.at(-1));
+  assert.equal(withImages.version,2);
+  assert.equal(Object.keys(withImages.profile.media).length,3);
+  await load({...withImages,version:1});
+  assert.match(await L('status').innerText(),/version 1/);
+  await load(full);await click('confirm');
+  await click('tab-pictures');assert.equal(await p.locator('.picture img').count(),0);
+  await click('tab-files');
+  console.log('PASS three image slots, axe, version handling and restore of a text-only file');
+ }
  await load({...full,owner:'spoof'});
  assert.match(await L('status').innerText(),/version 1/);
  const duplicate=structuredClone(full);

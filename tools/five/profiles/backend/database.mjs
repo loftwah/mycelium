@@ -248,6 +248,15 @@ function deliver(sql, id, handle, member, request) {
     (!row.document || row.version !== request.version || single(row.document))
   )
     return conflict();
+  // Scoped readers receive the published text and links. Keep image bytes
+  // in the member UI even when a small portrait fits in a single response.
+  if (!member && row.document) {
+    const item = JSON.parse(row.document);
+    if (item.media) {
+      delete item.media;
+      row.document = JSON.stringify(item);
+    }
+  }
   if (!row.document || single(row.document)) return row;
   if (!member) return fail(413, "Open this large profile in Oyster.");
   return piece(sql, id, handle, row, request);

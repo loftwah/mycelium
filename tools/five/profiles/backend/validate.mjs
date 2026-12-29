@@ -1,3 +1,4 @@
+import {images} from './images.mjs';
 // Linkarooie eb7bc26531f26f99416aa5dde55869b8bd2d2bbe, MIT © 2026 Dean Lofts.
 // Original profile and tag checks and calendar dates run in both browser and SQL facet.
 // Card, decoration and achievement checks adapted from src/member-profiles.ts,
@@ -136,7 +137,8 @@ function achievement(row) {
   return { ...titled(row, false), date };
 }
 export function validate(profile) {
-  exact(profile, ["config", "cards", "tags", "achievements"]);
+  const media=profile && Object.hasOwn(profile,"media") ? images(profile.media) : null;
+  exact(profile, ["config", "cards", "tags", "achievements",...(media?["media"]:[])]);
   exact(profile.config, Object.keys(blank().config));
   const config = profileConfiguration(profile.config);
   const ids = new Set();
@@ -172,19 +174,20 @@ export function validate(profile) {
     items: rows("tags", 12),
   }).items;
   const achievements = rows("achievements", 8).map(achievement);
-  const result = { config, cards, tags, achievements };
+  const result = { config, cards, tags, achievements, ...(media?{media}:{}) };
   if (!fits(JSON.stringify(result)))
     throw Object.assign(
-      Error("The profile is too large. Shorten the text or links."),
+      Error("The profile is too large. Remove a picture or shorten the text."),
       { status: 413 },
     );
   return result;
 }
 export function snapshot(profile) {
-  const { config, cards, tags, achievements } = validate(profile);
+  const { config, cards, tags, achievements, media } = validate(profile);
   const shown = (row) => row.status === "published";
   return {
     config,
+    ...(media?{media}:{}),
     cards: cards.filter(shown),
     tags: tags.filter(shown),
     achievements: achievements.filter(shown),

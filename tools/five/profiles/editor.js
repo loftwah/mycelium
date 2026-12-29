@@ -1,3 +1,4 @@
+import {picturePanel} from './picture-panel.js'
 // Linkarooie · owner workspace. Only a confirmed snapshot reaches installation readers.
 window.mountEditor = function mountEditor(root, initialState) {
   const kit = window.linkarooie;
@@ -11,7 +12,7 @@ window.mountEditor = function mountEditor(root, initialState) {
   };
   const groups = ['cards','tags','achievements'];
   const limits = {cards:64,tags:12,achievements:8};
-  const names = {config:'Profile',cards:'Cards',tags:'Tags',achievements:'Achievements',files:'Files'};
+  const names = {config:'Profile',pictures:'Pictures',cards:'Cards',tags:'Tags',achievements:'Achievements',files:'Files'};
   const icons = ['link','book','code','music','video','game','heart','star'];
   const settings = ['title','intro','theme','layout','handle','website','github','bluesky','linkedin'];
   const upper = s => s.charAt(0).toUpperCase()+s.slice(1);
@@ -86,6 +87,17 @@ window.mountEditor = function mountEditor(root, initialState) {
 .lk-editor .screen{padding:12px}
 .lk-editor .keys button{flex:auto;padding:9px}
 .lk-editor .stack{gap:12px}}
+.lk-editor .picture-grid{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,2fr);gap:12px}
+.lk-editor .picture{display:flex;flex-direction:column;padding:14px;border:1px solid var(--rim);background:#e0e5e6;border-radius:12px;min-width:0}
+.lk-editor .picture[data-slot=shareImage]{grid-column:1/-1}
+.lk-editor .picture-frame{display:grid;place-items:center;background:#202628;color:#f97342;font:720 28px ui-monospace,monospace;border-radius:7px;overflow:hidden;width:100%}
+.lk-editor .picture-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.lk-editor .picture[data-slot=avatar] .picture-frame{max-width:156px;border-radius:50%;align-self:center}
+.lk-editor .picture[data-slot=shareImage] .picture-frame{max-width:480px}
+.lk-editor .picture label{position:relative;text-align:center;padding:12px 8px;display:block;cursor:pointer;background:#272e31;color:white;border-radius:8px;font-weight:650}
+.lk-editor .picture label:focus-within{outline:3px solid #ae3e16;outline-offset:3px}
+.lk-editor .picture input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;min-width:0}
+@container editor (max-width:760px){.lk-editor .picture-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="case stack">
   <div class="screen stack">
@@ -236,7 +248,7 @@ window.mountEditor = function mountEditor(root, initialState) {
     for(const [key,label] of Object.entries({website:'Website',github:'GitHub',bluesky:'Bluesky',linkedin:'LinkedIn',x:'X',avatar:'Portrait URL',banner:'Banner URL',shareImage:'Social preview image URL'}))
       field(links,draft.config,key,label);
     pane.append(make('h2','Profile'),first,make('h3','Links and images','rule'),
-      make('p','Use full HTTPS addresses. Image links travel with the profile. This editor never fetches them.','hint'),links);
+      make('p','Use full HTTPS addresses. Image links travel with the profile. These addresses stay as links. Use Pictures to show images in Oyster.','hint'),links);
   }
   function edit(index){
     const key=tab, name=key.slice(0,-1), prev=draft[key][index];
@@ -343,7 +355,7 @@ window.mountEditor = function mountEditor(root, initialState) {
   function exportFile(full){
     lock(async()=>{
       const profile=kit.validate(draft);
-      const file=full?{format:fullFormat,version:1,profile}:
+      const file=full?{format:fullFormat,version:profile.media?2:1,profile}:
         {format:settingsFormat,version:1,config:Object.fromEntries(settings.map(key=>[key,profile.config[key]]))};
       await kit.save(file.format+'.json',new Blob([JSON.stringify(file,null,2)+'\n'],{type:'application/json'}));
       if(!disposed)status('Check your downloads for '+file.format+'.json.');
@@ -359,13 +371,22 @@ window.mountEditor = function mountEditor(root, initialState) {
       if(disposed)return;
       const full=data?.format===fullFormat;
       const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
-      if(!exact(data,['format','version',full?'profile':'config'])||data.version!==1||
+      if(!exact(data,['format','version',full?'profile':'config'])||data.version!==(full&&data.profile?.media?2:1)||
         (!full&&(data.format!==settingsFormat||!exact(data.config,settings)||new TextEncoder().encode(JSON.stringify(data)).length>32768)))
-        throw Error('Choose a version 1 Linkarooie collection or settings file.');
+        throw Error('Choose a Linkarooie collection (version 1 or 2) or a version 1 settings file.');
       const next=kit.validate(full?data.profile:{...draft,config:{...draft.config,...data.config}});
+      if(full && next.media)for(const encoded of Object.values(next.media)){
+        const image=new Image()
+        image.src='data:image/jpeg;base64,'+encoded
+        try{await image.decode()}catch{throw Error('An attached picture is unreadable. Your current draft is unchanged.')}
+      }
+      if(disposed)return
       const changes=make('div',undefined,'changes stack');
       for(const key of Object.keys(next.config))if(draft.config[key]!==next.config[key]){
         changes.append(make('p',upper(key)+' · '+(draft.config[key]||'Empty')+' → '+(next.config[key]||'Empty')));
+      }
+      if(full)for(const key of ['avatar','banner','shareImage']){
+        if(draft.media?.[key]!==next.media?.[key])changes.append(make('p',({avatar:'Portrait',banner:'Banner',shareImage:'Social preview'})[key]+' · '+(next.media?.[key]?'Use file copy':'Remove copy')))
       }
       if(full)for(const key of groups)changes.append(make('p',names[key]+' · '+draft[key].length+' → '+next[key].length+' · '+(next[key].map(item=>item.title||item.label).join(', ')||'None')));
       if(!changes.children.length){status('These settings already match your draft.');return}
@@ -393,7 +414,7 @@ window.mountEditor = function mountEditor(root, initialState) {
       'Remove saved draft',()=>request('clearProfile'),true),'clear','danger');
     clear.disabled=conflict||dirty()||!state.profile||!!state.shownHandle;
     pane.append(make('h2','Files'),make('h3','Complete collection'),
-      make('p',count(draft)+'. Includes all profile fields, unsaved edits, drafts and hidden items. Keep this copy private.','hint'),
+      make('p',count(draft)+'. Includes all pictures, unsaved edits, drafts and hidden items. Files with pictures require a v2 reader. Keep this copy private.','hint'),
       button('Export collection',()=>exportFile(true),'export-profile','dark'),
       make('h3','Portable settings','rule'),make('p','The original Linkarooie format carries your title, introduction, theme, layout, handle, website, GitHub, Bluesky and LinkedIn.','hint'),
       button('Export settings',()=>exportFile(false),'export-settings'),
@@ -405,6 +426,7 @@ window.mountEditor = function mountEditor(root, initialState) {
     for(const key in names)$('tab-'+key).setAttribute('aria-pressed',String(tab===key));
     pane.replaceChildren();
     if(tab==='config')config();
+    else if(tab==='pictures')picturePanel({pane,draft,make,button,update,lock});
     else if(tab==='files')files();
     else collection();
     sync();
@@ -416,7 +438,7 @@ window.mountEditor = function mountEditor(root, initialState) {
       const keep=method==='hideProfile'&&dirty();
       status('Waiting for Oyster…');
       let result;
-      try{result=await kit.api(method,payload)}
+      try{result=await kit.api(method,payload,text=>{if(!disposed)status(text)})}
       catch{throw Error('Oyster did not confirm the request. Export your edits before reloading to check.')}
       if(disposed)return;
       if(result?.status!==200){
@@ -451,7 +473,7 @@ window.mountEditor = function mountEditor(root, initialState) {
   $('show').onclick=()=>{
     const handle=saved.config.handle;
     confirmAction('Show @'+handle+' in Oyster?',
-      'Readers in this private Oyster installation will see your profile details and published items. '+count(saved,true)+'. '+
+      'Readers in this private Oyster installation will see your profile details, attached pictures and published items. '+count(saved,true)+'. '+
       (state.shownHandle?'This replaces the copy at @'+state.shownHandle+'. ':'')+'Your external site stays unchanged.',
       'Show in Oyster',()=>request('showProfile'));
   };

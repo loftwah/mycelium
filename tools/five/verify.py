@@ -66,6 +66,7 @@ for app,previous in [('spin','member'),('share','library')]:
 
 studio=here/'profiles'
 node(studio,'db-tests/test.mjs')
+node(studio,'db-tests/images.mjs')
 node(studio,'db-tests/large.mjs')
 node(studio,'db-tests/sdk.mjs',here/'legacy',here.parents[1]/'spin-draw')
 node(studio,'build.mjs',src,out/'collection')

@@ -108,3 +108,9 @@
 .lk-reader .lkr-milestone .lkr-detail button {padding:8px 12px; border:1px solid var(--lk-control)}
 .lk-reader article:has(.lkr-detail:not([hidden])) .lkr-row {height:auto}
 .lk-reader .lkr-detail {width:100%; font:400 16px/1.55 system-ui}
+.lk-reader .lkr-banner,.lk-reader .lkr-shareImage{display:block;width:100%;height:auto;border-radius:14px}
+.lk-reader .lkr-banner{aspect-ratio:3/1;margin:0 0 20px;object-fit:cover}
+.lk-reader .lkr-avatar{display:block;width:clamp(74px,14cqw,152px);aspect-ratio:1;border-radius:50%;object-fit:cover}
+.lk-reader .lkr-social-preview{margin-top:18px}
+.lk-reader .lkr-social-preview summary{padding:12px 0;min-height:44px;font-weight:650}
+.lk-reader .lkr-shareImage{max-width:600px}

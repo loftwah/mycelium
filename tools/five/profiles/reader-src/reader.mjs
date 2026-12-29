@@ -1,3 +1,4 @@
+import {imageSource} from '../media.js'
 // Linkarooie reader adapted from creator-hub-showcase eb7bc265 (MIT).
 // Only trusted, fixed SVG glyphs are parsed. Profile values are plain text.
 import {icon,iconNames,groupNames,groupIcons,profileFields} from './profile.ts'
@@ -53,13 +54,26 @@ window.mountReader=(root,profile)=>{
   root.dataset.layout=config.layout
   const style=add(root,'style','',styles)
   const wrap=add(root,'div','wrap')
+  function picture(parent,key,label){
+    const img=add(parent,'img',key)
+    img.alt=label
+    img.src=imageSource(profile.media[key])
+    img.onerror=()=>img.replaceWith(document.createTextNode('Image unavailable'))
+    return img
+  }
+  if(profile.media?.banner)picture(wrap,'banner','')
   const hero=add(wrap,'section','id')
-  const avatar=add(hero,'span','mark',initials(config.title))
+  const avatar=profile.media?.avatar?picture(hero,'avatar',''):add(hero,'span','mark',initials(config.title))
   avatar.setAttribute('aria-hidden','true')
   const identity=add(hero,'div')
   if(config.handle)add(identity,'p','handle','@'+config.handle).dataset.readerHandle=''
   add(identity,'h1','name',config.title).dataset.readerTitle=''
   if(config.intro)add(wrap,'p','bio',config.intro)
+  if(profile.media?.shareImage){
+    const preview=add(wrap,'details','social-preview')
+    add(preview,'summary','','Social preview')
+    picture(preview,'shareImage','Social preview for '+config.title)
+  }
   const social=add(wrap,'div','social')
   const hint=add(wrap,'p','summary')
   const detail=add(wrap,'section','detail')

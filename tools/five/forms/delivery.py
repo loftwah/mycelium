@@ -9,6 +9,11 @@ def adapt(code):
             raise ValueError("Review the Paperwork export integration " + before[:40])
         code = code.replace(before, after)
 
+    # At the top a short cover can end before the 45% scroll anchor.
+    # Keep explicit jumps intact when more than one sheet fits on screen.
+    replace('l=t>=DR.scrollHeight-2&&e>0?n.at(-1):n.find(',
+            'l=e<=0?n[0]:t>=DR.scrollHeight-2?n.at(-1):n.find(')
+
     # main.ts, download-original, page-png and save(). Keep native form
     # appearances and the completed file produced by the upstream exporter.
     replace('Z(`download-original`).onclick=()=>', 'Z(`download-original`).onclick=async()=>')

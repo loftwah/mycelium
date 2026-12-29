@@ -13,6 +13,14 @@ fs.writeFileSync(dir+'index.html',html)
 fs.writeFileSync(dir+'connect.js','if(window!==window.top){const s=document.createElement("script");s.src="./bridge.js";document.head.append(s)}')
 esbuild.buildSync({entryPoints:['../../spin/spin-local.ts'],bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
 esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
+ if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-deck\.mjs$/},({path})=>{
+  const src=fs.readFileSync(path,'utf8')
+  const fixed=src.replace("new URL('/sp16/studio.js', location.origin)", "new URL('./sp16/studio.js', document.baseURI)")
+    .replace("'url(/sp16/skin-' + index + '.webp)'", "'url(' + new URL('./sp16/skin-' + index + '.webp', document.baseURI).href + ')'")
+    .replaceAll("'/spin-brand/", "'./spin-brand/")
+  if(!fixed.includes("document.baseURI")||!fixed.includes("./spin-brand/sounds/"))throw Error('Recheck instrument paths')
+  return {contents:fixed,loader:'js'}
+ })
  build.onLoad({filter:/\/spin-art\.mjs$/},({path})=>{
   const src=fs.readFileSync(path,'utf8')
   const fixed=src.replace('/spin-brand/choices/','./spin-brand/choices/')

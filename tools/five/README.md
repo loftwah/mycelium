@@ -77,3 +77,5 @@ python3 "$FIXTURE_DIRECTORY/verify_output.py" --completed "$OUTPUT/mixed.pdf" \
 On private Oyster rel_08e159242808, each browser passed all 48 fixture checks. The editor exercised erasing, undo, redo, a highlight, a tick, a text note, resizing a fictional PNG signature, three rotated targets, zoom and scanned-page controls. The checks also covered failed replacements after reopening the download. We ran the same edits on the original local distribution. We rendered pages 1–4 separately with Poppler using pdftoppm -png -scale-to 1600 -f N -singlefile. [PNG checksums](forms/comparison.json) matched for each original and hosted pair. Compare within a browser and rendering environment. Differences between browsers on handwritten strokes are possible.
 
 This trial used a mouse. Touch, stylus, printing, signature deletion across sessions and a full privacy review remain open in #39.
+
+See [SP-16 and Quick Pads](instruments/README.md) for sample provenance, project recovery and browser tests.

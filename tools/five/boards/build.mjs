@@ -1,3 +1,4 @@
+import {stage} from '../instruments/stage.mjs'
 import {execFileSync} from 'node:child_process'
 import {resolve,join} from 'node:path'
 import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
@@ -27,7 +28,7 @@ for(const name of process.argv.length===4?['spin','share']:process.argv.slice(4)
   mkdirSync(client)
   copyFileSync(join(source,'package.json'),join(client,'package.json'))
   cpSync(join(source,'bundle'),ui,{recursive:true})
-  if(spin)run('spin-build.cjs',ui,'boards')
+  if(spin){stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+read(join(here,'share.js'))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),gallery)

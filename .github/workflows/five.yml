@@ -18,7 +18,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download private-five-0.1 --repo "$GITHUB_REPOSITORY" --pattern five-clients.zip --dir "$RUNNER_TEMP"
-      - name: Rebuild the five clients, Spin and Share services and artwork boards
+      - name: Rebuild the five clients, artwork boards and member services
         shell: bash
         run: |
           set -eu

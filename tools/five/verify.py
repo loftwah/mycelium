@@ -63,3 +63,15 @@ for app,previous in [('spin','member'),('share','library')]:
         if receipt['releaseDigest']!=pins[app][mode]:
             raise ValueError(f'Board edition mismatch for {app} {mode}')
         print('Verified board edition',app,mode,receipt['releaseDigest'],flush=True)
+
+studio=here/'profiles'
+node(studio,'db-tests/test.mjs')
+node(studio,'db-tests/large.mjs')
+node(studio,'db-tests/sdk.mjs',here/'legacy',here.parents[1]/'spin-draw')
+node(studio,'build.mjs',src,out/'collection')
+pins=json.loads((studio/'pins.json').read_bytes())
+for mode in ['legacy','modern']:
+    receipt=json.loads((out/'collection'/mode/'receipt.json').read_bytes())
+    if receipt['releaseDigest']!=pins[mode] or receipt['capabilities']!=[]:
+        raise ValueError(f'Linkarooie edition mismatch for {mode}')
+    print('Verified Linkarooie member collection',mode,receipt['releaseDigest'],flush=True)

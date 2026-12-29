@@ -1,4 +1,4 @@
-// Package a prebuilt Spin or Share client and source-defined durable facet. No installs or uploads.
+// Package a prebuilt Spin, Share or Linkarooie client and source-defined durable facet. No installs or uploads.
 import {
   readFileSync,
   writeFileSync,
@@ -41,11 +41,12 @@ assert.equal(version("esbuild"), "0.28.2");
 const pkg = read(join(app, "package.json"));
 assert.equal(pkg.private, true);
 const share = pkg.name === "maestro-share";
-if (!share) assert.equal(pkg.name, "maestro-spin");
+const profile = pkg.name === "maestro-profile";
+if (!share && !profile) assert.equal(pkg.name, "maestro-spin");
 const meta = pkg.fungi;
-assert.equal(meta.appId, share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
+assert.equal(meta.appId, profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
 assert.deepEqual(meta.app, {
-  displayName: share ? "Maestro Share" : "Spin",
+  displayName: profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
   icon: "fungi",
   roles: [],
   handlers: [],
@@ -184,12 +185,12 @@ git("init", "-q", "-b", "main");
 git("add", "-f", ".");
 git(
   "-c",
-  share ? "user.name=Share private build" : "user.name=Spin private build",
+  profile ? "user.name=Linkarooie private build" : share ? "user.name=Share private build" : "user.name=Spin private build",
   "-c",
   "user.email=build@example.invalid",
   "commit",
   "-qm",
-  share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
+  profile ? "Package Linkarooie client and durable facet" : share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
 );
 const revision = git("rev-parse", "HEAD");
 const entry = (f) =>

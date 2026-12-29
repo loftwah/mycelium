@@ -1,0 +1,26 @@
+import {execFileSync} from 'node:child_process'
+import {resolve,join} from 'node:path'
+import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
+import {buildSync} from '../legacy/node_modules/esbuild/lib/main.js'
+import assert from 'node:assert/strict'
+const here=import.meta.dirname
+const [assets,root]=process.argv.slice(2).map(x=>resolve(x))
+const source=join(assets,'projects/profile')
+const run=(script,...args)=>execFileSync(process.execPath,[join(here,'../authority',script),...args],{stdio:'inherit'})
+const studio=buildSync({absWorkingDir:here,loader:{'.css':'text'},entryPoints:['studio.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'}).outputFiles[0].contents
+mkdirSync(root)
+for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
+ const client=join(root,mode+'-client')
+ mkdirSync(client)
+ copyFileSync(join(source,'package.json'),join(client,'package.json'))
+ const bundle=join(client,'bundle')
+ cpSync(join(source,'bundle'),bundle,{recursive:true})
+ const html=join(bundle,'index.html'),markup=readFileSync(html,'utf8')
+ const anchor='<script type="module" src="./profile.js"></script>'
+ assert.equal(markup.split(anchor).length,2)
+ writeFileSync(html,markup.replace(anchor,anchor+'<script type="module" src="./studio.js"></script>'))
+ writeFileSync(join(bundle,'studio.js'),studio)
+ copyFileSync(join(here,'LICENSE'),join(bundle,'linkarooie-license.txt'))
+ run('make-bridge.mjs',sdk,join(bundle,'bridge.js'),'profile')
+ run('pack.mjs',client,join(here,'backend'),join(root,mode),sdk)
+}

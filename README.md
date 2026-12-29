@@ -36,7 +36,7 @@ For an isolated Oyster use [Ship your App](https://docs.fungi.computer/guides/sh
 | cut | Play six seconds and move the second shot | prints-desktop#62 and app-composer#2482 |
 | sleeve | Withdraw the first link and check the remix credit | app-composer#2483 and app-composer-showcase#73 |
 
-The three snapshot ports include source revision links in their directories. Their original maintainers own standalone releases. In Launch Kit the additional profile, icons and help pages open the independent site. Keep all assets private pending redistribution review.
+The three snapshot ports include source revision links in their directories. Their original maintainers own standalone releases. Launch Kit keeps both editors, icon export and help in the installed window. Keep all assets private pending redistribution review.
 
 ## Agent checks
 

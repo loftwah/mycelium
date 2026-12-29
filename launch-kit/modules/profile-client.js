@@ -1,9 +1,11 @@
-import { cardReceipt, openCard, privateProject, profileSeed, } from "./profile-import.js";
+import { cardReceipt, openCard, privateProject, } from "./profile-import.js";
 import { PRESETS, recipe, validateRecipe, renderProfile, } from "./profile.js";
 import { decodeSource } from "./processing.js";
 import { zip } from "./archive.js";
-import { bindAppearance } from "./theme.js";
-const $ = (id) => document.getElementById(id);
+import {save as saveWithHost} from "../oyster-frame.js";
+
+export function mountProfile(root, thumbnail, picture, recipes, example) {
+const $ = (id) => root.getElementById(id);
 const form = $("profile-controls");
 let state = recipe(), revision = 0, recipeRead = 0, pendingExample, renderPending = false, canRestoreAfterPick = false, controller = new AbortController(), timer, current, url;
 const blobs = {}, comparisonURLs = [];
@@ -42,7 +44,7 @@ function controls() {
     for (const role of ["portrait", "banner"])
         for (const [key, value] of Object.entries(state.crops[role]))
             $(`${role}-${key}`).value = String(value);
-    for (const b of document.querySelectorAll(".preset"))
+    for (const b of root.querySelectorAll(".preset"))
         b.setAttribute("aria-pressed", String(b.dataset.preset === state.preset.id));
     const chosen = PRESETS.find((p) => p.id === state.preset.id);
     $("preset-guidance").textContent =
@@ -127,7 +129,8 @@ saveProject.onclick = async () => {
             !projectPanel.open ||
             projectPanel.hidden)
             return;
-        download(bytes, "private-profile.zip", "application/zip", projectStatus);
+        await download(bytes, "private-profile.zip", "application/zip", projectStatus);
+        if (attempt !== projectAttempt) return;
         projectStatus.textContent =
             "Check your downloads for private-profile.zip. Open it on your other device with Open saved card.";
     }
@@ -152,6 +155,10 @@ function savedDownload(image) {
     const recovery = $("recover");
     recovery.href = URL.createObjectURL(new Blob([image.bytes], { type: "image/png" }));
     recovery.download = image.name;
+    if (window.parent !== window) recovery.onclick = event => {
+        event.preventDefault();
+        void saveWithHost(image.bytes, image.name, "image/png");
+    };
     recovery.hidden = false;
 }
 function clearRecovery() {
@@ -160,6 +167,7 @@ function clearRecovery() {
         URL.revokeObjectURL(recovery.href);
     recovery.hidden = true;
     recovery.removeAttribute("href");
+    recovery.onclick = null;
     showEditActions();
 }
 function showEditActions() {
@@ -262,6 +270,10 @@ function queue() {
     timer = setTimeout(() => void render(), 180);
 }
 function download(bytes, name, type, status = $("export-status")) {
+    if (window.parent !== window) {
+        status.textContent = "Save requested. Check your downloads.";
+        return saveWithHost(bytes, name, type);
+    }
     const local = URL.createObjectURL(new Blob([bytes], { type }));
     const a = document.createElement("a");
     a.href = local;
@@ -392,7 +404,7 @@ for (const preset of PRESETS) {
     button.className = "preset";
     button.dataset.preset = preset.id;
     const image = document.createElement("img");
-    image.src = `/examples/preset-${preset.id}.png`;
+    thumbnail(image, `preset-${preset.id}.png`);
     image.alt = "";
     const label = document.createElement("span"), strong = document.createElement("strong"), small = document.createElement("small");
     strong.textContent = preset.name;
@@ -486,10 +498,6 @@ function restore(next, sources = {}) {
                 ? `Choose the original ${role}: ${ref.path}`
                 : `No ${role} selected.`);
     }
-}
-function importValue(raw) {
-    restore(profileSeed(raw));
-    void render();
 }
 $("recipe").addEventListener("change", async () => {
     const input = $("recipe"), files = Array.from(input.files ?? []);
@@ -696,7 +704,7 @@ $("compare").onclick = async () => {
                 }
                 if (signal.aborted || !b.isConnected)
                     return;
-                const focused = document.activeElement === b;
+                const focused = root.activeElement === b;
                 // Transfer the chosen URL before invalidating the other previews.
                 comparisonURLs.splice(comparisonURLs.indexOf(u), 1);
                 invalidate();
@@ -776,20 +784,12 @@ async function loadExample(id) {
         : "Preparing your first card…";
     let candidateURL;
     try {
-        const response = await fetch(`/examples/${id}.json`, { signal });
-        if (!response.ok)
-            throw Error("Example recipe unavailable. Your work is retained.");
-        const next = validateRecipe(await response.json()), selected = {};
-        for (const role of ["portrait", "banner"])
-            if (next.assets[role]) {
-                const path = next.assets[role].path;
-                if (!/^[a-z0-9.-]+$/.test(path))
-                    throw Error("Invalid example source path.");
-                const artwork = await fetch(`/examples/${path}`, { signal });
-                if (!artwork.ok)
-                    throw Error("Example artwork unavailable; choose a local file.");
-                selected[role] = await artwork.blob();
-            }
+        const next = validateRecipe(structuredClone(recipes[id])), selected = {};
+        for (const role of ["portrait", "banner"]) {
+            const path = next.assets[role]?.path;
+            if (!path) continue;
+            selected[role] = await picture(path);
+        }
         if (signal.aborted)
             return;
         // Rendering checks the fetched artwork digests and decodes the actual PNG
@@ -815,7 +815,7 @@ async function loadExample(id) {
         present(rendered, img, replacement);
         candidateURL = undefined;
         $("cancel").hidden = true;
-        window.scrollTo({
+        if (!root.host.hidden) window.scrollTo({
             top: 0,
             behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
                 ? "instant"
@@ -835,42 +835,6 @@ async function loadExample(id) {
                 $("cancel").hidden = true;
         }
     }
-}
-for (const button of document.querySelectorAll("[data-example]"))
-    button.onclick = () => void loadExample(button.dataset.example);
-const params = new URLSearchParams(location.search);
-const owner = params.get("ownerOrigin");
-const allowed = (v) => {
-    try {
-        const u = new URL(v);
-        return (["https://showcase.loftwah.com", "https://composer.loftwah.com"].includes(u.origin) ||
-            (/^https?:$/.test(u.protocol) &&
-                ["localhost", "127.0.0.1"].includes(u.hostname)));
-    }
-    catch {
-        return false;
-    }
-};
-if (owner && allowed(owner) && window.opener) {
-    window.addEventListener("message", (event) => {
-        if (event.source !== window.opener ||
-            event.origin !== owner ||
-            event.data?.type !== "launch-kit:profile")
-            return;
-        try {
-            importValue(event.data.recipe);
-        }
-        catch (error) {
-            report(error);
-        }
-    });
-    window.opener.postMessage({ type: "launch-kit:ready" }, owner);
-}
-const back = params.get("return");
-if (back && allowed(back)) {
-    const a = $("return");
-    a.href = back;
-    a.hidden = false;
 }
 $("copy-instructions").onclick = async () => {
     const attempt = ++instructionRevision;
@@ -894,7 +858,7 @@ $("copy-instructions").onclick = async () => {
                 : "Select the instructions below and copy them.";
     }
 };
-bindAppearance();
+
 window.addEventListener("pagehide", () => {
     retireExample();
     clearRecovery();
@@ -907,7 +871,7 @@ window.addEventListener("pagehide", () => {
 controls();
 for (const role of ["portrait", "banner"])
     artworkStatus(role, `No ${role} selected.`);
-if (params.get("example"))
-    void loadExample(params.get("example"));
-else
-    void render();
+if (example) void loadExample(example);
+else void render();
+return {loadExample, clearProjectConsent};
+}

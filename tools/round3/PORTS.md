@@ -15,7 +15,7 @@ Use `--repos` for the directory containing the three app-composer repositories. 
 | Original | What passed on Mycelium | Still to check |
 |---|---|---|
 | Migration Map fac6ffe | 15 tests including malformed CSV, ambiguous paths, loops, missing destinations, prior decisions, receipts and static rules | Public guide and demo links need connectivity. Test real assistive technology and WordPress import on a phone. |
-| Launch Kit 7a7b619 | 23 tests including archive recovery, PNG opacity, colour palettes, alternate text and small icons | Profile cards and the icons-only entry open the original website. Compare those workflows inside the installation before calling this a complete port. |
+| Launch Kit 7a7b619 | 23 tests including archive recovery, PNG opacity, colour palettes, alternate text and small icons | Exercise both ZIP formats, original artwork consent and recovery with an authorised phone user. The installed guide covers editing and export. The web edition retains its optional film and brand downloads. |
 | Dock Drop 5ec6fd4 | 15 tests including partial landings, scoring, rescue rules and rejected remixes | Compare the original and installed touch timing, sound, keyboard and saved routes on the same device. |
 
 ## Compare Migration Map files in both directions

@@ -7,3 +7,15 @@ To restore, open Saved wheels and Load file. Check the preview, choose Add wheel
 This is a local file workflow for the installed frame where IndexedDB.open failed in Chromium and WebKit. It makes no account copy. Normal first-party contexts retain their original storage path. The file excludes unsaved drafts, draw history, favourites, recent presets, taste settings and location preferences. Do not put confidential information in the choices. An editable wheel cannot restore an in-progress draw or poster credits.
 
 The build inserts editor.js into the upstream editor using stage.cjs. It reuses the editor's revision checks, 24-wheel limit and existing save, duplicate and remove controls. The test uses Playwright. Set SPIN_HOST to an absolute path to a trusted adapter exporting open(browser, releaseId) returning page and f for the installed frame. Run node test.cjs with an evidence directory containing spin/local.log for the release and a second argument of local or remote. Each test opens a new browser context to recover the file.
+
+## Resume an unfinished wheel
+
+Open Edit wheel and expand Unfinished wheel. Choose Download draft. The draft preserves the question, rounds and every choice, including blank and switched-off entries. It does not need two active choices. The download is readable JSON. Save this file before closing or reloading the installed app.
+
+Favourites, recent presets and food preferences are one optional group. Your area has a separate checkbox. Both start off and reset after each export. Text you type directly in the question or choices is always included.
+
+In a fresh window choose Load draft, inspect the question, list and settings and choose Replace draft. Omitted settings stay as they are. Undo import restores the previous working draft and settings until the next edit. An imported draft has no authority over a saved copy, score, owner key or artwork. Save it as a new wheel when ready.
+
+The installed editor keeps preferences in memory for this window. It never writes these files to the member database. The scope is the editor. Instrument projects, result receipts, unfinished series and saved wheel collections each have separate controls.
+
+Use draft-test.cjs with the same host adapter and arguments as test.cjs. Use fictional settings on a test installation. Confirm the personal fields stay out of the default download, the optional fields reset, the original blank question remains blank, a malformed file leaves edits alone, changing the editor invalidates a preview and a previous import can be undone.

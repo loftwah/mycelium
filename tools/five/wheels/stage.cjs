@@ -23,5 +23,32 @@ module.exports = (source) => {
     "duplicate ? 'Copy saved on this device.'",
     "portable ? (duplicate ? 'Copy saved in this window.' : 'Wheel saved in this window.') : duplicate ? 'Copy saved on this device.'",
   );
+  once(
+    "function loadPreferences() {",
+    `let framePrefs;
+function loadPreferences() {
+  if (window !== window.top && window.origin === 'null') return structuredClone(framePrefs ?? emptyPreferences());`,
+  );
+  once(
+    "const storeField = (field, value) => {",
+    `const storeField = (field, value) => {
+    if (portable) {
+      framePrefs = {...loadPreferences(), [field]: structuredClone(value)};
+      return;
+    }`,
+  );
+  once(
+    "  showDraft(draft);",
+    require("node:fs").readFileSync(__dirname + "/draft.js", "utf8") +
+      "\n  showDraft(draft);",
+  );
+  once(
+    "if (wheel) showDraft(structuredClone(wheel.draft));",
+    "if (wheel) { undo.dispatchEvent(new CustomEvent('board-replace',{detail:null})); showDraft(structuredClone(wheel.draft)); }",
+  );
+  once(
+    "question.value = draft.question || 'What should we pick?';",
+    "question.value = portable && resumed ? draft.question : draft.question || 'What should we pick?';",
+  );
   return source;
 };

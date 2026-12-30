@@ -140,3 +140,7 @@
 .lk-reader article.lkr-card-link .lkr-row {flex:1;height:auto;line-height:1.35}
 .lk-reader article.lkr-card-link .lkr-preview {align-self:end}
 .lk-reader .lkr-detail {width:100%}
+.lk-reader .profile-share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:16px}
+.lk-reader .profile-share :is(label,p){flex:1 1 100%;font-size:.925rem;color:var(--lk-dim)}
+.lk-reader .profile-share p:empty{position:absolute}
+.lk-reader .profile-share input{display:block;margin-top:6px}

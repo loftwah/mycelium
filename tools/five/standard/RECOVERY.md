@@ -162,6 +162,24 @@ node "$S/handoff/browser.mjs" &&
 SHELL_HOST="$S/desktop.cjs" node "$S/../boards/paired/board-invite.cjs" releases/Spin/release.json dashboard
 ```
 
+### Sending a Linkarooie profile
+
+The ordinary release leaves outgoing profile links off. Stock Oyster lost the handle during sign-in. Before configuring a destination, verify the desktop route on the target host with the same registered Linkarooie ID and an independent recipient. Use only an operator-controlled address. The build checks the address format. It cannot establish who operates the destination or whether the desktop will open a profile.
+
+For the separate patched loopback test, use the same private input directory as the five-app build. Set ROUTED to a new directory. Keep this build off the Team. It contains a loopback address.
+
+```sh
+node "$S/../profiles/build.mjs" "$INPUT" "$ROUTED" --desktop http://127.0.0.1:19633/apps/tourtois/
+```
+
+On the disposable host only, install the resulting modern/dist on the existing maestro-profile instance. Check the release digest against modern/receipt.json and confirm the instance and grants stayed the same. From WORK run the following command.
+
+```sh
+node "$S/handoff/profile.mjs" "$ROUTED/modern/receipt.json"
+```
+
+The test intercepts browser clipboard and native share calls. No external share is sent. It checks cancellation, refusal, manual selection and the captured payload. Chromium copies through Oyster. WebKit uses touch and keyboard with clipboard access denied. Fresh contexts open the resulting link after an edit and withdrawal. Restore the ordinary Linkarooie release on the same instance and repeat the command without the receipt to check that the unconfigured build offers no outgoing link.
+
 Stop the trial with Ctrl-C. Keep the directory private. From WORK, run `bash "$S/start-recovery.sh" --resume` to return to the stock worker.
 
 Run the profile test only on an empty disposable member account. It saves a fictional profile with published, draft and hidden cards. Chromium and WebKit follow the same address through sign-in before and after a published edit and again after withdrawal. The test clears its own profile and checks that the account is empty. These are fresh browser sessions with the same local account. Managed sign-in, a separate visitor account and outgoing profile links still need verification.

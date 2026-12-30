@@ -4,10 +4,17 @@ import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
 import {buildSync} from '../legacy/node_modules/esbuild/lib/main.js'
 import assert from 'node:assert/strict'
 const here=import.meta.dirname
-const [assets,root]=process.argv.slice(2).map(x=>resolve(x))
+import {profileDesktop} from './desktop.mjs'
+const [assets,root]=process.argv.slice(2,4).map(x=>resolve(x))
+assert(process.argv.length===4 || (process.argv.length===6&&process.argv[4]==='--desktop'))
 const source=join(assets,'projects/profile')
 const run=(script,...args)=>execFileSync(process.execPath,[join(here,'../authority',script),...args],{stdio:'inherit'})
-const studio=buildSync({absWorkingDir:here,loader:{'.css':'text','.woff2':'binary'},entryPoints:['studio.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'}).outputFiles[0].contents
+const define={PROFILE_DESKTOP:'null'}
+if(process.argv[5]){
+ const {fungi}=JSON.parse(readFileSync(join(source,'package.json')))
+ define.PROFILE_DESKTOP=JSON.stringify(profileDesktop(process.argv[5],fungi.appId))
+}
+const studio=buildSync({define,absWorkingDir:here,loader:{'.css':'text','.woff2':'binary'},entryPoints:['studio.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'inline'}).outputFiles[0].contents
 mkdirSync(root)
 for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
  const client=join(root,mode+'-client')
@@ -28,5 +35,10 @@ for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(
  copyFileSync(join(here,'../../../launch-kit/brand/OFL-Space-Grotesk.txt'),join(bundle,'OFL-Space-Grotesk.txt'))
  copyFileSync(join(here,'../../../launch-kit/LICENSE'),join(bundle,'launch-kit-license.txt'))
  run('make-bridge.mjs',sdk,join(bundle,'bridge.js'),'profile')
+ if(process.argv[5]){
+  const target=join(bundle,'bridge.js')
+  const bridge=readFileSync(target,'utf8')
+  assert(bridge.includes('copyProfileAddress'))
+ }
  run('pack.mjs',client,join(here,'backend'),join(root,mode),sdk)
 }

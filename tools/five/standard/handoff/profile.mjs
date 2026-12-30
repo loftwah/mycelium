@@ -17,13 +17,20 @@ const installed = (await installations()).find(
   (x) => x.installationId === slug,
 );
 assert.equal(installed.appId, pin.appId);
-assert.equal(installed.release.artifact.artifactDigest, pin.digest);
+const routed = process.argv[2] && JSON.parse(readFileSync(process.argv[2]));
+if (routed) assert.equal(routed.appId, pin.appId);
+assert.equal(
+  installed.release.artifact.artifactDigest,
+  routed ? routed.releaseDigest : pin.digest,
+);
+let copied;
 const handle = "larkstudio";
 async function visit(engine, shown) {
   const b = await engine.launch();
   try {
     const page = await b.newPage({
       reducedMotion: "reduce",
+      hasTouch: engine === webkit,
       viewport: { width: 1300, height: 950 },
     });
     page.setDefaultTimeout(10000);
@@ -39,7 +46,37 @@ async function visit(engine, shown) {
       intent: "navigate",
       profile: handle,
     });
-    await page.goto(address.href);
+    if (routed) {
+      await page.addInitScript(
+        ({ allow, supported }) => {
+          Object.defineProperty(navigator, "share", {
+            configurable: true,
+            value: !supported
+              ? undefined
+              : async (payload) => {
+                  window.shareCalls ??= [];
+                  window.shareCalls.push(payload);
+                  if (window.shareCalls.length === 1)
+                    throw new DOMException("Cancelled", "AbortError");
+                  if (window.shareCalls.length === 2)
+                    throw new DOMException("Unavailable", "NotAllowedError");
+                },
+          });
+          // Capture the browser boundary without touching the system clipboard.
+          Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: {
+              writeText: async (text) => {
+                if (!allow) throw new DOMException("Denied", "NotAllowedError");
+                window.lastCopy = text;
+              },
+            },
+          });
+        },
+        { allow: engine === chromium, supported: shown === "Encore" },
+      );
+    }
+    await page.goto(copied || address.href);
     const login = new URL(page.url());
     assert.equal(login.origin, url);
     assert.equal(login.pathname, "/login");
@@ -83,6 +120,79 @@ async function visit(engine, shown) {
         )
         .waitFor();
       assert.doesNotMatch(await dialog.textContent(), /Concert|Encore/);
+    }
+    const copy = dialog.locator("[data-copy-profile]");
+    if (!shown || !routed) assert.equal(await copy.count(), 0);
+    else {
+      const native = dialog.locator("[data-share-profile]");
+      const manual = dialog.locator("[data-share-fallback]");
+      assert.equal(await native.isVisible(), shown === "Encore");
+      for (let i = 1; shown === "Encore" && i <= 3; i++) {
+        await native.press("Enter");
+        await native.evaluate(async (button) => {
+          if (button.disabled)
+            await new Promise((resolve) => {
+              const observer = new MutationObserver(() => {
+                if (!button.disabled) {
+                  observer.disconnect();
+                  resolve();
+                }
+              });
+              observer.observe(button, { attributes: true });
+            });
+        });
+        const calls = await native.evaluate(() => window.shareCalls);
+        assert.equal(calls.length, i);
+        assert.deepEqual(calls[i - 1], {
+          url: address.href,
+          title: "Lark Studio",
+          text: "",
+        });
+        assert.equal(await manual.isVisible(), i === 2);
+        assert.equal(
+          await dialog.locator("[data-share-status]").textContent(),
+          i === 2
+            ? "Sharing is unavailable here. Copy the page link below."
+            : "",
+        );
+      }
+      if (shown === "Encore") await copy.press("Enter");
+      else if (engine === webkit) await copy.tap();
+      else await copy.click();
+      const status = dialog.locator("[data-share-status]");
+      await status
+        .filter({ hasText: /Link copied|Copy the selected/ })
+        .waitFor();
+      const fallback = dialog.locator("[data-share-fallback] input");
+      assert.equal(
+        (await status.textContent()) === "Link copied.",
+        engine === chromium,
+      );
+      if ((await status.textContent()) === "Link copied.") {
+        assert.equal(engine.name(), "chromium");
+        const frames = await Promise.all(
+          page
+            .frames()
+            .map((frame) =>
+              frame.evaluate(() => window.lastCopy).catch(() => null),
+            ),
+        );
+        assert.deepEqual(frames.filter(Boolean), [address.href]);
+        copied = frames.find(Boolean);
+        assert(await fallback.isHidden());
+        console.log(engine.name(), "host copied");
+      } else {
+        assert(await fallback.isVisible());
+        const selected = await fallback.evaluate(
+          (i) =>
+            i.readOnly &&
+            document.activeElement === i &&
+            i.value.slice(i.selectionStart, i.selectionEnd),
+        );
+        assert.equal(selected, address.href);
+        copied = selected;
+        console.log(engine.name(), "manual copy");
+      }
     }
     assert.equal(await dialog.count(), 1);
     assert.equal(new URL(page.url()).search, "");

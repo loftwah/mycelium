@@ -4,6 +4,7 @@ import {imageSource} from '../media.js'
 import {icon,iconNames,groupNames,groupIcons,profileFields} from './profile.ts'
 import {achievementDateLabel} from './achievement-date.mjs'
 import styles from './style.css'
+import {profileShare} from './profile-share.mjs'
 
 const published = items => items.filter(item => item.status === 'published')
 const destinations = profileFields.filter(f=>!f.image && f.key!=='handle').concat({key:'bluesky',label:'Bluesky'})
@@ -117,6 +118,9 @@ window.mountReader=(root,profile,openBook,dirty,{publishedSnapshot=false}={})=>{
   if(config.handle)add(identity,'p','handle','@'+config.handle).dataset.readerHandle=''
   add(identity,'h1','name',config.title).dataset.readerTitle=''
   if(config.intro)add(wrap,'p','bio',config.intro)
+  if(publishedSnapshot && typeof PROFILE_DESKTOP==='string'){
+    profileShare(wrap,PROFILE_DESKTOP,config,window.copyProfileAddress)
+  }
   if(profile.media?.shareImage){
     const preview=add(wrap,'details','social-preview')
     add(preview,'summary','','Social preview')

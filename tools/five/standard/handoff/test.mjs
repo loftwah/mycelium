@@ -153,3 +153,29 @@ test("profile stays bound to its own installation through sign-in", async () => 
     );
   }
 });
+
+import { profileDesktop } from "../../profiles/desktop.mjs";
+test("profile links use the configured desktop and manifest identity only", () => {
+  const root = "https://team.example.org/apps/tourtois/";
+  assert.equal(
+    profileDesktop(root, apps.profile),
+    root + "?app=app_profile&intent=navigate",
+  );
+  assert.equal(
+    profileDesktop("http://127.0.0.1:19633/apps/tourtois/", apps.profile),
+    "http://127.0.0.1:19633/apps/tourtois/?app=app_profile&intent=navigate",
+  );
+  for (const bad of [
+    root + "?token=private",
+    root + "#fragment",
+    root.replace("team", "me@team"),
+    root.replace("https", "http"),
+    root + "../tourtois/",
+    root.replace("tourtois", "other"),
+    "file:///apps/tourtois/",
+    "https://team.example.org/",
+  ])
+    assert.throws(() => profileDesktop(bad, apps.profile));
+  for (const bad of ["", "app_", "app_x&profile=y", "app_x/other", "profile"])
+    assert.throws(() => profileDesktop(root, bad));
+});

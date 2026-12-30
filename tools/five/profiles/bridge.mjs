@@ -33,3 +33,9 @@ connected.then(({context})=>{
  },{once:true})
  receive()
 }).catch(()=>{})
+
+window.copyProfileAddress=async text=>{
+ const app=await connected
+ const result=await app.ui.requestBrowserAction({kind:'copyText',text})
+ if(result.kind!=='copied')throw Error('Copy unavailable')
+}

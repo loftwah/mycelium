@@ -6,6 +6,13 @@ if(process.argv[4]==='paired')actions=require('../../boards/paired/stage.cjs').s
 const pairedDraft=process.argv[4]==='paired' && require('../../boards/paired/stage.cjs')
 const resultMedia=pairedDraft && require('../../boards/paired/result.cjs')
 let member=fs.readFileSync('member.js','utf8')
+let roomImports='',roomBanner=''
+if(pairedDraft){
+ roomImports="import {spinQr} from './spin-export.mjs';import readRoomQr from '../../../../legacy/node_modules/jsqr/dist/jsQR.js';\n"
+ roomBanner='/*! jsQR 1.4.0 · https://github.com/cozmo/jsQR · bundled and minified for Spin\n'+fs.readFileSync('../../legacy/node_modules/jsqr/LICENSE','utf8')+'*/'
+ if(!member.includes("function foldWatch(){"))throw Error('Review room cleanup')
+ member=member.replace('function foldWatch(){','function foldWatch(){endScan();')+'\n'+fs.readFileSync('../../boards/paired/room.js','utf8')
+}
 if(process.argv[3]==='boards'){
  // Finished receipts and member records carry no archive IDs. Clear the association
  // after validation succeeds, immediately before replacing the displayed draw.
@@ -42,7 +49,7 @@ const local = process.argv[3]==='boards'
  ? {stdin:{contents:require('../../boards/checkpoint.cjs').localSource(fs.readFileSync('../../spin/spin-local.ts','utf8')),resolveDir:require('path').resolve('../../spin'),loader:'ts'}}
  : {entryPoints:['../../spin/spin-local.ts']}
 esbuild.buildSync({...local,bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
-esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
+esbuild.build({...(roomBanner?{banner:{js:roomBanner}}:{}),stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
  if(resultMedia)build.onLoad({filter:/\/browser\/spin-(share|export)\.mjs$/},({path})=>({
   contents:resultMedia[path.endsWith('spin-share.mjs')?'dialog':'renderer'](fs.readFileSync(path,'utf8')),loader:'js'
  }))
@@ -124,6 +131,6 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  if(replay<0||redirect-replay>100||redirect<0||launch<0||!src.slice(redirect,launch).includes('location.assign('))throw Error('Replay contract changed')
  src=src.slice(0,redirect)+src.slice(launch)
  if(!src.includes('return requestMember(id, body)')||!src.includes('const saveLocal')||!src.includes('transferring || modal.open')||src.includes('rememberDraw('))throw Error('missing hook')
- return {contents:"import {configHash,spinProgress} from '../lib/spin-protocol.mjs';\n"+src,loader:'js'}
+ return {contents:roomImports+"import {configHash,spinProgress} from '../lib/spin-protocol.mjs';\n"+src,loader:'js'}
  })
 }}]}).then(r=>{if(process.env.META)fs.writeFileSync(process.env.META,JSON.stringify(Object.keys(r.metafile.inputs))) }).catch(e=>{console.error(e.message);process.exitCode=1})

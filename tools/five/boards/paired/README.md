@@ -92,4 +92,10 @@ This command never pushes, installs, grants access or publishes. For managed acc
 
 Use **Share live draw** on a saved, open series and **Watch a draw** on another screen. The [member guide](../../authority/README.md#watch-a-draw) covers expiry, privacy and revocation. The read-only code and the draw commitment serve different purposes. A commitment printed on a private poster lets you compare the result. It cannot open a session.
 
+To show a QR, create a read-only code, then choose **Show QR**. The QR gives the same access as typing the code. Show it only to people who may see every choice. **Hide QR** removes it from the screen. **Revoke access** stops new reads. A photo can survive either action.
+
+On the other device choose **Watch a draw → Scan QR** and take or choose a photo. Spin reads JPEG, PNG and WebP images up to 12 MiB on the device. Check who showed you the code before choosing **Open shared draw**. A poster QR only identifies a draw for comparison. It cannot grant access. A camera app outside Spin cannot open the private draw directly.
+
+The paired build uses Maestro’s QR encoder and bundles jsQR 1.4.0 with its Apache 2.0 licence for local reading. The test passes a JPEG between two browser processes in memory. It checks a damaged photo, a comparison QR, manual entry, simulated page hiding and closing the dialog. It cannot verify a physical camera.
+
 On a disposable loopback installation, set SPIN_HOST to the test adapter and run `node paired/watch.cjs /absolute/path/to/paired/spin/legacy/receipt.json` from the adapter’s working directory with the script path resolved. This creates fictional saved draws. It tests lock, refresh, revocation, rejoining, playback and export in Chromium and WebKit under the same host account.

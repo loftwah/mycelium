@@ -141,7 +141,7 @@ node "$S/desktop-link.mjs"
 
 Check each result separately. The board test uses a Share invitation in Spin, plays the draw and returns to Share. Chromium clicks and WebKit uses emulated touch. The last command tests opening a specific artwork from the browser address. It currently fails on the stock desktop. Keep [the launch issue](https://github.com/loftwah/mycelium/issues/41#issuecomment-8215547762) open even when the invitation test passes.
 
-## Reproduce the Share sign-in fix on a separate worker
+## Test Share and Linkarooie sign-in on a separate worker
 
 Stop the stock worker after the desktop test. Keep the disposable directory and its local test records. In the first terminal run the following from that directory.
 
@@ -157,12 +157,15 @@ cd "$WORK"
 node --test "$S/handoff/test.mjs" &&
 node "$S/desktop-link.mjs" &&
 node "$S/handoff/signed-out.mjs" &&
+node "$S/handoff/profile.mjs" &&
 node "$S/handoff/browser.mjs" &&
 SHELL_HOST="$S/desktop.cjs" node "$S/../boards/paired/board-invite.cjs" releases/Spin/release.json dashboard
 ```
 
 Stop the trial with Ctrl-C. Keep the directory private. From WORK, run `bash "$S/start-recovery.sh" --resume` to return to the stock worker.
 
-The trial uses Share's ID from recovery.json. A desktop link can select one artwork or two to four distinct board entries in order. If the visitor needs to sign in, the trial carries those public identifiers through the local login form. It accepts no caller-supplied redirect destination. The desktop consumes the selection once. Ordinary sign-in and the Spin return should still work.
+Run the profile test only on an empty disposable member account. It saves a fictional profile with published, draft and hidden cards. Chromium and WebKit follow the same address through sign-in before and after a published edit and again after withdrawal. The test clears its own profile and checks that the account is empty. These are fresh browser sessions with the same local account. Managed sign-in, a separate visitor account and outgoing profile links still need verification.
+
+The trial uses the Share and Linkarooie IDs from recovery.json. Only Linkarooie accepts a profile handle. Only Share accepts artwork and board selections. A desktop link can select one artwork or two to four distinct board entries in order. If the visitor needs to sign in, the trial carries those public identifiers through the local login form. It accepts no caller-supplied redirect destination. The desktop consumes the selection once. Ordinary sign-in and the Spin return should still work.
 
 prepare.mjs verifies the pinned Oyster worker digest and both insertion points before writing a separate worker. It also emits a source patch. To check the patch against Oyster revision d3cdd166682b6f9767653901b42fa3b32bcf61c6, run `git apply --check /absolute/path/to/oyster.patch` in that checkout. The browser tests exercise the modified prebuilt worker. A source build and managed Team installation still need separate verification. This trial leaves the five releases and the installed Oyster package unchanged.

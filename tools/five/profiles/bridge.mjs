@@ -13,3 +13,23 @@ window.readerPreference=async(action,basedOn,value)=>{
  if(action==='write'&&(value==='dark'||value==='light'))return client.write({key,scope,basedOn,value})
  throw Error('Invalid reading theme')
 }
+
+// Accept host navigation only. A page message or query string is not a host request.
+connected.then(({context})=>{
+ const seen=new Set()
+ const receive=()=>{
+  const q=context.get().openRequest
+  if(q?.kind!=='navigate'||!q.requestId||seen.has(q.requestId)||!window.openPublishedProfile)return
+  seen.add(q.requestId)
+  if(!Array.isArray(q.params)||q.params.length!==1||q.params[0]?.key!=='profile')return
+  const id=q.params[0].value
+  if(typeof id==='string'&&/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))window.openPublishedProfile(id)
+ }
+ const off=context.subscribe(receive)
+ window.addEventListener('profile-reader-ready',receive)
+ window.addEventListener('pagehide',()=>{
+  off()
+  window.removeEventListener('profile-reader-ready',receive)
+ },{once:true})
+ receive()
+}).catch(()=>{})

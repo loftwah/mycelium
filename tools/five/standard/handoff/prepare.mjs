@@ -6,9 +6,13 @@ import { buildSync } from "../node_modules/esbuild/lib/main.js";
 const base = import.meta.dirname,
   modules = resolve(base, "../node_modules");
 const oyster = join(modules, "@fungi.computer/oyster");
-const share = JSON.parse(readFileSync(join(base, "../recovery.json"))).Share;
+const { Share: share, Linkarooie: profile } = JSON.parse(
+  readFileSync(join(base, "../recovery.json")),
+);
 assert.match(share.appId, /^app_[a-z0-9]+$/);
-const id = JSON.stringify(share.appId);
+assert.match(profile.appId, /^app_[a-z0-9]+$/);
+assert.notEqual(share.appId, profile.appId);
+const id = JSON.stringify({ share: share.appId, profile: profile.appId });
 function compiled(entry, name) {
   const js = buildSync({
     entryPoints: [join(base, entry + ".ts")],
@@ -87,14 +91,14 @@ const patch = [
   "--- a/src/standalone/worker.ts",
   "+++ b/src/standalone/worker.ts",
   "@@ -3,6 +3,7 @@",
-"  * entry, plus agents on Workers AI. Bonsai is installed into it as an App",
-"  * Release (scripts/release.mjs); nothing here is specific to Bonsai.",
-"  */",
+  "  * entry, plus agents on Workers AI. Bonsai is installed into it as an App",
+  "  * Release (scripts/release.mjs); nothing here is specific to Bonsai.",
+  "  */",
   '+import { afterResponse } from "./return-path.js";',
   " import {",
-"   createOysterGitWorker,",
-"   createOysterGitMcpOwner,",
-"@@ -440,15 +441,16 @@",
+  "   createOysterGitWorker,",
+  "   createOysterGitMcpOwner,",
+  "@@ -440,15 +441,16 @@",
   "         tenant: async () => fetchOyster(request, env, context),",
   "       }).onError(standaloneWorkerErrorHandler),",
   "     ).fetch(request, env, context);",

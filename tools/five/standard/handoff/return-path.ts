@@ -2,7 +2,7 @@ import { selection } from "./selection.ts";
 
 // Route only the selected public IDs. No return URL is accepted from the caller.
 export function afterResponse(
-  shareId: string,
+  apps: { share: string; profile: string },
   method: string,
   href: string,
   response: Response,
@@ -11,10 +11,10 @@ export function afterResponse(
   const desktop = "/apps/tourtois/";
   if (address.pathname !== desktop && address.pathname !== "/login")
     return response;
-  const item = selection(shareId, address.searchParams);
+  const item = selection(apps, address.searchParams);
   if (!item) return response;
   const params = new URLSearchParams({
-    app: shareId,
+    app: item.appId,
     intent: "navigate",
     [item.key]: item.value,
   });

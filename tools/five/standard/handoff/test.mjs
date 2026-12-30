@@ -2,6 +2,7 @@ import { shareLaunch } from "./share-launch.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 const id = "app_fixture";
+const apps = { share: id, profile: "app_profile" };
 const nav = "?app=app_fixture&intent=navigate";
 function context(query, path = "/apps/tourtois/") {
   const state = { marker: "keep" };
@@ -16,7 +17,7 @@ function context(query, path = "/apps/tourtois/") {
       location.href = address;
     },
   };
-  return { take: shareLaunch(id, { location, history }), changes, location };
+  return { take: shareLaunch(apps, { location, history }), changes, location };
 }
 for (const [key, value] of [
   ["artwork", "it-kept-working"],
@@ -82,7 +83,7 @@ for (const [method, path, status, target, next] of [
       status,
       headers: { location: target, "x-check": "keep" },
     });
-    const result = afterResponse(id, method, domain + path + query, response);
+    const result = afterResponse(apps, method, domain + path + query, response);
     assert.equal(result.headers.get("location"), next + query);
     assert.equal(result.status, status);
     assert.equal(result.headers.get("x-check"), "keep");
@@ -107,10 +108,48 @@ for (const [method, path, status, target, next] of [
           headers: { location },
         });
         assert.equal(
-          afterResponse(id, verb, domain + route + params, response),
+          afterResponse(apps, verb, domain + route + params, response),
           response,
         );
       }
     },
   );
 }
+test("profile stays bound to its own installation through sign-in", async () => {
+  const search = "?app=app_profile&intent=navigate&profile=lark.studio-2";
+  const { take } = context(search);
+  assert.deepEqual(await take(), {
+    appId: apps.profile,
+    intent: {
+      kind: "navigate",
+      params: [{ key: "profile", value: "lark.studio-2" }],
+    },
+  });
+  assert.equal(await take(), null);
+  const redirect = new Response(null, {
+    status: 303,
+    headers: { location: "/" },
+  });
+  assert.equal(
+    afterResponse(apps, "POST", domain + login + search, redirect).headers.get(
+      "location",
+    ),
+    desktop + search,
+  );
+  for (const q of [
+    nav + "&profile=lark",
+    search + "&profile=lark",
+    search + "&board=a,b",
+    search + "&return=https://example.org",
+    search.replace("profile=lark.studio-2", "artwork=abc"),
+    ...["", ".hidden", "a%2Fb", "a%00", "a".repeat(41)].map((v) =>
+      search.replace("lark.studio-2", v),
+    ),
+  ]) {
+    assert.equal(await context(q).take(), null);
+    assert.equal(
+      afterResponse(apps, "POST", domain + login + q, redirect),
+      redirect,
+    );
+  }
+});

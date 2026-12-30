@@ -138,7 +138,7 @@ async function launch(task){
  status.textContent='Opening…'
  try{await task();status.textContent=''}
  catch(e){status.textContent=e.message?.length<=175?e.message:'Could not connect. Reopen this app and try again.'}
- finally{waiting=false}
+ finally{waiting=false;openPendingProfile()}
 }
 launcher.onclick=()=>launch(async()=>{
  const state=await api('loadProfile',{},text=>status.textContent=text)
@@ -181,3 +181,19 @@ find.onsubmit=e=>{
  }
  reload.click()
 }
+
+// Wait for any open editor or postcard to close without discarding its contents.
+let pendingProfile
+function openPendingProfile(){
+ if(!pendingProfile||waiting||document.querySelector('dialog[open]'))return
+ handle.value=pendingProfile
+ pendingProfile=undefined
+ status.textContent=''
+ find.requestSubmit()
+}
+document.addEventListener('close',openPendingProfile,true)
+window.openPublishedProfile=id=>{
+ pendingProfile=id
+ openPendingProfile()
+}
+window.dispatchEvent(new Event('profile-reader-ready'))

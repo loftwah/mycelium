@@ -48,3 +48,9 @@ Use a clean test member with no saved view. Run these in order with SHARE_HOST p
 
     node sheets/view-test.cjs BUILD local
     node sheets/view-file.cjs BUILD local
+
+## Empty galleries and filters
+
+Open Liked artwork with no likes. Browse all artwork returns to the archive. When a search hides liked pieces, Clear filters keeps the liked collection selected. Remove one active filter to keep the others. If no picture shares the original’s tags, open the project or go back to the original artwork.
+
+Run `node sheets/reaction-host.cjs BUILD` from the isolated host test directory with an empty fictional member, SHARE_HOST, CATALOGUE and APP_COMPOSER configured. The test uses the original gallery functions to compare every page in both directions. It also checks filter removal, keyboard focus, narrow touch input, subject identity and the project’s first page. The private catalogue snapshot cannot establish current live coverage.

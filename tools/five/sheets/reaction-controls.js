@@ -206,3 +206,145 @@ function reactionRow(tile, x) {
     paintReaction(button);
   }
 }
+
+// Keep recovery actions outside the tile list so empty pages cannot be saved
+// as a sheet containing the message instead of artwork.
+const emptyGallery = document.createElement("div");
+emptyGallery.className = "gallery-empty";
+emptyGallery.hidden = true;
+grid.before(emptyGallery);
+css.textContent +=
+  ".gallery-empty[hidden]{display:none!important}.gallery-empty button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid currentColor;color:inherit;background:transparent;border-radius:6px;margin:4px;cursor:pointer}.gallery-empty button:focus-visible{outline:3px solid currentColor;outline-offset:2px}";
+function renderEmpty(page, filters) {
+  renderFacets(page, filters);
+  emptyGallery.replaceChildren();
+  emptyGallery.hidden = Boolean(page.total || shelf || scope.value === "live");
+  if (emptyGallery.hidden) return;
+  const filtered = Boolean(
+    q.value.trim() ||
+    filters.project ||
+    filters.category ||
+    filters.tag ||
+    filters.orientation !== "any",
+  );
+  const similar = Boolean(filters.related);
+  const subjectOnly =
+    similar && page.relatedTitle && !filtered && !filters.liked;
+  const heading =
+    similar && !page.relatedTitle
+      ? "This artwork is unavailable"
+      : subjectOnly
+        ? "No artwork shares these tags yet"
+        : filtered || similar
+          ? "No artwork matches these filters"
+          : filters.liked
+            ? "No liked artwork yet"
+            : "No artwork available";
+  node(emptyGallery, "h2", heading);
+  const action = (label, liked = false, project = "") => {
+    const b = node(emptyGallery, "button", label);
+    b.type = "button";
+    b.onclick = () => {
+      form.reset();
+      q.value = "";
+      scope.value = liked ? "liked" : "all";
+      shelf = false;
+      form.elements.sort.value = liked ? "newest" : "featured";
+      form.elements.project.value = project;
+      reset();
+      q.focus();
+    };
+  };
+  if (subjectOnly && page.relatedProject)
+    action(
+      "Browse " + artworkLabel(page.relatedProject) + " artwork",
+      false,
+      page.relatedProject,
+    );
+  if (filters.liked && !filtered)
+    node(
+      emptyGallery,
+      "p",
+      "Give a piece a thumbs-up using Feedback, then find it here.",
+    );
+  if (filters.liked && filtered) action("Clear filters", true);
+  else action("Browse all artwork");
+}
+
+const resultControls = readout.parentElement;
+readout.setAttribute("role", "status");
+css.textContent +=
+  ".gallery-results button{font:inherit;min-height:44px;max-width:100%;overflow-wrap:anywhere;cursor:pointer;color:inherit;border:1px solid currentColor;background:transparent;border-radius:18px;padding:5px 10px}.gallery-results button:focus-visible{outline:3px solid currentColor;outline-offset:3px}";
+function renderFacets(page, filters) {
+  for (const old of resultControls.querySelectorAll("[data-result-control]"))
+    old.remove();
+  const facets = [];
+  if (filters.related)
+    facets.push([
+      "related",
+      page.relatedTitle ? "Similar to " + page.relatedTitle : "Similar artwork",
+    ]);
+  if (q.value.trim()) facets.push(["art", q.value.trim()]);
+  for (const name of ["project", "category", "orientation", "tag"]) {
+    if (!filters[name] || (name === "orientation" && filters[name] === "any"))
+      continue;
+    facets.push([
+      name,
+      form.elements[name].selectedOptions[0]?.textContent ||
+        artworkLabel(filters[name]),
+    ]);
+  }
+  const add = (label, fn) => {
+    const b = node(resultControls, "button", label);
+    b.type = "button";
+    b.dataset.resultControl = "";
+    b.onclick = fn;
+    return b;
+  };
+  const remove = (keys) => {
+    for (const key of keys) {
+      if (key === "related") {
+        scope.value = "all";
+        if (form.elements.sort.value === "similar")
+          form.elements.sort.value = "featured";
+      } else form.elements[key].value = key === "orientation" ? "any" : "";
+    }
+    reset();
+    q.focus();
+  };
+  for (const [key, label] of facets) {
+    const b = add(label + " ×", () => remove([key]));
+    b.className = "gallery-active-filter";
+    b.setAttribute("aria-label", "Remove filter: " + label);
+  }
+  if (facets.length > 1)
+    add("Clear filters", () => remove(facets.map(([key]) => key)));
+  const subject =
+    filters.related && page.relatedTitle && items.get(filters.related);
+  if (subject) add("Back to original artwork", () => open(subject));
+  if (shelf || scope.value === "live") return;
+  const summary =
+    page.total.toLocaleString("en-AU") +
+    (page.total === 1 ? " piece" : " pieces") +
+    (facets.length ? " found" : "") +
+    (filters.sort === "similar"
+      ? " · Most similar"
+      : filters.sort === "featured" && !facets.length
+        ? " · Project mix"
+        : "");
+  readout.textContent = summary;
+  if (page.total > page.items.length) {
+    const range = node(
+      resultControls,
+      "span",
+      page.start +
+        1 +
+        "–" +
+        (page.start + page.items.length) +
+        " of " +
+        page.total,
+    );
+    range.dataset.resultControl = "";
+    readout.append(" · ", range);
+  }
+}

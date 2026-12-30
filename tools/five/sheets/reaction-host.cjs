@@ -38,6 +38,71 @@ async function open(engine, phone = false) {
     });
   return { read, f, ids, like, less, tap, wait };
 }
+async function emptyChecks(a, phone) {
+  const f = a.f;
+  assert.deepEqual((await a.read()).items, []);
+  const q = f.locator(".gallery-controls [name=art]");
+  const heading = async (text) => {
+    assert.deepEqual(await a.ids(), []);
+
+    assert.equal(
+      await f.locator(".gallery-empty h2").textContent({ timeout: 1800 }),
+      text,
+    );
+  };
+  const follow = async (text) => {
+    const b = f
+      .locator(".gallery-empty")
+      .getByRole("button", { name: text, exact: true });
+    if (phone) await b.tap();
+    else await b.press("Enter");
+    assert(await q.evaluate((el) => el === document.activeElement));
+  };
+  await a.tap("#liked-artwork");
+  await heading("No liked artwork yet");
+  assert.equal(
+    await f.locator(".gallery-empty p").textContent(),
+    "Give a piece a thumbs-up using Feedback, then find it here.",
+  );
+  await q.fill("zqxxnomatches");
+  await q.press("Enter");
+  await heading("No artwork matches these filters");
+  await follow("Clear filters");
+  await heading("No liked artwork yet");
+  await follow("Browse all artwork");
+  assert((await a.ids()).length > 0);
+  await q.fill("zqxxnomatches");
+  await q.press("Enter");
+  await heading("No artwork matches these filters");
+  await follow("Browse all artwork");
+  assert((await a.ids()).length > 0);
+
+  const orientation = f.locator(".gallery-controls [name=orientation]");
+  await a.tap(".gallery-filter-menu summary");
+  await orientation.selectOption("portrait");
+  await a.tap(".gallery-filter-menu summary");
+  await q.fill("filtertest000");
+  await q.press("Enter");
+  const results = f.locator(".gallery-results");
+  assert.equal(await results.locator(".gallery-active-filter").count(), 2);
+  await results
+    .getByRole("button", { name: "Remove filter: filtertest000" })
+    .press("Enter");
+  assert.equal(await orientation.inputValue(), "portrait");
+  assert.equal(await q.inputValue(), "");
+  assert((await a.ids()).length);
+  await q.fill("filtertest000");
+  await q.press("Enter");
+  await results.getByRole("button", { name: "Clear filters" }).press("Enter");
+  assert.equal(await orientation.inputValue(), "any");
+  assert.equal(await results.locator(".gallery-active-filter").count(), 0);
+  assert(await q.evaluate((el) => el === document.activeElement));
+  await a.tap("#see-archive");
+  console.log(
+    "PASS empty gallery, likes, filters and focus",
+    phone ? "phone" : "desktop",
+  );
+}
 (async () => {
   const a = await open(chromium);
   assert.deepEqual(
@@ -46,6 +111,8 @@ async function open(engine, phone = false) {
     "Use an empty isolated test account",
   );
   const b = await open(webkit, true);
+  await emptyChecks(a, false);
+  await emptyChecks(b, true);
   const first = (await a.ids())[0];
   const size = await a.f.locator(a.like).first().boundingBox();
   console.log("button", size);
@@ -173,7 +240,73 @@ async function open(engine, phone = false) {
       await row.locator("[data-like-similar]").click();
       assert.deepEqual(await a.ids(), similarIds(expected));
       if (expected.nextAfter) {
-        await a.tap("#next");
+        const pages = [similarIds(expected)];
+        let current = expected;
+        const seen = new Set(pages[0]);
+        while (current.nextAfter) {
+          const href = galleryHref(
+            artworkFilters(new URLSearchParams({ related: id })),
+            { after: current.nextAfter },
+          );
+          current = galleryPage(
+            data,
+            [],
+            artworkFilters(
+              new URL(href, "https://reference.invalid").searchParams,
+            ),
+          );
+          const ids = similarIds(current);
+          assert(ids.length > 0);
+          for (const entry of ids) {
+            assert(!seen.has(entry));
+            seen.add(entry);
+          }
+          await a.tap("#next");
+          assert.deepEqual(await a.ids(), ids);
+          pages.push(ids);
+        }
+        assert.equal(seen.size, expected.total);
+        assert(await a.f.locator("#next").isDisabled());
+        for (const ids of pages.slice(0, -1).reverse()) {
+          await a.tap("#back");
+          assert.deepEqual(await a.ids(), ids);
+        }
+        const query = expected.items[0].title.split(" ")[0];
+        await a.f.locator(".gallery-controls [name=art]").fill(query);
+        await a.f.locator(".gallery-controls [name=art]").press("Enter");
+        assert.deepEqual(
+          await a.ids(),
+          similarIds(related(id, { art: query })),
+        );
+      }
+      if (!expected.total) {
+        const empty = a.f.locator(".gallery-empty");
+        assert.equal(
+          await empty.locator("h2").innerText(),
+          "No artwork shares these tags yet",
+        );
+        await a.f
+          .getByRole("button", { name: "Back to original artwork" })
+          .press("Enter");
+        await a.f.locator("dialog.proof[open]").waitFor();
+        assert.equal(
+          await a.f.locator("dialog.proof #review h2").first().textContent(),
+          expected.relatedTitle,
+        );
+        assert(
+          (await a.f.locator("dialog.proof #review").textContent()).includes(
+            id,
+          ),
+        );
+        await a.f.locator("dialog.proof header button").press("Enter");
+        await empty
+          .getByRole("button", { name: /^Browse .+ artwork$/ })
+          .first()
+          .press("Enter");
+        assert.equal(
+          await a.f.locator(".gallery-controls [name=project]").inputValue(),
+          expected.relatedProject,
+        );
         assert.deepEqual(
           await a.ids(),
           similarIds(
@@ -181,25 +314,13 @@ async function open(engine, phone = false) {
               data,
               [],
               artworkFilters(
-                new URL(
-                  galleryHref(
-                    artworkFilters(new URLSearchParams({ related: id })),
-                    { after: expected.nextAfter },
-                  ),
-                  "https://reference.invalid",
-                ).searchParams,
+                new URLSearchParams({
+                  project: expected.relatedProject,
+                  sort: "featured",
+                }),
               ),
             ),
           ),
-        );
-        await a.tap("#back");
-        assert.deepEqual(await a.ids(), similarIds(expected));
-        const query = expected.items[0].title.split(" ")[0];
-        await a.f.locator(".gallery-controls [name=art]").fill(query);
-        await a.f.locator(".gallery-controls [name=art]").press("Enter");
-        assert.deepEqual(
-          await a.ids(),
-          similarIds(related(id, { art: query })),
         );
       }
       console.log("PASS", id, expected.total);

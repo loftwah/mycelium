@@ -114,7 +114,7 @@ export function privateWall(source) {
   source = patch(source, "tile.removeAttribute('data-lead');", `tile.toggleAttribute('data-lead',!grid.childElementCount && !after && !shelf && !filters.liked && !filters.related && scope.value!=='live'
    && !q.value.trim() && !filters.project && !filters.category && filters.orientation==='any' && !filters.tag
    && ['featured','newest','random'].includes(filters.sort) && x.thumb && x.thumbnailSize?.width>x.thumbnailSize?.height);`);
-  source = patch(source, " find('next').disabled", " layoutWall()\n updateView()\n find('next').disabled");
+  source = patch(source, " find('next').disabled", " renderEmpty(page,filters)\n layoutWall()\n updateView()\n find('next').disabled");
   source = patch(source, "   live.ready()", "   live.ready().then(readView)\n   loadVotes()");
   source = patch(source, "function render(){", masonry+feedbackPanel()+read("reaction-controls.js")+read("view.js")+read("browse.js") + "function render(){");
   source = patch(source, " params.set('after',after)\n", " params.set('after',after)\n setRelated(params)\n if(shuffleSeed)params.set('seed',shuffleSeed)\n");

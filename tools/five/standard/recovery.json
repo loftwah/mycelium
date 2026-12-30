@@ -1,0 +1,62 @@
+{
+  "Spin": {
+    "projectCommit": "2c82e7639ad381bf63187c0bb2d9244301fee293",
+    "capturedRevision": "git:418e12449fcd683a93cdbf10fff1347387f22b77",
+    "appId": "app_0goujs0jigu996g774z3l",
+    "digest": "sha256:378a56326eae69f2c1a2e7b0d4e55f11fb01bb02733ad171e2518352e0f5f3da",
+    "artifacts": 929,
+    "bytes": 53549669,
+    "sha256": "8dacadef65db70d73dc900beac3766aa157604f6660e4b9edf4e1efaca30bf0d",
+    "files": 1023,
+    "largest": 4671915,
+    "binary": 864
+  },
+  "Share": {
+    "projectCommit": "c0366aa4c990411704255c799308047745c33968",
+    "capturedRevision": "git:d49ccf1baa7f19840fc9646f0d7dafc090956a7e",
+    "appId": "app_fxsvb3ot0qo5x9kxw42gx",
+    "digest": "sha256:3bf64d78f69681a81c4e1e2c1eac8f3b208152b89f55eae78307998d0f4d02a7",
+    "artifacts": 267,
+    "bytes": 23742554,
+    "sha256": "ee57f9db9b93865e5fd86cdb25b015897133bd66897bed45920301e8b5419364",
+    "files": 283,
+    "largest": 10065289,
+    "binary": 233
+  },
+  "Linkarooie": {
+    "projectCommit": "e7fea9bb48d7d2dddcdc1814e5d89d490f9b7a77",
+    "capturedRevision": "git:4e23158304f1c98d33390c378ceafa92234d0944",
+    "appId": "app_m0fyz656c8yl1ojtz28zi",
+    "digest": "sha256:f66f0d4a90c4edd7b962129026aa7549431051e2bd9534adc221d631bf543795",
+    "artifacts": 37,
+    "bytes": 1117139,
+    "sha256": "66932940922a43f41cc11b8cdfb12ab14505b7c51f6b16c32be84642a01c78b9",
+    "files": 52,
+    "largest": 462496,
+    "binary": 17
+  },
+  "LDraw": {
+    "projectCommit": "ab77eec07eb15da9ccafa1c8f04f0f5f5b9f8079",
+    "capturedRevision": "git:5a4b048f313ee57e9f26b91d6f55dfd60b720f7a",
+    "appId": "app_0zl0yab6f91rrr2ehloi5",
+    "digest": "sha256:14804a7245191a3bcd1db9be6e628ab9a00180a79ca7fcd0f28bf4a081f45e6f",
+    "artifacts": 692,
+    "bytes": 27395149,
+    "sha256": "7cfb9f61137d944d3b0ad26df5effbc613767ff6a8c2b8f17cacaef304891205",
+    "files": 704,
+    "largest": 1820997,
+    "binary": 499
+  },
+  "Paperwork": {
+    "projectCommit": "1e874a8207ca1424f96ac842e89401eddf499161",
+    "capturedRevision": "git:ac76d7600ded56ec40fd217482389d5396b2ceef",
+    "appId": "app_o9kyaq0g0zwjl1yu6c6y6",
+    "digest": "sha256:70d51c1c3de18b2ead2df2fefa664a641ffbb7426f3d394e165cf8ba46042edb",
+    "artifacts": 55,
+    "bytes": 12746654,
+    "sha256": "f1d1c2037e605454c4a78db4830b3c7e2aca6d0d7ccfcc59503b0acf926e422c",
+    "files": 58,
+    "largest": 8706648,
+    "binary": 32
+  }
+}

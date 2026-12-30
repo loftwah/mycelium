@@ -32,3 +32,20 @@ node boards/paired/host.cjs webkit wheel 2
 ```
 
 After revoking the isolated permission, run `node boards/paired/host.cjs chromium wheel 3 denied`. To check member recovery use the existing keeps/board-check.cjs procedure with CHECK_BOARD_PICTURES=1 and a reference-only mixed board. No build command installs an App or grants access.
+
+## Hosted Team identities
+
+[Hub assigns each hosted App its own ID](https://docs.fungi.computer/guides/ship-your-app#publish-for-a-hosted-team). The private pair uses different IDs. Without rebinding, Share could open the wrong Spin, and Spin would request the wrong Share permission.
+
+After both Team projects have been registered, read their actual App IDs from the same Team and confirm which repository owns each one. Use a private JSON file outside the checkout with exactly two keys, `Spin` and `Share`, whose values are the assigned IDs. Do not include credentials. The tool checks the mapping format. It cannot confirm who owns a supplied ID.
+
+With the verified paired and standard-paired directories from the commands above, run from tools/five
+
+```sh
+node --test standard/team-pair.test.mjs
+node standard/build.mjs "$OUTPUT" --team-pair "$IDENTITIES_FILE"
+```
+
+The builder creates new local Git projects under team-paired. It leaves the pinned private pair intact. It verifies both releases, compares each backend digest and checks that every UI asset outside the bridge is unchanged. It requires the exact expected bridge edits and only the original boardPreview method on Share. Use the output only if both projects are present in the newly written verified.json. A test mapping is for local verification only.
+
+This command never pushes, installs, grants access or publishes. For managed acceptance, inspect the built identities and call declaration in Hub, confirm the correct Team and repository revisions, then test each direction with the permission off, on and revoked. Check a fresh session and a changed board before accepting the result.

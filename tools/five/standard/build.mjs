@@ -1,3 +1,4 @@
+import { identities, linkPair, auditPair } from "./team-pair.mjs";
 import { execFileSync } from "node:child_process";
 import {
   readFileSync,
@@ -14,16 +15,21 @@ import {
 } from "./node_modules/@fungi.computer/oyster/dist/host.js";
 
 process.umask(0o077);
-const paired = process.argv[3] === "--paired";
+const team = process.argv[3] === "--team-pair";
+const paired = team || process.argv[3] === "--paired";
 assert.equal(
   process.argv.length,
-  paired ? 4 : 3,
+  team ? 5 : paired ? 4 : 3,
   "Pass the verified recovery directory",
 );
 const here = import.meta.dirname,
   input = resolve(process.argv[2]),
-  out = join(input, paired ? "standard-paired" : "standard");
+  out = join(
+    input,
+    team ? "team-paired" : paired ? "standard-paired" : "standard",
+  );
 const read = (p) => JSON.parse(readFileSync(p));
+const ids = team ? identities(read(resolve(process.argv[4]))) : null;
 const modules = join(here, "node_modules");
 const env = {
   PATH: join(modules, ".bin") + ":" + process.env.PATH,
@@ -75,6 +81,7 @@ for (const [name, path, pin] of paired
     for (const file of ["pnpm-lock.yaml", "pnpm-workspace.yaml"])
       cpSync(join(here, file), join(cwd, file));
   }
+  if (ids) linkPair(name, manifest, cwd, ids);
   writeFileSync(
     join(cwd, "package.json"),
     JSON.stringify(manifest, null, 2) + "\n",
@@ -103,7 +110,16 @@ for (const [name, path, pin] of paired
   const dist = join(cwd, "dist"),
     release = parseRelease(read(join(dist, "release.json")));
   assert.equal(release.appId, manifest.fungi.appId);
-  assert.equal(release.artifact.artifactDigest, digest);
+  const builtDigest = ids
+    ? await auditPair(
+        name,
+        join(input, "standard-paired", name, "dist"),
+        dist,
+        ids,
+        digest,
+      )
+    : digest;
+  assert.equal(release.artifact.artifactDigest, builtDigest);
   const pending = new Set(readdirSync(join(dist, "artifacts")));
   await verifyRelease(
     {
@@ -121,10 +137,10 @@ for (const [name, path, pin] of paired
     projectCommit: commit,
     capturedRevision: release.artifact.provenance.sourceRevision,
     appId: release.appId,
-    digest,
+    digest: builtDigest,
     artifacts: readdirSync(join(dist, "artifacts")).length,
   };
-  console.log(name, digest);
+  console.log(name, builtDigest);
 }
 writeFileSync(
   join(out, "verified.json"),

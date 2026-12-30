@@ -109,11 +109,14 @@ function mountArtworkDetail(x) {
       subtree: true,
     });
   sync();
+  const controller = new AbortController();
+  mountKit(piece, x, canonical, controller.signal);
   mountCopyActions(piece);
   mountShareFocus(piece);
   // Isolate the original focus styles from the review dialog's compact controls.
   document.body.append(focus);
   releaseDetail = () => {
+    controller.abort();
     observer.disconnect();
     focus.remove();
     releaseDetail = undefined;

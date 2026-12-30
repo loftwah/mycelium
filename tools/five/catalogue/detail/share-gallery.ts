@@ -70,6 +70,35 @@ export function mountCopyActions(piece: HTMLElement) {
     });
   }
 
+  const copyPost = piece.querySelector<HTMLButtonElement>(
+    "[data-gallery-copy-post]",
+  );
+  if (copyPost && postField) {
+    copyPost.hidden = false;
+    copyPost.addEventListener("click", () =>
+      void copyText(
+        postField.value,
+        postField,
+        "Post brief copied.",
+        "Copy the selected post brief.",
+        postStatus,
+      ));
+  }
+
+  const copyBluesky = piece.querySelector<HTMLButtonElement>("[data-gallery-copy-bluesky]");
+  const blueskyField = piece.querySelector<HTMLTextAreaElement>("[data-gallery-bluesky-field]");
+  if (copyBluesky && blueskyField) {
+    copyBluesky.hidden = false;
+    copyBluesky.addEventListener("click", () =>
+      void copyText(
+        blueskyField.value,
+        blueskyField,
+        "Bluesky draft copied.",
+        "Copy the selected Bluesky draft.",
+        blueskyStatus,
+      ));
+  }
+
   const copyAlt = piece.querySelector<HTMLButtonElement>(
     "[data-gallery-copy-alt]",
   );

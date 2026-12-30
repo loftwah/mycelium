@@ -61,3 +61,14 @@
   outline: 3px solid #a4dbff;
   outline-offset: 3px;
 }
+.archive-piece [data-files] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.archive-piece input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+}

@@ -5,7 +5,20 @@ const read = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 export function detail(source) {
   const code = buildSync({
     stdin: {
+      resolveDir: import.meta.dirname,
       contents:
+        read("../../sheets/upstream/share-artwork-package.ts")
+          .replace(
+            "../../lib/launch-kit/archive.mjs",
+            "../../sheets/upstream/archive.mjs",
+          )
+          .replace(
+            /Artwork bytes came from the revision-bound[^"]+/,
+            "Original matched the installed catalogue snapshot. Live availability and revision were not checked.",
+          ) +
+        "\n" +
+        read("kit.js") +
+        "\n" +
         read("share-focus.ts") +
         "\n" +
         read("share-gallery.ts") +

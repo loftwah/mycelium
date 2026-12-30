@@ -44,16 +44,64 @@ const fold=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase(
 const initials=text=>text.trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toLocaleUpperCase()
 const groups=[...groupNames,'Other links']
 const groupOf=card=>groupNames.includes(card.group)?card.group:'Other links'
+const themeKey='linkarooie:reader-theme'
+let readingTheme,memberStorage=false,pending=Promise.resolve(),revision=null
+const validTheme=value=>value==='dark'||value==='light'
+try{
+  const stored=localStorage.getItem(themeKey)
+  if(validTheme(stored))readingTheme=stored
+}catch{memberStorage=true}
 window.mountReader=(root,profile)=>{
   const {config}=profile
   const cards=published(profile.cards), tags=published(profile.tags), achievements=published(profile.achievements)
   const featured=cards.filter(c=>c.pinned).slice(0,8)
   root.replaceChildren()
   root.classList.add('lk-reader')
-  root.dataset.theme=config.theme
   root.dataset.layout=config.layout
   const style=add(root,'style','',styles)
   const wrap=add(root,'div','wrap')
+  const toolbar=add(wrap,'div','toolbar')
+  const message=add(toolbar,'output','theme-note')
+  message.setAttribute('role','status')
+  const resetTheme=button(toolbar,'','Use profile theme',()=>changeTheme(undefined))
+  const toggle=button(toolbar,'theme','Dark theme',()=>changeTheme(root.dataset.theme==='midnight'?'light':'dark'))
+  function applyTheme(){
+    const dark=readingTheme?readingTheme==='dark':config.theme==='midnight'
+    root.dataset.theme=dark?'midnight':'daylight'
+    toggle.setAttribute('aria-pressed',String(dark))
+    toggle.title=dark?'Switch to light theme':'Switch to dark theme'
+    resetTheme.hidden=!readingTheme
+  }
+  function changeTheme(next){
+    readingTheme=next
+    applyTheme()
+    if(!next)toggle.focus()
+    message.textContent=''
+    if(!memberStorage){
+      try{
+        if(next)localStorage.setItem(themeKey,next)
+        else localStorage.removeItem(themeKey)
+        return
+      }catch{memberStorage=true}
+    }
+    message.textContent='Saving…'
+    pending=pending.then(async()=>{
+      const saved=await window.readerPreference(next?'write':'reset',revision,next)
+      revision=next?saved.revision:null
+      message.textContent=''
+    }).catch(()=>{message.textContent='Could not save this preference. Reopen the reader to check.'})
+  }
+  applyTheme()
+  if(memberStorage&&window.readerPreference){
+    toggle.disabled=resetTheme.disabled=true
+    pending=pending.then(async()=>{
+      const stored=await window.readerPreference('read')
+      revision=stored?.revision??null
+      readingTheme=validTheme(stored?.value)?stored.value:undefined
+      applyTheme()
+    }).catch(()=>{message.textContent='Saved theme unavailable.'})
+    .finally(()=>{toggle.disabled=resetTheme.disabled=false})
+  }
   function picture(parent,key,label){
     const img=add(parent,'img',key)
     img.alt=label
@@ -166,13 +214,20 @@ window.mountReader=(root,profile)=>{
   const count=add(wrap,'p','summary')
   count.setAttribute('role','status')
   count.hidden=!cards.length
+  const jumps=add(wrap,'nav','jumps')
+  jumps.setAttribute('aria-label','Explore this profile')
   const results=add(wrap,'div')
   function cardSection(name,items,pick=false){
     if(!items.length)return
     const section=add(results,'section')
     if(pick)section.dataset.readerFeatured=''
     else section.dataset.readerGroup=name
-    heading(section,name,groupIcons[name],items.length)
+    const title=heading(section,name,groupIcons[name],items.length)
+    title.tabIndex=-1
+    button(jumps,'',name,()=>{
+      title.focus({preventScroll:true})
+      title.scrollIntoView({block:'start'})
+    })
     const rows=add(section,'div','items')
     for(const card of items){
       const dest=address(card.url)
@@ -196,12 +251,14 @@ window.mountReader=(root,profile)=>{
   }
   function refresh(){
     close(false)
+    jumps.replaceChildren()
     results.replaceChildren()
     const term=fold(search.value.trim()), choice=filter.value
     const matches=cards.filter(c=>(!choice || (choice==='Featured'?featured.includes(c):groupOf(c)===choice)) &&
       fold([c.title,c.description,c.url,groupOf(c)].join(' ')).includes(term))
     reset.disabled=!choice&&!term
-    count.textContent=matches.length+' of '+cards.length+' '+(cards.length===1?'link':'links')
+    count.textContent=reset.disabled?'':matches.length+' of '+cards.length+' '+(cards.length===1?'item':'items')+' shown'
+    jumps.hidden=!matches.length
     if(!matches.length)add(results,'p','empty',cards.length?'No links match. Clear the filters to see everything.':'No links published yet.')
     if(!choice||choice==='Featured')cardSection('Featured',featured.filter(c=>matches.includes(c)),true)
     if(choice!=='Featured')for(const name of groups)cardSection(name,matches.filter(c=>groupOf(c)===name))

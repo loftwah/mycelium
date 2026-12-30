@@ -114,3 +114,10 @@
 .lk-reader .lkr-social-preview{margin-top:18px}
 .lk-reader .lkr-social-preview summary{padding:12px 0;min-height:44px;font-weight:650}
 .lk-reader .lkr-shareImage{max-width:600px}
+.lk-reader .lkr-toolbar {display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin-bottom:14px}
+.lk-reader .lkr-theme::before {content:""; width:14px; height:14px; border:2px solid currentColor; border-radius:50%}
+.lk-reader .lkr-theme[aria-pressed=true]::before {background:var(--lk-accent); border-color:var(--lk-accent)}
+.lk-reader .lkr-jumps {display:flex; flex-wrap:wrap; gap:8px; margin-block:12px}
+.lk-reader .lkr-jumps button {font-size:15px}
+.lk-reader .lkr-heading[tabindex] {scroll-margin-top:90px}
+.lk-reader .lkr-heading:focus-visible {outline:3px solid var(--lk-orange); outline-offset:4px}

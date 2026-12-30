@@ -12,7 +12,10 @@ mkdirSync(root)
 for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
  const client=join(root,mode+'-client')
  mkdirSync(client)
- copyFileSync(join(source,'package.json'),join(client,'package.json'))
+ const manifest=JSON.parse(readFileSync(join(source,'package.json')))
+ assert.equal(manifest.fungi.app.storage,undefined)
+ manifest.fungi.app.storage=[{key:'reader-theme',scopes:['member'],maxBytes:64}]
+ writeFileSync(join(client,'package.json'),JSON.stringify(manifest,null,2)+'\n')
  const bundle=join(client,'bundle')
  cpSync(join(source,'bundle'),bundle,{recursive:true})
  const html=join(bundle,'index.html'),markup=readFileSync(html,'utf8')

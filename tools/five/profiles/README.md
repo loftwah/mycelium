@@ -87,3 +87,11 @@ If Oyster reports a newer version, choose **Compare saved draft**. Check the lin
 **Apply to draft** changes the open editor. Check the order and visibility before you choose **Save draft**. Readers keep seeing the last profile you chose to show. If a save lost its reply, compare first. When the saved version already matches your work, you can leave it there. If someone removed the profile, export your edits before reloading.
 
 Run `node db-tests/compare.mjs` for field, picture, removal and ordering cases. Run `browser-tests/compare.cjs` with the receipt and LINKAROOIE_HOST on a disposable installation with an empty test account. It writes and clears fictional drafts. Two sessions exercise repeated conflicts and a dropped save response in Chromium and WebKit. Managed Team use and physical devices still need verification.
+
+## Reading a profile
+
+Choose Featured or a group name to move to its heading. The other groups stay in place. Type in Find a link to narrow the list. A pinned link counts once even if it appears in two places. Clear restores the full list.
+
+Dark theme changes your view. Use profile theme restores the creator’s choice. When the browser blocks local storage, Oyster saves only light or dark in the 64-byte reader-theme setting for your member account. This applies across profiles. Your choice does not edit the creator’s draft or shown version.
+
+Run browser-tests/navigation.cjs with the legacy receipt and LINKAROOIE_HOST in a disposable loopback installation. Use a fresh test member. The test changes and clears that member’s reading preference and checks it from a separate browser context. The standalone reader test also covers browser storage.

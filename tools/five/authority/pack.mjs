@@ -56,6 +56,7 @@ assert.deepEqual(meta.app, {
   roles: [],
   handlers: [],
   ...expectedRoute,
+  ...(profile && meta.app.storage ? {storage:[{key:"reader-theme", scopes:["member"], maxBytes:64}]} : {}),
   ...(share && meta.app.storage ? {storage:[{key:"archive-view", scopes:["member"], maxBytes:4096}]} : {}),
 });
 assert.equal(meta.build.kind, "bundled-html");

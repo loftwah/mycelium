@@ -22,7 +22,7 @@ with zipfile.ZipFile(archive) as z:
         with dest.open('xb') as target:
             target.write(z.read(member))
 def node(cwd,*args):
-    extra={'APP_COMPOSER':str(Path(os.environ['APP_COMPOSER']).resolve())} if args[-1]=='paired' and args[0]=='build.mjs' else {}
+    extra={'MAESTRO_INVITATIONS':str(Path(os.environ['APP_COMPOSER']).resolve())} if args[-1]=='paired' and args[0]=='build.mjs' else {}
     subprocess.run(['node',*args],cwd=cwd,env={**extra,'PATH':os.environ['PATH'],'HOME':str(out),'ORIGINALS':str(src),'WRANGLER_SEND_METRICS':'false'},check=True)
 node(here/'spin','spin-build.cjs',src/'projects/spin/bundle')
 node(here/'share','build.cjs')

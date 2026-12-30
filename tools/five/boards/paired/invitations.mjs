@@ -14,8 +14,9 @@ export function invitations(ui) {
     readFileSync(join(import.meta.dirname, "invitations.json")),
   );
   assert.deepEqual(files, new Set(Object.keys(expected)));
+  const artworkRoot = process.env.MAESTRO_INVITATIONS || process.env.APP_COMPOSER;
   assert(
-    process.env.APP_COMPOSER,
+    artworkRoot,
     "Set APP_COMPOSER to the pinned Maestro checkout for Spin invitation artwork",
   );
   for (const path of files) {
@@ -25,7 +26,7 @@ export function invitations(ui) {
       ),
       path,
     );
-    const data = readFileSync(join(process.env.APP_COMPOSER, "public", path));
+    const data = readFileSync(join(artworkRoot, "public", path));
     assert.equal(
       createHash("sha256").update(data).digest("hex"),
       expected[path],

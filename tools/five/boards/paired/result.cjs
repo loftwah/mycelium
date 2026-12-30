@@ -6,6 +6,20 @@ function change(source, before, after, count = 1) {
   return source.replaceAll(before, () => after);
 }
 exports.html = (s) => {
+  // The embedded page is an opaque origin. Following a download link
+  // navigates the app frame instead of asking Oyster to save the JPEG.
+  const anchor = s.match(/<a data-pack-save download[^>]*>.*?<\/a>/s)?.[0];
+  if (!anchor) throw Error("Review Maestro invitation save button");
+  s = change(
+    s,
+    anchor,
+    anchor
+      .replace(
+        "<a data-pack-save download",
+        '<button type="button" data-pack-save',
+      )
+      .replace("</a>", "</button>"),
+  );
   s = change(
     s,
     "Lock choices and get a draw link",
@@ -141,7 +155,8 @@ exports.dialog = (s) => {
   function resetVideo(){
     generation++
     preparedStory=undefined
-    for(const button of [get('story'),get('receipt'),get('abandoned-receipt'),get('save-qr'),saveVideo])button.disabled=false
+    get('pack-save').onclick=null
+    for(const button of [get('pack-save'),get('story'),get('receipt'),get('abandoned-receipt'),get('save-qr'),saveVideo])button.disabled=false
     preparedVideo=undefined
     makeVideo.textContent='Prepare video'
     saveVideo.hidden=true
@@ -251,6 +266,20 @@ exports.dialog = (s) => {
     void save(event.currentTarget,feedback,()=>new Blob([JSON.stringify(session,null,2)],{type:'application/json'}),
       'spin-draw-record.json','Check Downloads for your draw record.')
   }`,
+  );
+  s = change(
+    s,
+    "      get('pack-save').href = art.src;",
+    `      const cover=get('pack-save')
+      const src=art.src
+      const filename=new URL(src).pathname.split('/').pop()
+      cover.onclick=()=>save(cover,feedback,async()=>{
+        const response=await fetch(src,{credentials:'omit',redirect:'error'})
+        if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')throw Error()
+        const blob=await response.blob()
+        if(!blob.size)throw Error()
+        return blob
+      },filename,'Check Downloads for '+filename+'.',()=>art.src===src&&!art.hidden)`,
   );
   return s;
 };

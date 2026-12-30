@@ -14,6 +14,8 @@ async function run() {
       process.env.SPIN_HOST || "../../standard/result-host.cjs",
     ).open(browser, rid, engine === "webkit");
     assert.equal(new URL(page.url()).hostname, "127.0.0.1");
+    if (operation === "motion")
+      await page.emulateMedia({ reducedMotion: "no-preference" });
     const slots = engine === "webkit";
     await page.setViewportSize({ width: slots ? 390 : 1280, height: 870 });
     page.setDefaultTimeout(15000);
@@ -48,6 +50,74 @@ async function run() {
         value: { writeText: async (t) => (window.copied = t) },
       }),
     );
+    if (operation === "covers") {
+      const { createHash } = require("node:crypto");
+      const pins = require("./invitations.json");
+      const state = () =>
+        f.evaluate(() => [
+          document.querySelector("[name=question]").value,
+          ...Array.from(
+            document.querySelectorAll("[data-control=label]"),
+            (el) => el.value,
+          ),
+        ]);
+      const save = async (id) => {
+        const before = await state();
+        const initial = f.url();
+        await click("share");
+        const art = f.locator("[data-pack-preview]");
+        await art.evaluate((el) => el.decode());
+        const source = await art.evaluate((el) => new URL(el.src).pathname);
+        const path = source.slice(new URL(initial).pathname.length - 1);
+        assert(path.endsWith("/" + id + ".jpg"), path);
+        assert(pins[path], path);
+        if (id === "game") {
+          for (const reason of ["declined", "refused"]) {
+            await f.evaluate((reason) => {
+              const orig = window.saveToHost;
+              window.saveToHost = async () => {
+                window.saveToHost = orig;
+                throw Error("Export " + reason);
+              };
+            }, reason);
+            await click("pack-save");
+            await f.waitForFunction(
+              (text) =>
+                document
+                  .querySelector("[data-share-feedback]")
+                  .textContent.startsWith(text),
+              reason === "declined" ? "Save cancelled" : "Couldn’t confirm",
+            );
+          }
+        }
+        const file = await download("pack-save");
+        assert(file.endsWith("-" + id + ".jpg"));
+        assert.equal(
+          createHash("sha256").update(fs.readFileSync(file)).digest("hex"),
+          pins[path],
+        );
+        assert.equal(f.url(), initial);
+        assert(await f.isVisible("[data-share-dialog][open]"));
+        assert.deepEqual(await state(), before);
+        await page.keyboard.press("Escape");
+        await f.waitForSelector("[data-share-dialog]", { state: "hidden" });
+        console.log("PASS exact cover and draft preserved", id, engine);
+      };
+      await click("quick-preset=game");
+      await save("game");
+      await click("quick-preset=weekend");
+      await save("weekend");
+      await click("view=slots");
+      await click("game-spark");
+      await save("slots");
+      await click("edit-choices");
+      await f.fill("[name=question]", "Which game shall we play now?");
+      await click("editor-done");
+      await click("share");
+      await f.waitForSelector("[data-share-dialog][open]");
+      assert(!(await f.isVisible("[data-pack-save]")));
+      return;
+    }
     if (operation === "receive") {
       const original = JSON.parse(fs.readFileSync(prefix + "-record.json"));
       await f.setInputFiles("#local-open", prefix + "-record.json");
@@ -114,7 +184,7 @@ async function run() {
     ])
       assert(!(await f.isVisible("[data-" + k + "]")), k);
     assert.equal(await f.inputValue("[data-share-url]"), "");
-    if (operation === "video") {
+    if (operation === "video" || operation === "motion") {
       if (!(await f.isVisible("[data-replay-video]")))
         throw Error("Video unsupported");
       await click("replay-video");
@@ -132,6 +202,100 @@ async function run() {
       const path = await download("save-replay", null, 10000);
       assert(/spin-replay\.(mp4|webm)$/.test(path));
       fs.writeFileSync(prefix + "-video-code.txt", code);
+      if (operation === "motion") {
+        await press("[data-share-more] summary");
+        const record = JSON.parse(
+          fs.readFileSync(await download("receipt", "-record.json")),
+        );
+        assert.equal(record.commitment, code);
+        assert.equal(record.config.entries[record.winner], winner);
+        assert(
+          await (
+            await import("../../spin/upstream/src/lib/spin-protocol.mjs")
+          ).verifySpin(record),
+        );
+        const other =
+          await require("playwright")[slots ? "chromium" : "webkit"].launch();
+        try {
+          for (const player of [browser, other]) {
+            const playback = await player.newPage();
+            const samples = await playback.evaluate(
+              async ({ bytes, mime }) => {
+                const video = document.createElement("video");
+                document.body.appendChild(video);
+                video.muted = true;
+                video.playsInline = true;
+                const wait = (type) =>
+                  new Promise((resolve, reject) => {
+                    const timeout = setTimeout(
+                      () => reject(Error(type)),
+                      15000,
+                    );
+                    video.addEventListener(
+                      type,
+                      () => {
+                        clearTimeout(timeout);
+                        resolve();
+                      },
+                      { once: true },
+                    );
+                    video.onerror = () => reject(Error(video.error.message));
+                  });
+                const ready = wait("loadeddata");
+                video.src = URL.createObjectURL(
+                  new Blob(
+                    [Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))],
+                    { type: mime },
+                  ),
+                );
+                await ready;
+                const end = wait("ended");
+                await video.play();
+                await end;
+                if (
+                  video.currentTime < 5 ||
+                  video.videoWidth !== 1080 ||
+                  video.videoHeight !== 1920
+                )
+                  throw Error("Incomplete replay");
+                const canvas = document.createElement("canvas");
+                canvas.width = canvas.height = 184;
+                const ctx = canvas.getContext("2d"),
+                  samples = [];
+                for (const t of [0.5, 1.5, video.duration - 0.4]) {
+                  const seek = wait("seeked");
+                  video.currentTime = t;
+                  await seek;
+                  if (Math.abs(video.currentTime - t) > 0.15)
+                    throw Error("Seek failed");
+                  ctx.drawImage(video, 46, 1450, 184, 184, 0, 0, 184, 184);
+                  samples.push(canvas.toDataURL().split(",")[1]);
+                }
+                return samples;
+              },
+              {
+                bytes: fs.readFileSync(path).toString("base64"),
+                mime: path.endsWith(".mp4") ? "video/mp4" : "video/webm",
+              },
+            );
+            for (const bytes of samples) {
+              const png = PNG.sync.read(Buffer.from(bytes, "base64"));
+              assert.equal(
+                jsQR(new Uint8ClampedArray(png.data), 184, 184)?.data,
+                code,
+              );
+            }
+            await playback.close();
+            console.log(
+              "PASS playback, seek and draw code",
+              engine,
+              player.browserType().name(),
+            );
+          }
+        } finally {
+          await other.close();
+        }
+      }
       console.log("PASS replay download", engine);
       return;
     }

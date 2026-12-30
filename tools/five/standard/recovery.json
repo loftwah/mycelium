@@ -1,12 +1,12 @@
 {
   "Spin": {
-    "projectCommit": "3c689ecd5f07e45db9ea31930e48e41f11fba5e9",
-    "capturedRevision": "git:7458b6521053cda2db1c1a17c0aa1f1d60810bdc",
+    "projectCommit": "a0bec88f9559cad421a45da99affc8289bdaff60",
+    "capturedRevision": "git:6151e87fda81eac9556397f366dcd8c19a959733",
     "appId": "app_0goujs0jigu996g774z3l",
-    "digest": "sha256:ac4cb8c1127429a09fe6ffa7f38eaa374a747538963cd5fc78032db646c9c0aa",
+    "digest": "sha256:d283adec71b2d58719c8b69efedd45a339b750b904d64dbf43d3610fb3c26f99",
     "artifacts": 929,
-    "bytes": 53551100,
-    "sha256": "3701c689c214f36928a3be555b866f49119d2deaa729e20bddc6255305de7fd4",
+    "bytes": 53551270,
+    "sha256": "ba6187de2e1b0068515178bba14f3c2f4d28f7ae403f033127581dafd0325d3b",
     "files": 1023,
     "largest": 4671915,
     "binary": 864

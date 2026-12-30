@@ -50,6 +50,8 @@ The first sheet shares only the winner. **Posters, video and captions** opens th
 
 A private result has no public replay address. Its QR contains the draw code, which someone can compare with the code shown when the choices were locked. It cannot open a replay. The recipient can use Open result in the installed app to verify a completed record. Keep public result links and shared live draws open in [#36](https://github.com/loftwah/mycelium/issues/36).
 
+For a preset invitation, **Save image** saves the original JPEG and keeps the draft open. If Spin says the Story is ready, choose **Save Instagram Story** again to save the prepared image.
+
 Choose Prepare video and keep the tab open while Spin records. Save video downloads the finished recording. Closing the dialog discards the prepared copy. Draft invitations still point to the public editor.
 
 Use the test setup above and a new private output directory. Keep the two recording runs separate so each browser can keep its tab active.
@@ -59,12 +61,14 @@ for engine in chromium webkit
 do
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine"
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-clip" video
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-invite" covers
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-motion" motion
 done
 node boards/paired/result-test.cjs "$RECEIPT" chromium "$OUTPUT/webkit" receive
 node boards/paired/result-test.cjs "$RECEIPT" webkit "$OUTPUT/chromium" receive
 ```
 
-The tests use fictional inputs and reduced motion. Check downloaded video playback, audio and the draw code in a decoded frame separately. The clipboard test uses a browser stub. Test the actual clipboard and system share menu on devices before acceptance.
+The tests use fictional inputs. The covers run compares three saved JPEGs against the invitation hashes and checks that the draft survives. The motion run enables animation, plays the downloaded replay in both browsers with audio muted and checks the draw code at three points against the verified record. Listen to the audio separately. The clipboard test uses a browser stub. Test the actual clipboard and system share menu on devices before acceptance.
 
 ## Recovery and checks
 

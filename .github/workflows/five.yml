@@ -14,6 +14,18 @@ jobs:
         with:
           node-version: 24.21.0
           package-manager-cache: false
+      - name: Read the original Spin invitation covers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          repository: loftwah/app-composer
+          ref: 63098aa11c44a7efcf827f570114a760396b003e
+          path: maestro-art
+          sparse-checkout: |
+            public/campaign/spin/arcade
+            public/campaign/spin/atlas
+            public/campaign/spin/rotation
+            public/spin-brand/packs
       - name: Retrieve the private client assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -26,7 +38,7 @@ jobs:
           do
             npm ci --prefix "$dir" --ignore-scripts --include=dev --no-fund
           done
-          python3 tools/five/verify.py "$RUNNER_TEMP/five-clients.zip" "$RUNNER_TEMP/build"
+          APP_COMPOSER="$GITHUB_WORKSPACE/maestro-art" python3 tools/five/verify.py "$RUNNER_TEMP/five-clients.zip" "$RUNNER_TEMP/build"
       - name: Compare all five projects through the standard Fungi builder
         run: node tools/five/standard/build.mjs "$RUNNER_TEMP/build"
       - name: Compare the paired Spin and Share releases

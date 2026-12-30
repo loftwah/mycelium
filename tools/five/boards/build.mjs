@@ -1,3 +1,4 @@
+import {invitations} from "./paired/invitations.mjs"
 import {detail} from "../catalogue/detail/stage.mjs"
 import {buildReactions} from '../sheets/reaction-build.mjs'
 import {stageCovers} from "../explorer/stage.mjs"
@@ -52,7 +53,7 @@ for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','s
      assert(/^[a-z0-9-]+$/.test(assetId)&&thumb.endsWith('.webp'))
      copyFileSync(join(assets,'projects/share/bundle',thumb),join(dir,assetId+'.webp'))
    }
-   stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards',...(paired?['paired']:[]))}
+   stageCovers(ui);if(paired){invitations(ui);routes.coverIndex(ui)}stage(ui);run('spin-build.cjs',ui,'boards',...(paired?['paired']:[]))}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(paired?routes.share(read(join(here,'share.js'))):read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),edition==='sheets'?detail(galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui))):gallery)

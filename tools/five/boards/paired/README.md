@@ -12,6 +12,22 @@ Spin declares `apps.call` for one operation, `boardPreview` on Maestro Share. Th
 
 The desktop owner can inspect **Permissions for Spin** and check that the operation targets **Maestro Share**. After changing a switch, use **Save permissions** and check the persisted state. Without the permission a mixed board cannot open directly. The older file route still works with an exported board carrying the pictures. Member bookmarks store references and request pictures again when reopened. They can still reopen the draw without pictures if access is lost.
 
+## Invite someone to play
+
+Before a draw, Share wheel and Share slots open the original Maestro invitation. Anyone who gets the link can read the question and choices, edit their copy and play. Copy link, the QR code and Save Instagram Story all use the same address. A finished draw has its own result sheet. Private draw IDs cannot open a result on the public website.
+
+The [recovery instructions](../../README.md#recover-a-private-build) set APP_COMPOSER to the exact revision that supplies the full artwork. The builder checks all 181 JPEGs against invitations.json. One is already in the private archive. To stay within the 1,024 file limit the build packs the smallest 135 verified WebP thumbnails into covers.js. No image is resized. The installed app reads those files locally.
+
+For a private loopback install, set SPIN_HOST to a local test helper that opens the installed release, signs in locally and returns the Playwright page and frame as `{page,f}`. Use a full Maestro checkout with jsqr and pngjs installed for APP_COMPOSER and provide Playwright on NODE_PATH. Run from tools/five with the path to the installed Spin receipt.
+
+```sh
+node boards/paired/draft.cjs "$RECEIPT" chromium
+node boards/paired/draft.cjs "$RECEIPT" webkit
+node boards/paired/covers.cjs "$RECEIPT"
+```
+
+The tests check an edited invitation in a fresh public browser session, read the QR pixels from the dialog and PNG, and exercise the clipboard fallback. Only fictional inputs are used. Native sharing, physical camera scans, live result links and managed Team behaviour remain open in [#36](https://github.com/loftwah/mycelium/issues/36).
+
 ## Recovery and checks
 
 The private recovery workflow builds this pair in `paired` and checks its standard projects in `standard-paired`. The existing five independent projects remain reproducible. To build only the pair from an already verified input, run these commands from tools/five. Use a fresh output directory.

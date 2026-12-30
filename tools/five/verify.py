@@ -3,6 +3,8 @@ import hashlib,json,os,shutil,subprocess,sys,zipfile
 from pathlib import Path
 os.umask(0o077)
 here=Path(__file__).resolve().parent
+if not os.environ.get('APP_COMPOSER'):
+    raise ValueError('Set APP_COMPOSER to the Maestro checkout in tools/five/README.md before recovery')
 archive,out=map(lambda x:Path(x).resolve(),sys.argv[1:])
 expected=json.loads((here/'expected.json').read_bytes())
 if hashlib.sha256(archive.read_bytes()).hexdigest()!=expected['archive']:
@@ -20,7 +22,8 @@ with zipfile.ZipFile(archive) as z:
         with dest.open('xb') as target:
             target.write(z.read(member))
 def node(cwd,*args):
-    subprocess.run(['node',*args],cwd=cwd,env={'PATH':os.environ['PATH'],'HOME':str(out),'ORIGINALS':str(src),'WRANGLER_SEND_METRICS':'false'},check=True)
+    extra={'APP_COMPOSER':str(Path(os.environ['APP_COMPOSER']).resolve())} if args[-1]=='paired' and args[0]=='build.mjs' else {}
+    subprocess.run(['node',*args],cwd=cwd,env={**extra,'PATH':os.environ['PATH'],'HOME':str(out),'ORIGINALS':str(src),'WRANGLER_SEND_METRICS':'false'},check=True)
 node(here/'spin','spin-build.cjs',src/'projects/spin/bundle')
 node(here/'share','build.cjs')
 for name,pins in expected['packages'].items():
@@ -161,6 +164,8 @@ for app,baseline in [('spin','boards'),('share','sheets')]:
         ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']
         declaration=json.loads((dist/'artifacts'/ref.split(':')[1]).read_bytes())['declaration']
         if app=='spin':
+            # 180 new originals and one index containing 135 original thumbnails.
+            base['assets']+=180+1-135
             expected_calls=[{'appId':'app_fxsvb3ot0qo5x9kxw42gx','methods':['boardPreview']}]
             if receipt['backend']!=base['backend']:
                 raise ValueError('Paired Spin backend changed')

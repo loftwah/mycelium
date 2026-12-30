@@ -153,3 +153,148 @@ exports.declaration = (name) =>
           { appId: "app_fxsvb3ot0qo5x9kxw42gx", methods: ["boardPreview"] },
         ],
       };
+
+// Only a draft is portable as an ordinary Maestro link. An Oyster draw ID
+// has no counterpart on the public site, even if the user is signed in.
+exports.draftHtml = (html) =>
+  patch(
+    patch(
+      html,
+      "[data-share],[data-copy-link],",
+      "[data-share]:not([data-draft]),",
+    ),
+    "[data-fast-copy]{display:none!important}",
+    "[data-fast-copy]:not([data-draft]){display:none!important}",
+  );
+exports.draftResult = (s) => {
+  s = patch(
+    s,
+    "const sync=syncBookmarks",
+    `
+ const syncDraft=()=>{
+   const draft=!session
+   button.toggleAttribute('data-draft',draft)
+   get('fast-copy').toggleAttribute('data-draft',draft)
+   if(draft)button.removeAttribute('aria-controls')
+   else button.setAttribute('aria-controls',sheet.id)
+   if(!draft && get('share-dialog').open)get('share-dialog').close()
+ }
+ const sync=syncBookmarks`,
+  );
+  s = patch(s, "sync(active)", "sync(active);syncDraft()");
+  s = patch(
+    s,
+    "button.setAttribute('aria-controls',sheet.id)\n button.addEventListener",
+    "syncDraft()\n button.addEventListener",
+  );
+  return patch(
+    s,
+    "event.stopImmediatePropagation()",
+    "if(!session&&!playing&&!transferring)return\n  event.stopImmediatePropagation()",
+  );
+};
+exports.draftLinks = (s) => {
+  s = patch(
+    s,
+    "function openShare(manualCopy = false) {",
+    "function openShare(manualCopy = false) { if(session||playing||transferring)return;",
+  );
+  return patch(
+    s,
+    "if (session) return shareUrl(session.id);",
+    "if(session||playing||transferring)return null;",
+  );
+};
+
+// Only a draw started here has a known preset. Imported receipts and
+// resumed account records carry choices but no trustworthy preset ID.
+exports.replay = (s) => {
+  s = patch(
+    s,
+    "let packId = lookupPack",
+    "let localPreset;\n  let packId = lookupPack",
+  );
+  s = patch(
+    s,
+    "owner = created.owner;",
+    "owner = created.owner; localPreset={id:created.session.id,preset:lookupPack(packId)?.id};",
+  );
+  s = patch(
+    s,
+    "const checked=validateSpinConfig(config)",
+    "const preset=session && session.id===localPreset?.id ? localPreset.preset : undefined;\n  const checked=validateSpinConfig(config)",
+  );
+  return patch(
+    s,
+    "new CustomEvent('wheelmix',{detail:checked})",
+    "new CustomEvent('wheelmix',{detail:{...checked,preset}})",
+  );
+};
+exports.replayEditor = (s) =>
+  patch(
+    s,
+    "quickEdit({ preset: 'custom', question: wheel.question, bestOf: wheel.bestOf,",
+    "quickEdit({ preset: lookupPack(event.detail.preset)?.id ?? 'custom', question: wheel.question, bestOf: wheel.bestOf,",
+  );
+
+// Oyster accepts 1,024 UI files. Keep full-size posters as downloadable
+// JPEGs. Embed the smallest verified WebP covers in one local script.
+exports.coverIndex = (dir) => {
+  const fs = require("node:fs");
+  const names = Object.keys(JSON.parse(read("../../explorer/covers.json")));
+  const covers = names.map((path) => ({
+    path,
+    data: fs.readFileSync(join(dir, path)),
+  }));
+  covers.sort(
+    (a, b) => a.data.length - b.data.length || (a.path < b.path ? -1 : 1),
+  );
+  const index = {};
+  for (const { path, data } of covers.slice(0, 135)) {
+    index[path] = "data:image/webp;base64," + data.toString("base64");
+  }
+  fs.writeFileSync(
+    join(dir, "covers.js"),
+    "window.spinCoverIndex=Object.freeze(" + JSON.stringify(index) + ");",
+    { flag: "wx" },
+  );
+  // dir is a fresh copy made by boards/build.mjs, after stageCovers verified each file.
+  for (const path of Object.keys(index)) fs.unlinkSync(join(dir, path));
+};
+exports.coverLookup = (src, library) => {
+  const helper =
+    "function spinCover(path){return window.spinCoverIndex[path] || '.'+path}\n";
+  return (
+    helper +
+    (library
+      ? patch(
+          src,
+          "target.src = target.dataset.cover.replace(/^\\//,'./');",
+          "target.src = spinCover(target.dataset.cover);",
+        )
+      : patch(
+          src,
+          "return '.'+baseArtwork(id,thumbnail)",
+          "return spinCover(baseArtwork(id,thumbnail))",
+        ))
+  );
+};
+
+// The app frame has an opaque origin. Request local artwork anonymously
+// before setting src so drawing it does not prevent PNG export.
+exports.posterHtml = (html) =>
+  patch(
+    patch(
+      html,
+      "data-pack-preview",
+      'crossorigin="anonymous" data-pack-preview',
+    ),
+    '<script src="./local.js">',
+    '<script src="./covers.js"></script><script src="./local.js">',
+  );
+exports.iconSource = (src) =>
+  patch(
+    src,
+    "image.src = iconUrl(name);",
+    "image.crossOrigin='anonymous';image.src = iconUrl(name);",
+  );

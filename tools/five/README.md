@@ -20,6 +20,10 @@ Start in a fresh checkout of private main with Node 24.21, npm, Python 3.11 or n
 
 ```sh
 out="$(mktemp -d)"
+export APP_COMPOSER="$out/maestro-art"
+git clone --filter=blob:none --sparse https://github.com/loftwah/app-composer.git "$APP_COMPOSER"
+git -C "$APP_COMPOSER" checkout --detach 63098aa11c44a7efcf827f570114a760396b003e
+git -C "$APP_COMPOSER" sparse-checkout set public/campaign/spin/arcade public/campaign/spin/atlas public/campaign/spin/rotation public/spin-brand/packs
 gh release download private-five-0.1 --repo loftwah/mycelium --pattern five-clients.zip --dir "$out"
 for dir in spin-draw tools/five/legacy tools/five/share tools/five/standard
 do
@@ -27,9 +31,10 @@ do
 done
 python3 tools/five/verify.py "$out/five-clients.zip" "$out/build"
 node tools/five/standard/build.mjs "$out/build"
+node tools/five/standard/build.mjs "$out/build" --paired
 ```
 
-The second command builds five private Git projects in `$out/build/standard`. Each contains the prepared client and any backend source. Keep them private. Building needs registry access. The Fungi CLI skips installed modules when it copies the source. A frozen pnpm lockfile and a single Zod version reproduce the member services. Paperwork needs neither. The check compares the complete artifact digest against the maintained package and verifies every referenced file. A passing comparison establishes build compatibility. Team transfer, installation and feature acceptance remain separate checks in #41.
+The standard builder creates five private Git projects in `$out/build/standard`. The last command builds the two connected apps in `$out/build/standard-paired`. Each contains the prepared client and any backend source. Keep them private. Building needs registry access. The Fungi CLI skips installed modules when it copies the source. A frozen pnpm lockfile and a single Zod version reproduce the member services. Paperwork needs neither. The check compares the complete artifact digest against the maintained package and verifies every referenced file. A passing comparison establishes build compatibility. Team transfer, installation and feature acceptance remain separate checks in #41.
 
 The verifier checks the archive before extraction. It rebuilds Spin’s session and wheel code and Share’s gallery from pinned modules and a private snapshot. It compares every asset, declaration and root digest for both SDK versions. A new modern release ID is expected. The three remaining clients and much of the shell and media are captured assets. Rebuilding these packages does not recreate all five upstream services.
 

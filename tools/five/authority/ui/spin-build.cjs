@@ -3,6 +3,7 @@ const dir=require('path').resolve(process.argv[2]||'bundle')+'/';fs.mkdirSync(di
 const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<script>')[1].split('</script>')[0].replaceAll('../../browser/','./')
 let actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
 if(process.argv[4]==='paired')actions=require('../../boards/paired/stage.cjs').spin(actions)
+const pairedDraft=process.argv[4]==='paired' && require('../../boards/paired/stage.cjs')
 let member=fs.readFileSync('member.js','utf8')
 if(process.argv[3]==='boards'){
  // Finished receipts and member records carry no archive IDs. Clear the association
@@ -17,7 +18,8 @@ if(process.argv[3]==='boards'){
  if(member.split(startMarker).length!==2)throw Error("Review first draw recovery")
  member=member.replace(startMarker,"pendingStart={config,slots,requestId:crypto.randomUUID(),...(byId('keep-next')?.checked?{keepOnStart:true}:{})}")
  actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
- actions+='\n'+fs.readFileSync('../../keeps/result.js','utf8')
+ const resultSheet=fs.readFileSync('../../keeps/result.js','utf8')
+ actions+='\n'+(pairedDraft?pairedDraft.draftResult(resultSheet):resultSheet)
  actions+='\nlet replaceQuestion;\n'+fs.readFileSync('../../explorer/return.js','utf8')
  const resume="byId('resume-member').onclick=()=>transfer(async()=>{"
  const rendered="render(next)\n  memberStatus.textContent="
@@ -31,6 +33,7 @@ let html=fs.readFileSync('../../spin/start.html','utf8')
  .replace('<script src="./bridge.js"></script>','<script src="./connect.js"></script>')
  .replace('Anyone with the link to a spin can see the question and choices for 30 days.','Local by default. Save a series before leaving. Finished results include the question and all choices.')
  .replace('You can send the link early so friends can compare it with the code they see after you finish.','Compare it with the code in your finished result.')
+if(pairedDraft)html=pairedDraft.posterHtml(pairedDraft.draftHtml(html))
 if(!html.includes('id="checkpoint"'))throw Error('controls missing')
 fs.writeFileSync(dir+'index.html',html)
 fs.writeFileSync(dir+'connect.js','if(window!==window.top){const s=document.createElement("script");s.src="./bridge.js";document.head.append(s)}')
@@ -55,12 +58,14 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
    src=src.replace(redirect,"trigger.dispatchEvent(new CustomEvent('wheelmix',{detail:wheel}));returnToGame();")
     .replace('target.src = target.dataset.cover;', "target.src = target.dataset.cover.replace(/^\\//,'./');")
   }
+  if(pairedDraft && (path.endsWith('/lib/spin-dining.mjs')||path.endsWith('/wheel-library.mjs')))src=pairedDraft.coverLookup(src,path.endsWith('/wheel-library.mjs'))
   return {contents:src,loader:'js'}
  })
  // Forward the actual one-step undo token. A label comparison cannot identify
  // an artwork when two different boards use the same titles.
  if(process.argv[3]==='boards')build.onLoad({filter:/\/spin-editor\.mjs$/},({path})=>{
   let src=require("../../wheels/stage.cjs")(fs.readFileSync(path,"utf8"))
+  if(pairedDraft)src=pairedDraft.replayEditor(src)
   for(const [marker,event] of [['beforeQuickEdit = previous;','board-replace'],['showDraft(previous.draft, previous.usingDraft);','board-restore']]){
    if(src.split(marker).length!==2)throw Error('Check Spin undo integration')
    src=src.replace(marker,marker+" undo.dispatchEvent(new CustomEvent('"+event+"',{detail:previous}));")
@@ -79,7 +84,7 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
   const src=fs.readFileSync(path,'utf8')
   const fixed=src.replace('/spin-brand/choices/','./spin-brand/choices/')
   if(fixed===src)throw Error('Spin choice asset base changed')
-  return {contents:fixed,loader:'js'}
+  return {contents:pairedDraft?pairedDraft.iconSource(fixed):fixed,loader:'js'}
  })
  build.onLoad({filter:/\/spin\.mjs$/},({path})=>{
  let src=fs.readFileSync(path,'utf8')
@@ -106,6 +111,7 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
    .replace("get('fresh-play').href=templateLink(next.config);","get('fresh-play').href='#';")
    .replace(/get\('eliminate'\)\.href=templateLink.*;/,"get('eliminate').href='#';")
  }
+ if(pairedDraft)src=pairedDraft.replay(pairedDraft.draftLinks(src))
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.
  const replay=src.indexOf("get('spin-again').addEventListener('click'")
  const redirect=src.indexOf('if(slots && !quick){',replay)

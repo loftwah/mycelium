@@ -2,9 +2,12 @@ const assert = require("assert/strict"),
   fs = require("fs");
 const origin = "http://127.0.0.1:19629";
 const key = fs.readFileSync("./private/host/.oyster-owner", "utf8").trim();
-async function open(b, rid) {
+async function open(b, rid, { touch = false } = {}) {
   const page = await b.newPage({
-    viewport: { width: 1300, height: 950 },
+    viewport: touch
+      ? { width: 390, height: 844 }
+      : { width: 1300, height: 950 },
+    hasTouch: touch,
     reducedMotion: "reduce",
   });
   page.setDefaultTimeout(16000);

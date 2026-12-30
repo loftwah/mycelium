@@ -36,7 +36,10 @@ async function show(f, s) {
   return locator;
 }
 const keyboard = process.env.NINE_KEYBOARD === "1";
+const touch = process.env.NINE_TOUCH === "1";
+assert(!(touch && keyboard));
 async function activate(button) {
+  if (touch) return button.tap();
   if (!keyboard) return button.click();
   await button.waitFor({ state: "visible" });
   await button.press("Enter");
@@ -54,9 +57,9 @@ async function exercise(engine) {
       if (mode === "installed")
         ({ page, f } = await require(
           process.env.NINE_HOST || "./local.cjs",
-        ).open(b, rid));
+        ).open(b, rid, { touch }));
       else {
-        page = await b.newPage({ reducedMotion: "reduce" });
+        page = await b.newPage({ hasTouch: touch, reducedMotion: "reduce" });
         await page.route("**/*", (route) => {
           const u = new URL(route.request().url());
           if (
@@ -173,7 +176,10 @@ async function exercise(engine) {
       await crop.press("Home");
       await crop.press("ArrowRight");
       const ranked = await show(f, "[data-nine-ranked]");
-      if (!keyboard) await ranked.check();
+      if (touch) {
+        if (!(await ranked.isChecked())) await ranked.tap();
+        assert(await ranked.isChecked());
+      } else if (!keyboard) await ranked.check();
       else if (!(await ranked.isChecked())) await ranked.press("Space");
       await (await show(f, "[data-order-index]")).selectOption("0");
       await f.locator("[data-swap-target]").selectOption("8");

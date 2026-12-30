@@ -28,3 +28,18 @@ The finder suggests the two reviewed works from Maestro as you type in Albums or
 Live suggestions require a separate choice for the session. Only the finder sends typed search terms after a pause. Changing the target, closing the finder or submitting explicitly cancels the timer. The original provider functions, filters and manual fallbacks still apply. Host restrictions still apply too.
 
 From the private isolated test directory, run `node /path/to/tools/five/nine/finder.cjs v10/legacy/receipt.json` against the installed build. Chromium and WebKit check both covers, all nine positions, attribution, query privacy and cancellation. The last test simulates delayed responses and cannot verify provider access. Set `NINE_KEYBOARD=1` for a separate keyboard run of backup.cjs. Keep pointer checks separate.
+
+## Touch and mouse checks
+
+Run these from the same isolated directory. Use a new output folder for each comparison.
+
+```sh
+node "$NINE/pointer-control.cjs"
+node "$NINE/touch.cjs" v10/legacy/receipt.json
+NINE_TOUCH=1 node "$NINE/backup.cjs" touch-results v10/legacy/receipt.json
+python3 "$NINE/archives.py" touch-results
+```
+
+The first command checks a plain button without Oyster. If it fails, record which input missed and keep the affected check open. Run the remaining checks separately. A touch pass cannot clear a mouse failure.
+
+The finder test taps Search, the category and a result or link submission on a 390 px viewport. It checks nine positions using two known works. The backup test taps action buttons and the ranking control. It still uses file injection, form field helpers, keyboard crop adjustments and simulated clipboard access. Neither test uses a physical phone or verifies live search.

@@ -13,7 +13,11 @@ async function run() {
       b,
       rid,
     );
-    assert.equal(new URL(page.url()).origin, "http://127.0.0.1:19625");
+    assert(
+      ["http://127.0.0.1:19625", "http://127.0.0.1:19633"].includes(
+        new URL(page.url()).origin,
+      ),
+    );
     page.setDefaultTimeout(18000);
     await f.waitForSelector("#keep-view:enabled", { state: "attached" });
     const info = async () => {
@@ -49,6 +53,17 @@ async function run() {
     await start.click();
     let last = -1;
     for (;;) {
+      const disk = fs.statfsSync(".");
+      if (
+        disk.bavail * disk.bsize < 240 * 1024 * 1024 &&
+        (await cancel.isVisible())
+      ) {
+        await cancel.click();
+        await panel.getByText(/^Stopped/).waitFor();
+        throw Error(
+          "Restore stopped for disk space. Keep the host and resume from the same pack.",
+        );
+      }
       const message = await summary.innerText();
       if (message.includes("previews ready.")) break;
       if (/interrupted|could not|Stopped/.test(message)) throw Error(message);

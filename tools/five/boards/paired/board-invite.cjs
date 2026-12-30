@@ -10,7 +10,11 @@ async function run(engine) {
     const { page, f: direct } = await require(
       dashboard ? process.env.SHELL_HOST : process.env.SPIN_HOST,
     ).open(b, rid);
-    assert.equal(new URL(page.url()).origin, "http://127.0.0.1:19625");
+    const currentDesktop =
+      dashboard && new URL(page.url()).origin === "http://127.0.0.1:19633";
+    if (!currentDesktop)
+      assert.equal(new URL(page.url()).origin, "http://127.0.0.1:19625");
+    const action = currentDesktop && engine === webkit ? "tap" : "click";
     page.setDefaultTimeout(10500);
     const ids = ["cloudflare-cost-audit-cover", "bogan-hustler-game-cover"];
     let sent;
@@ -20,7 +24,7 @@ async function run(engine) {
       await page
         .getByRole("button", { name: "Maestro Share", exact: true })
         .first()
-        .click();
+        [action]();
       const share = page
         .frameLocator('iframe[src*="/ui/maestro-share/"]')
         .first();
@@ -30,16 +34,21 @@ async function run(engine) {
         const search = share.locator(".gallery-controls [name=art]");
         await search.fill(id);
         await search.press("Enter");
-        await share.locator("#artwork-" + id + " [data-pin]").click();
+        await share.locator("#artwork-" + id + " [data-pin]")[action]();
       }
-      await share.locator(".open-board").click();
+      await share.locator(".open-board")[action]();
       sent = await share.locator("#board-url").inputValue();
       assert.deepEqual(new URL(sent).searchParams.get("board").split(","), ids);
       await page.keyboard.press("Escape");
+      if (currentDesktop)
+        await page
+          .getByRole("button", { name: "Apps", exact: true })
+          .first()
+          [action]();
       await page
         .getByRole("button", { name: "Spin", exact: true })
         .first()
-        .click();
+        [action]();
       await page
         .locator('iframe[src*="/ui/maestro-spin/' + rid + '/"]')
         .first()
@@ -65,12 +74,13 @@ async function run(engine) {
     const l = (k) => f.locator("[data-" + k + "]");
     const read = () =>
       l("control=label").evaluateAll((els) => els.map((e) => e.value));
+    await l("control=label").first().waitFor({ state: "attached" });
     const before = await read();
-    await l("edit-choices").click();
-    await f.locator(".unfinished-wheel summary").first().click();
+    await l("edit-choices")[action]();
+    await f.locator(".unfinished-wheel summary").first()[action]();
     const enter = async (link) => {
       await l("invite-url").fill(link);
-      await l("invite-check").click();
+      await l("invite-check")[action]();
     };
     const bad = new URL(url);
     bad.searchParams.set("board", ids.slice().reverse().join(","));
@@ -127,14 +137,14 @@ async function run(engine) {
       assert(!(await l("draft-review").isVisible()));
     }
     await review(sent || board.url);
-    await l("draft-apply").click();
+    await l("draft-apply")[action]();
     assert.deepEqual(await read(), board.entries);
-    await l("draft-back").click();
+    await l("draft-back")[action]();
     assert.deepEqual(await read(), before);
     assert.equal(await l("board-piece").count(), 0);
     await review(url.href);
-    await l("draft-apply").click();
-    await l("editor-done").click();
+    await l("draft-apply")[action]();
+    await l("editor-done")[action]();
     assert.equal(await l("spin").getAttribute("data-display"), "slots");
     assert.equal(await l("spin").getAttribute("data-skin"), "reef");
     assert.equal(await l("game-skip").getAttribute("aria-pressed"), "true");
@@ -144,7 +154,7 @@ async function run(engine) {
       ),
       ids,
     );
-    await l("share").click();
+    await l("share")[action]();
     await f.waitForSelector("[data-share-dialog][open]");
     const outgoing = new URL(await l("share-url").inputValue());
     for (const key of ["display", "theme", "play", "board"])
@@ -159,7 +169,7 @@ async function run(engine) {
     assert.deepEqual(template.entries, board.entries);
     await page.keyboard.press("Escape");
     await l("share-dialog").waitFor({ state: "hidden" });
-    await l("spin-now").click();
+    await l("spin-now")[action]();
     const winner = f.locator("#board-winner");
     await winner.waitFor();
     const id = await winner.getAttribute("data-artwork-id"),
@@ -171,7 +181,7 @@ async function run(engine) {
       "https://composer.loftwah.com/share/artwork/" + id,
     );
     if (dashboard) {
-      await winner.locator("[data-share-return=artwork]").click();
+      await winner.locator("[data-share-return=artwork]")[action]();
       const s = page.frameLocator('iframe[src*="/ui/maestro-share/"]').first();
       const detail = s.getByRole("dialog", {
         name: "Artwork review",
@@ -185,7 +195,7 @@ async function run(engine) {
         .locator("#review img[src]:visible")
         .first()
         .evaluate((img) => img.decode());
-      await detail.locator("header button").first().click();
+      await detail.locator("header button").first()[action]();
       assert.deepEqual(
         await s
           .locator("#board-list li[data-piece]")
@@ -196,6 +206,7 @@ async function run(engine) {
     console.log(
       "PASS",
       engine.name(),
+      action,
       rid,
       dashboard ? "dashboard return" : "local and denied",
       "board order, preview, undo, slots, winner",

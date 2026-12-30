@@ -112,8 +112,15 @@ const { randomBytes } = await import("node:crypto");
 const legacy = JSON.stringify({ type: "excalidraw", elements: [] });
 assert.equal(save(large, 4, gzipSync(legacy).toString("base64")).version, 5);
 const payload = {
+  elements: [],
   type: "excalidraw",
-  files: { image: randomBytes(160000).toString("base64") },
+  files: {
+    image: {
+      id: "image",
+      dataURL:
+        "data:image/png;base64," + randomBytes(160000).toString("base64"),
+    },
+  },
 };
 const chunks = gzipSync(JSON.stringify(payload))
   .toString("base64")
@@ -130,6 +137,21 @@ globalThis.window = {
   drawingMethod: (name, args) => execute(sql, large, name, args),
 };
 await import("./drafts.js");
+const inspect = window.drawingDraft.inspect;
+await assert.rejects(
+  inspect({ elements: [{ id: "arrow", startBinding: { elementId: "gone" } }] }),
+  /missing shape/,
+);
+await assert.rejects(
+  inspect({ elements: [{ id: "arrow", endBinding: { elementId: "arrow" } }] }),
+  /itself/,
+);
+const deleted = {
+  elements: [
+    { id: "arrow", isDeleted: true, startBinding: { elementId: "gone" } },
+  ],
+};
+assert.equal(await inspect(deleted), deleted);
 const reopen = () => window.drawingDraft.start(JSON.parse);
 const current = await reopen();
 assert.deepEqual(current.scene, payload);

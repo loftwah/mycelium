@@ -195,6 +195,11 @@ for (const [mode, sdk] of [
     anchor +
       ",(0,M.jsx)(`button`,{id:`open-draft`,disabled:!n,onClick:()=>window.drawingDraft.open(()=>NS(e.getSceneElementsIncludingDeleted(),e.getAppState(),e.getFiles(),`local`),UY),children:`Draft`})",
   );
+  patch(
+    main,
+    "n=UY(await e.text());if(!await window.confirmDrawing",
+    "n=await window.drawingDraft.inspect(UY(await e.text()));if(!await window.confirmDrawing",
+  );
   copyFileSync(join(here, "drafts.js"), join(bundle, "drafts.js"));
   run("make-bridge.mjs", sdk, join(bundle, "bridge.js"), "ldraw");
   run("pack.mjs", client, join(here, "backend"), join(root, mode), sdk);

@@ -52,6 +52,40 @@
     }
     return save({ ...args, action: "commit" });
   }
+  // Check native objects in place. Reconstructing them loses arrow metadata.
+  async function inspect(scene) {
+    const active = new Set(
+      scene.elements.filter((e) => !e.isDeleted).map((e) => e.id),
+    );
+    const images = new Set();
+    for (const element of scene.elements) {
+      if (element.isDeleted) continue;
+      for (const link of [element.startBinding, element.endBinding]) {
+        if (link == null) continue;
+        if (!active.has(link.elementId) || link.elementId === element.id)
+          throw Error(
+            "A connector points to a missing shape or itself. Check the original drawing.",
+          );
+      }
+      if (element.type === "image" && element.fileId)
+        images.add(element.fileId);
+    }
+    for (const id of images) {
+      const image = new Image();
+      try {
+        image.src = scene.files[id].dataURL;
+        await image.decode();
+        if (!image.naturalWidth || !image.naturalHeight) throw Error();
+      } catch {
+        throw Error(
+          "An embedded image could not be read. Check the original drawing.",
+        );
+      } finally {
+        image.removeAttribute("src");
+      }
+    }
+    return scene;
+  }
   async function decode(data, validate) {
     const stream = new Blob([
       Uint8Array.from(atob(data), (x) => x.charCodeAt(0)),
@@ -70,7 +104,7 @@
       }
       pieces.push(value);
     }
-    return validate(await new Blob(pieces).text());
+    return inspect(validate(await new Blob(pieces).text()));
   }
   async function encode(raw) {
     const blob = new Blob([raw]);
@@ -175,7 +209,7 @@
           let data;
           try {
             const raw = get();
-            validate(raw);
+            await inspect(validate(raw));
             data = await encode(raw);
           } catch (err) {
             throw { safe: err.message || "Choose Save editable instead." };
@@ -240,5 +274,5 @@
     d.onclose = () => d.remove();
     d.showModal();
   }
-  window.drawingDraft = { start, open };
+  window.drawingDraft = { start, open, inspect };
 })();

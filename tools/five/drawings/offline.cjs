@@ -26,14 +26,14 @@ fs.mkdirSync(dir, { recursive: true });
       wait = (t) => page.waitForTimeout(t);
     const open = async (file) => {
       await pick.setInputFiles(file);
-      await btn("Open drawing").click();
+      await btn("Open drawing").press("Enter");
       await wait(1150);
     };
     const download = async (name) => {
       const path = dir + name + ".excalidraw";
       const [d] = await Promise.all([
         page.waitForEvent("download"),
-        f.locator('[aria-keyshortcuts="Meta+S Control+S"]').click(),
+        f.locator('[aria-keyshortcuts="Meta+S Control+S"]').press("Enter"),
       ]);
       await d.saveAs(path);
       return JSON.parse(fs.readFileSync(path));
@@ -47,34 +47,60 @@ fs.mkdirSync(dir, { recursive: true });
     await page.context().setOffline(true);
     const original = await download("start");
     assert.equal(original.elements.length, 45);
+    let edited = original;
+    const importsOnly = process.argv[5] === "imports-only";
     const canvas = f.locator("canvas.excalidraw__canvas.interactive").first();
-    console.log(
-      "canvas",
-      await f
-        .locator("canvas")
-        .evaluateAll((c) => c.map((x) => x.className).slice(0, 4)),
-    );
-    await page.screenshot({ path: dir + "start.jpg" });
-    const box = await canvas.boundingBox();
-    await page.mouse.click(box.x + box.width * 0.68, box.y + box.height * 0.88);
-    await wait(200);
-    await page.keyboard.press("r");
-    await page.mouse.move(box.x + box.width * 0.58, box.y + box.height * 0.83);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.71, box.y + box.height * 0.91, {
-      steps: 8,
-    });
-    await page.mouse.up();
-    await page.keyboard.press("Escape");
-    await wait(450);
-    const edited = await download("edited");
-    assert.equal(edited.elements.length, 46);
+    if (!importsOnly) {
+      console.log(
+        "canvas",
+        await f
+          .locator("canvas")
+          .evaluateAll((c) => c.map((x) => x.className).slice(0, 4)),
+      );
+      await page.screenshot({ path: dir + "start.jpg" });
+      const box = await canvas.boundingBox();
+      await page.mouse.click(
+        box.x + box.width * 0.68,
+        box.y + box.height * 0.88,
+      );
+      await wait(200);
+      await page.keyboard.press("r");
+      await page.mouse.move(
+        box.x + box.width * 0.58,
+        box.y + box.height * 0.83,
+      );
+      await page.mouse.down();
+      await page.mouse.move(
+        box.x + box.width * 0.71,
+        box.y + box.height * 0.91,
+        {
+          steps: 8,
+        },
+      );
+      await page.mouse.up();
+      await page.keyboard.press("Escape");
+      await wait(450);
+      edited = await download("edited");
+      assert.equal(edited.elements.length, 46);
+    } else fs.copyFileSync(dir + "start.excalidraw", dir + "edited.excalidraw");
     const file = (data) => ({
       name: "test.excalidraw",
       mimeType: "application/json",
       buffer: Buffer.from(data),
     });
+    const brokenBinding = structuredClone(original),
+      brokenImage = structuredClone(original);
+    brokenBinding.elements.find((e) => e.startBinding).startBinding.elementId =
+      "not-in-this-scene";
+    Object.values(brokenImage.files)[0].dataURL =
+      "data:image/png;base64,SGVsbG8=";
     for (const [name, data, msg] of [
+      [
+        "binding",
+        JSON.stringify(brokenBinding),
+        /connector points to a missing shape/,
+      ],
+      ["png", JSON.stringify(brokenImage), /embedded image could not be read/],
       ["broken", '{"type":', /couldn’t read/],
       [
         "duplicate",
@@ -113,7 +139,7 @@ fs.mkdirSync(dir, { recursive: true });
         "../examples/architecture-bound.excalidraw",
       ),
     );
-    await btn("Cancel").click();
+    await btn("Cancel").press("Enter");
     assert.deepEqual((await download("cancel")).elements, edited.elements);
     await open(dir + "edited.excalidraw");
     const reopened = await download("reopened");
@@ -125,6 +151,12 @@ fs.mkdirSync(dir, { recursive: true });
     assert.deepEqual(normalise(reopened), normalise(edited));
     assert.deepEqual(reopened.files, edited.files);
     console.log("PASS cancel and edited file reopen");
+    if (importsOnly) {
+      await page.context().setOffline(false);
+      assert.deepEqual(await call("openDrawing", { previous: false }), before);
+      console.log("PASS imports only, draft unchanged");
+      return;
+    }
     const rect = edited.elements.find(
       (e) => !original.elements.some((i) => i.id === e.id),
     );
@@ -151,7 +183,7 @@ fs.mkdirSync(dir, { recursive: true });
     console.log("borders", offset, bb);
     const x = 430,
       y = bb.y + offset.find((t) => t > 100) + 19;
-    console.log("position", x, y, box, rect.x, rect.y);
+    console.log("position", x, y, await canvas.boundingBox(), rect.x, rect.y);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 14, y + 62, { steps: 14 });

@@ -27,6 +27,10 @@ export function stage(ui) {
     );
   }
   const studio = join(ui, "sp16");
+  cpSync(
+    join(import.meta.dirname, "library-client.mjs"),
+    join(studio, "library-client.mjs"),
+  );
   const sounds = join(src, "spin-brand", "sounds");
   assert.equal(
     readdirSync(sounds).filter((n) => n.endsWith(".mp3")).length,
@@ -60,7 +64,7 @@ export function stage(ui) {
       )
       .replace(
         "title.textContent = s.slug",
-        'title.textContent = root.dataset.sessionOnly ? s.name+" · This tab only" : s.slug',
+        'title.textContent = root.dataset.sessionOnly ? s.name+" · This tab only" : root.dataset.memberLibrary ? s.name+" · Account saving on" : s.slug',
       ),
   );
   edit("project.js", (source) => {
@@ -76,10 +80,15 @@ export function stage(ui) {
     );
   });
   edit("studio.js", (source) =>
-    source.replaceAll(
-      'msg("Saved " + ',
-      'msg((root.dataset.sessionOnly ? "Kept in this tab · " : "Saved ") + ',
-    ),
+    source
+      .replace(
+        '" local sample files · "',
+        '(root.dataset.memberLibrary ? " account sample files · " : " local sample files · ")',
+      )
+      .replaceAll(
+        'msg("Saved " + ',
+        'msg((root.dataset.sessionOnly ? "Kept in this tab · " : "Saved ") + ',
+      ),
   );
   edit("share.js", (source) =>
     source.replace(

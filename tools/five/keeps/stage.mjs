@@ -2,6 +2,8 @@ import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {join} from 'node:path'
 export function stageKeeps(backend){
  copyFileSync(join(import.meta.dirname,'kept.mjs'),join(backend,'kept.mjs'))
+ const beats=join(import.meta.dirname,'../instruments')
+ copyFileSync(join(beats,'library-backend.mjs'),join(backend,'library-backend.mjs'))
  const wheels=join(import.meta.dirname,'../wheels')
  copyFileSync(join(wheels,'member.mjs'),join(backend,'member.mjs'))
  const file=join(backend,'methods.ts')
@@ -17,7 +19,9 @@ const personal=(name:string,description:string,effect:'read'|'write',input:z.Zod
  handler:(data,context:any,caller)=>caller.workflow?{status:403}:kept(context.ctx.storage.sql,caller.actor,name,data)
 })
 `
- writeFileSync(file,readFileSync(join(wheels,'methods.txt'),'utf8')+add+source.replace(marker,marker+`
+ writeFileSync(file,readFileSync(join(beats,'library-methods.txt'),'utf8')+readFileSync(join(wheels,'methods.txt'),'utf8')+add+source.replace(marker,marker+`
+  readBeats:drumMethod(false),
+  writeBeats:drumMethod(true),
   getRecovery:copyMethod('getRecovery','Read the current member recovery draft.','read',z.strictObject({})),
   saveRecovery:copyMethod('saveRecovery','Update the recovery draft at the expected revision.','write',z.strictObject({revision:copyId.nullable(),record:copyText})),
   clearRecovery:copyMethod('clearRecovery','Clear the current member recovery draft at the expected revision.','write',z.strictObject({revision:copyId})),

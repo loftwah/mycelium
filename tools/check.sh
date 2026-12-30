@@ -42,3 +42,4 @@ python3 tools/round3/test_trial.py
 node tools/round3/managed/check.mjs
 
 node tools/five/instruments/pulse.test.cjs
+node tools/five/instruments/library.test.mjs

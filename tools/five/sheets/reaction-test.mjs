@@ -17,15 +17,13 @@ const b = { actor: { kind: "member", memberId: "two" }, role: "member" };
 const read = (who = a, input = {}) =>
   reactions(sql, who, archive, false, input);
 const save = (input, who = a) => reactions(sql, who, archive, true, input);
-const fixtures = [...archive]
-  .slice(0, 130)
-  .map(([id, revision], version) => ({
-    id,
-    revision,
-    liked: true,
-    less: version % 2 === 1,
-    version,
-  }));
+const fixtures = [...archive].slice(0, 130).map(([id, revision], version) => ({
+  id,
+  revision,
+  liked: true,
+  less: version % 2 === 1,
+  version,
+}));
 assert.equal(fixtures.length, 130);
 for (const who of [
   null,
@@ -61,6 +59,56 @@ archive.set(fixtures[0].id, "1".repeat(64));
 assert.deepEqual(read(b).items, []);
 archive.delete(fixtures[1].id);
 assert.equal(save({ ...fixtures[1], version: 131 }).status, 409);
+const { id, revision } = fixtures[2];
+const key = { id, revision };
+const readNote = (member) => read(member, { ...key, action: "read" });
+const version = read(b).version;
+const saveNote = {
+  ...key,
+  action: "save",
+  note: "x".repeat(1000),
+  quality: 4,
+  vote: "up",
+  version,
+};
+assert.equal(save(saveNote, b).liked, true);
+assert.equal(readNote(b).item.note, saveNote.note);
+assert.equal(readNote(a).item, null);
+assert.equal(readNote({ ...b, workflow: {} }).status, 403);
+assert.equal(
+  readNote({ ...b, actor: { kind: "agent", memberId: "two" } }).status,
+  403,
+);
+assert.equal(JSON.stringify(read(b)).includes(saveNote.note), false);
+assert.equal(save({ ...saveNote, vote: "down" }, b).status, 409);
+assert.equal(
+  save({ ...saveNote, vote: "down", version: version + 1 }, b).liked,
+  false,
+);
+assert.equal(readNote(b).item.quality, 4);
+assert.equal(
+  save({ ...key, version: version + 2, liked: true, less: false }, b).status,
+  200,
+);
+assert.equal(
+  save({ ...saveNote, version: version + 3, vote: "down" }, b).liked,
+  true,
+);
+assert.equal(readNote(b).item.vote, "down");
+archive.set(id, "0".repeat(64));
+assert.equal(readNote(b).status, 409);
+assert.equal(
+  read(b, { ...key, revision: "0".repeat(64), action: "read" }).item,
+  null,
+);
+archive.set(id, revision);
+assert.equal(
+  save({ ...key, action: "remove", version: version + 4 }, b).status,
+  200,
+);
+assert.equal(readNote(b).item, null);
+assert.equal(readNote(b).liked, false);
+assert.equal(db.prepare("SELECT COUNT(*) n FROM art_notes").get().n, 0);
 db.close();
 console.log(
   "Reactions passed across three pages, conflicts, changed artwork, withdrawal and member isolation",

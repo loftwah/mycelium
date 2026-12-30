@@ -1,5 +1,7 @@
 const votes = new Map();
 css.textContent +=
+  ".proof .gallery-feedback textarea{width:100%;max-width:100%;font:inherit;padding:10px}.proof .gallery-feedback label{display:inline-flex;min-height:44px;align-items:center;gap:6px;margin-right:12px}.proof .gallery-feedback fieldset{min-width:0;margin:10px 0;border:1px solid #73757b;padding:10px}.proof .gallery-feedback input{appearance:auto;width:18px;height:18px}";
+css.textContent +=
   ".share-quick-reaction [hidden]{display:none!important} .share-quick-reaction [aria-disabled=true]{opacity:.65}";
 let voteVersion = null,
   voteBusy = false;
@@ -178,6 +180,11 @@ function reactionRow(tile, x) {
     reset();
     scope.focus();
   };
+  const feedback = node(group, "button", "Feedback");
+  feedback.type = "button";
+  feedback.dataset.artworkFeedback = "";
+  feedback.setAttribute("aria-label", "Give feedback on " + x.title);
+  feedback.onclick = () => open(x, true);
   for (const [i, key] of ["liked", "less"].entries()) {
     const button = node(group, "button");
     button.type = "button";

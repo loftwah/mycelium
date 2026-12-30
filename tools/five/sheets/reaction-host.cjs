@@ -105,5 +105,48 @@ async function open(engine, phone = false) {
   await c.wait();
   assert.deepEqual(await c.ids(), []);
   assert.deepEqual((await c.read()).items, []);
+  await c.tap("#liked-artwork");
+  const note = "Private test α · ".padEnd(1000, "z");
+  const show = async (ctx) => {
+    await ctx.tap("[data-artwork-grid] [data-artwork-feedback]");
+    const editor = ctx.f.locator("dialog[open] [data-review-form]");
+    await editor.locator("textarea:enabled").waitFor();
+    return editor;
+  };
+  const editor = await show(c);
+  await editor.locator("[value=up]").check();
+  await editor.locator('[value="4"]').check();
+  await editor.locator("textarea").fill(note);
+  await editor.locator("[type=submit]").click();
+  await editor.getByText("Private feedback saved.").waitFor();
+  // Maestro preserves a deliberate quick unlike when a note changes.
+  assert.deepEqual((await c.read()).items, []);
+  await editor.locator("[data-review-remove]").click();
+  await editor.getByText("Feedback removed.").waitFor();
+  await editor.locator("[value=up]").check();
+  await editor.locator('[value="4"]').check();
+  await editor.locator("textarea").fill(note);
+  await editor.locator("[type=submit]").click();
+  await editor.getByText("Private feedback saved.").waitFor();
+  assert.equal((await c.read()).items[0].liked, true);
+  const d = await open(chromium);
+  const other = await show(d);
+  assert.equal(await other.locator("textarea").inputValue(), note);
+  assert(await other.locator('[value="4"]').isChecked());
+  await other.locator("[value=down]").check();
+  await other.locator('[name=quality][value=""]').check();
+  await other.locator("[type=submit]").click();
+  await other.getByText("Private feedback saved.").waitFor();
+  assert.deepEqual((await d.read()).items, []);
+  await editor.locator("textarea").fill("stale draft");
+  await editor.locator("[type=submit]").click();
+  await editor.getByText(/Copy your note/).waitFor();
+  assert.equal(await editor.locator("textarea").inputValue(), "stale draft");
+  await other.locator("[data-review-remove]").click();
+  await other.getByText("Feedback removed.").waitFor();
+  assert.equal(await other.locator("textarea").inputValue(), "");
+  console.log(
+    "PASS full-length note, rating, reopen, vote change, stale draft and removal",
+  );
   console.log("PASS persisted, conflict, reload, liked artwork and undo");
 })().finally(() => Promise.all(browsers.map((b) => b.close())));

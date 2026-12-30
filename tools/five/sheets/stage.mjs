@@ -108,13 +108,15 @@ export function privateWall(source) {
  const page=galleryPage(rows,[],filters,new Set([...votes].filter(([,v])=>v.liked).map(([id])=>id)))`);
   source = patch(source, " grid.append(tile)", " reactionRow(tile,x)\n grid.append(tile)");
   source = patch(source, " readout.textContent=page.total?", " voteControls()\n readout.textContent=filters.liked&&!page.total&&!filters.query?'No matches. Like a piece in the archive or clear your filters.':page.total?");
+  source=patch(source,' function open(x){',' function open(x,expandFeedback=false){')
+  source=patch(source,'  show(review,x)\n  dlg.showModal();dlg.scrollTop=0','  show(review,x)\n  dlg.showModal();dlg.scrollTop=0\n  mountFeedback(review,x,expandFeedback)')
   const masonry = buildSync({stdin:{contents:read("upstream/masonry.ts"),loader:"ts"},write:false,target:"es2022"}).outputFiles[0].text;
   source = patch(source, "tile.removeAttribute('data-lead');", `tile.toggleAttribute('data-lead',!grid.childElementCount && !after && !shelf && !filters.liked && !filters.related && scope.value!=='live'
    && !q.value.trim() && !filters.project && !filters.category && filters.orientation==='any' && !filters.tag
    && ['featured','newest','random'].includes(filters.sort) && x.thumb && x.thumbnailSize?.width>x.thumbnailSize?.height);`);
   source = patch(source, " find('next').disabled", " layoutWall()\n updateView()\n find('next').disabled");
   source = patch(source, "   live.ready()", "   live.ready().then(readView)\n   loadVotes()");
-  source = patch(source, "function render(){", masonry+read("reaction-controls.js")+read("view.js")+read("browse.js") + "function render(){");
+  source = patch(source, "function render(){", masonry+feedbackPanel()+read("reaction-controls.js")+read("view.js")+read("browse.js") + "function render(){");
   source = patch(source, " params.set('after',after)\n", " params.set('after',after)\n setRelated(params)\n if(shuffleSeed)params.set('seed',shuffleSeed)\n");
   source = patch(source, " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n", " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n shuffleSeed=filters.seed\n");
   source = patch(source, " form.onsubmit=e=>{e.preventDefault();reset()}\n", " form.onsubmit=e=>{\n  e.preventDefault()\n  clearTimeout(timer)\n  form.querySelector('.gallery-filter-menu')?.removeAttribute('open')\n  reset()\n }\n");
@@ -151,4 +153,19 @@ export function privateWall(source) {
    }
   }`,
   );
+}
+
+function feedbackPanel(){
+ const source=read('upstream/review.astro')
+ const html=source.replace('data-asset-id={artwork.assetId} data-revision={revision}','')
+ .replace(/ (for|id)=\{[^}]+\}\x60\}/g,' $1="note"')
+ .replace(/\{\[1, 2, 3, 4, 5\].*\}/, [1,2,3,4,5].map(n=>'<label><input type="radio" name="quality" value="'+n+'" /> <span>'+n+'</span></label>').join(''))
+ assert(!html.includes('{'))
+ const original=read('upstream/review.ts')
+ const start=original.indexOf('      const response = await fetch(')
+ const end=original.indexOf('      loaded = true;')
+ assert(start>0&&end>start)
+ const controller=(original.slice(0,start)+'      const result = await feedback(action,input);\n'+original.slice(end)).replace(/      renderQuickLike\(.*\);/,'')
+ const code=patch(patch(read('feedback.js'),"/*markup*/''",JSON.stringify(html)),'/*controller*/',controller)
+ return buildSync({stdin:{contents:code,loader:'ts'},target:'es2022',write:false}).outputFiles[0].text
 }

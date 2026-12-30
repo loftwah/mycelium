@@ -10,13 +10,19 @@ export function reactions(sql, caller, archive, write, input) {
     !who.trim()
   )
     return { status: 403 };
+  const { id, revision, action } = input;
+  if ((write || action) && (!archive.has(id) || archive.get(id) !== revision))
+    return { status: 409 };
   const rows = (query, ...args) => sql.exec(query, ...args).toArray();
   if (
     !rows(
       "SELECT 1 FROM sqlite_master WHERE type='table' AND name='art_votes_version'",
     ).length
   ) {
-    if (!write) return { status: 200, version: 0, items: [] };
+    if (!write)
+      return action
+        ? { status: 200, version: 0, item: null, liked: false }
+        : { status: 200, version: 0, items: [] };
     sql.exec(
       "CREATE TABLE IF NOT EXISTS art_votes(member TEXT,id TEXT,revision TEXT,liked INTEGER,less INTEGER,PRIMARY KEY(member,id))",
     );
@@ -32,6 +38,31 @@ export function reactions(sql, caller, archive, write, input) {
     input.version !== version
   )
     return { status: 409 };
+  if (!write && action === "read") {
+    const exists = rows(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='art_notes'",
+    ).length;
+    const record =
+      exists &&
+      rows(
+        "SELECT note,vote,quality FROM art_notes WHERE member=? AND id=? AND revision=?",
+        who,
+        id,
+        revision,
+      )[0];
+    const current = rows(
+      "SELECT liked FROM art_votes WHERE member=? AND id=? AND revision=?",
+      who,
+      id,
+      revision,
+    )[0];
+    return {
+      status: 200,
+      version,
+      item: record || null,
+      liked: !!current?.liked,
+    };
+  }
   if (!write) {
     const page = rows(
       "SELECT id,revision,liked,less FROM art_votes WHERE member=? AND id>? ORDER BY id LIMIT 65",
@@ -54,8 +85,82 @@ export function reactions(sql, caller, archive, write, input) {
       ...(page.length > 64 ? { after: page[63].id } : {}),
     };
   }
-  const { id, revision, liked, less } = input;
-  if (!archive.has(id) || archive.get(id) !== revision) return { status: 409 };
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS art_notes(member TEXT,id TEXT,revision TEXT,note TEXT,vote TEXT,quality INTEGER,PRIMARY KEY(member,id,revision))",
+  );
+  sql.exec(
+    "CREATE TABLE IF NOT EXISTS art_quick(member TEXT,id TEXT,revision TEXT,liked INTEGER,PRIMARY KEY(member,id,revision))",
+  );
+  const previous = rows(
+    "SELECT liked,less FROM art_votes WHERE member=? AND id=? AND revision=?",
+    who,
+    id,
+    revision,
+  )[0];
+  let { liked, less } = input,
+    item = null;
+  if (action === "save") {
+    const explicit = rows(
+      "SELECT liked FROM art_quick WHERE member=? AND id=? AND revision=?",
+      who,
+      id,
+      revision,
+    )[0];
+    const existing = rows(
+      "SELECT 1 FROM art_notes WHERE member=? AND id=? AND revision=?",
+      who,
+      id,
+      revision,
+    )[0];
+    // Before the notes table existed a saved heart was always an explicit like.
+    if (!existing && previous?.liked && !explicit)
+      sql.exec(
+        "INSERT OR REPLACE INTO art_quick VALUES(?,?,?,1)",
+        who,
+        id,
+        revision,
+      );
+    liked = explicit
+      ? !!explicit.liked
+      : (!existing && !!previous?.liked) || input.vote === "up";
+    less = !!previous?.less;
+    item = {
+      note: input.note.trim(),
+      vote: input.vote,
+      quality: input.quality,
+    };
+    sql.exec(
+      "INSERT OR REPLACE INTO art_notes VALUES(?,?,?,?,?,?)",
+      who,
+      id,
+      revision,
+      item.note,
+      item.vote,
+      item.quality,
+    );
+  } else if (action === "remove") {
+    sql.exec(
+      "DELETE FROM art_notes WHERE member=? AND id=? AND revision=?",
+      who,
+      id,
+      revision,
+    );
+    sql.exec(
+      "DELETE FROM art_quick WHERE member=? AND id=? AND revision=?",
+      who,
+      id,
+      revision,
+    );
+    liked = less = false;
+  } else if (liked !== !!previous?.liked) {
+    sql.exec(
+      "INSERT OR REPLACE INTO art_quick VALUES(?,?,?,?)",
+      who,
+      id,
+      revision,
+      Number(liked),
+    );
+  }
   if (!liked && !less)
     sql.exec("DELETE FROM art_votes WHERE member=? AND id=?", who, id);
   else
@@ -72,5 +177,9 @@ export function reactions(sql, caller, archive, write, input) {
     who,
     version + 1,
   );
-  return { status: 200, version: version + 1 };
+  return {
+    status: 200,
+    version: version + 1,
+    ...(action ? { item, liked } : {}),
+  };
 }

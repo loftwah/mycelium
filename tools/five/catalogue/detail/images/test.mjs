@@ -4,7 +4,17 @@ import { resolve } from "node:path";
 export async function verifyDetails(path, sql, owner, member) {
   const { detailKeys } = await import(resolve(path, "detail-keys.mjs"));
   const { detailPart } = await import(resolve(path, "detail-store.mjs"));
-  assert.equal(detailKeys.size, 3666);
+  assert.equal(detailKeys.size, 7332);
+  const originals = [...detailKeys].filter(([id]) =>
+    id.startsWith("original/"),
+  );
+  assert.equal(originals.length, 3666);
+  assert.equal(
+    originals.filter(([, ref]) => typeof ref === "string" && ref.length === 64)
+      .length,
+    2178,
+  );
+  for (const [id] of originals) assert(detailKeys.has(id.slice(9)));
   const sha = (b) => createHash("sha256").update(b).digest("hex");
   const input = Buffer.alloc(92003, 29);
   const digest = sha(input);
@@ -12,8 +22,12 @@ export async function verifyDetails(path, sql, owner, member) {
     .update("blob " + input.length + "\0")
     .update(input)
     .digest("hex");
-  for (const ref of [[input.length, git], digest.slice(0, 16)]) {
-    const id = Array.isArray(ref) ? "git-test" : "preview-test";
+  for (const ref of [[input.length, git], digest, digest.slice(0, 16)]) {
+    const id = Array.isArray(ref)
+      ? "git-test"
+      : ref === digest
+        ? "original/fixture"
+        : "preview-test";
     detailKeys.set(id, ref);
     const read = (index = 0, user = member) =>
       detailPart(sql, user, false, { id, index });
@@ -62,6 +76,6 @@ export async function verifyDetails(path, sql, owner, member) {
     assert.equal((await read()).status, 404);
   }
   console.log(
-    "PASS 3666 public preview keys, owner only, partial and damaged writes, retry, member reads, revision change and removal",
+    "PASS 3666 public preview keys and 3666 original keys, owner only, partial and damaged writes, retry, member reads, revision change and removal",
   );
 }

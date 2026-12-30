@@ -4,12 +4,13 @@ import {
   artworkBlueskyDraft,
 } from "../../share/src/lib/share-artwork-post.ts";
 import objects from "./objects.json";
+import originalDigests from "./originals.json";
 
 async function originalMatches(x, bytes) {
   return fileMatches(
     x.original.url,
     bytes,
-    x.original.sha256,
+    x.original.sha256 ?? originalDigests[x.assetId],
     objects[x.assetId],
   );
 }
@@ -96,7 +97,27 @@ function mountKit(piece, x, canonical, signal) {
     return b;
   }
   class KitProblem extends Error {}
-  const installed = x.full || x.archiveFile;
+  let installed = x.full || x.archiveFile;
+  const storedId = "original/" + x.assetId;
+  const extension = new URL(x.original.url).pathname
+    .split(".")
+    .pop()
+    .toLowerCase();
+  async function storedOriginal() {
+    const blob = await restoredPreview(storedId, signal);
+    if (
+      !blob ||
+      !(await originalMatches(x, new Uint8Array(await blob.arrayBuffer())))
+    )
+      throw new KitProblem(
+        "Couldn’t verify this original. Try again or download it from Maestro.",
+      );
+    return blob.slice(
+      0,
+      blob.size,
+      extension === "jpg" ? "image/jpeg" : "image/" + extension,
+    );
+  }
   let selected;
   const kit = action("Post kit (ZIP)", "kit", async () => {
     let blob = selected;
@@ -111,6 +132,7 @@ function mountKit(piece, x, canonical, signal) {
     }
     if (!blob && x.archiveFile)
       blob = await window.readInstalledArtwork(x, signal);
+    if (!blob && installed) blob = await storedOriginal();
     if (!blob || !blob.size || blob.size > 7 * 1024 * 1024)
       throw new KitProblem("Choose an original file up to 7 MiB.");
     const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -118,10 +140,6 @@ function mountKit(piece, x, canonical, signal) {
       throw new KitProblem(
         "This file does not match the original. Check the artwork and revision.",
       );
-    const extension = new URL(x.original.url).pathname
-      .split(".")
-      .pop()
-      .toLowerCase();
     const result = await buildArtworkPackage({
       assetId: x.assetId,
       revision: x.revision,
@@ -165,6 +183,51 @@ function mountKit(piece, x, canonical, signal) {
     kit.disabled = !installed && !selected;
     status.textContent = "";
   };
+  if (
+    !installed &&
+    (Object.hasOwn(originalDigests, x.assetId) ||
+      Object.hasOwn(objects, x.assetId))
+  ) {
+    const save = action("Save installed original", "saveOriginal", async () => [
+      x.assetId + "." + extension,
+      await storedOriginal(),
+    ]);
+    save.hidden = true;
+    const hint = node(section, "p");
+    hint.setAttribute("role", "status");
+    let checking = false;
+    section.addEventListener("toggle", async () => {
+      if (!section.open || checking || installed || signal.aborted) return;
+      checking = true;
+      try {
+        const result = await archiveRead(
+          "readDetailPart",
+          { id: storedId, index: 0 },
+          signal,
+        );
+        if (signal.aborted) return;
+        if (result.status === 404) {
+          hint.textContent =
+            "This original isn’t installed. Choose a matching file to make the kit.";
+          return;
+        }
+        if (result.status !== 200) throw Error();
+        installed = true;
+        save.hidden = false;
+        kit.disabled = false;
+        input.parentNode.firstChild.textContent =
+          "Use another copy of this original";
+        hint.textContent =
+          "The installed file is checked against this catalogue before download.";
+      } catch {
+        if (!signal.aborted)
+          hint.textContent =
+            "Couldn’t check the installed original. Reopen this section to retry.";
+      } finally {
+        checking = false;
+      }
+    });
+  }
   if (bluesky) {
     const draft = node(section, "details");
     draft.innerHTML =

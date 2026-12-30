@@ -81,6 +81,19 @@ Expect 166 additional originals and 113 alternate files. Verify reads all 106,16
 
 This procedure covers the campaign files. The Woodhouse previews below have their own recovery process. They cannot replace full-resolution downloads.
 
+## Verify installed Woodhouse originals
+
+Use the same disposable local worker after installing all five projects. Set FIXTURES to the private directory containing the three approved PNG originals and their Maestro reference ZIPs described under [Post kits](../catalogue/detail/README.md#post-kits). Keep the test directory outside the checkout.
+
+```sh
+cd "$WORK"
+node "$S/originals.mjs" "$FIXTURES"
+```
+
+Start with no installed originals for the interruption check. The script rejects an altered file, interrupts the first transfer and checks that its incomplete record cannot be read. It then restores the three matching originals. Fresh Chromium and WebKit sessions download the originals and post kits without choosing any files. The comparison checks the exact artwork, caption and metadata. The installed snapshot has its own provenance note.
+
+Stop the worker, restart with `bash "$S/start-recovery.sh" --resume` and run `node "$S/originals.mjs" "$FIXTURES" --read-only` to repeat downloads without restoring. These sessions share one test owner. The backend tests use separate member and owner identities. A real second member still needs to verify the managed installation.
+
 ## Repair one unavailable board preview
 
 Use the disposable worker after installing all five projects and before installing any Woodhouse previews. Set CATALOGUE to the verified list.json and CACHE to the matching thumbnail cache. The packer can fetch missing public files. Review catalogue changes and withdrawals first.

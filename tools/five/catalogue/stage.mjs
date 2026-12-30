@@ -71,6 +71,25 @@ export function installArchive(path, data) {
     return [id, ref];
   });
   assert.equal(new Map(detailKeys).size, 3666);
+  const originals = JSON.parse(read(join(root, "detail/originals.json")));
+  const objects = JSON.parse(read(join(root, "detail/objects.json")));
+  for (const { id } of previews) {
+    const x = data.find((item) => item.assetId === id);
+    const url = new URL(x.original.url);
+    assert.equal(url.origin, "https://woodhouse.loftwah.com");
+    assert(!x.hiddenFromGallery && !x.live);
+    assert.notEqual(Object.hasOwn(originals, id), Object.hasOwn(objects, id));
+    const ref = originals[id] ?? objects[id];
+    if (Array.isArray(ref)) {
+      assert(Number.isSafeInteger(ref[0]) && ref[0] > 0 && ref[0] <= 33554432);
+      assert.match(ref[1], /^[a-f0-9]{40}$/);
+    } else {
+      assert.match(ref, /^[a-f0-9]{64}$/);
+      assert(url.pathname.includes("-" + ref.slice(0, 16) + "."));
+    }
+    detailKeys.push(["original/" + id, ref]);
+  }
+  assert.equal(new Map(detailKeys).size, 7332);
   writeFileSync(
     join(path, "detail-keys.mjs"),
     "export const detailKeys=new Map(" + JSON.stringify(detailKeys) + ")",
@@ -101,8 +120,8 @@ export function installArchive(path, data) {
       ),
       "    loadShelf: method(",
       `
-    readDetailPart:defineAppMethod({description:"Read an installed public artwork preview.",effect:"read",hidden:true,requires:[],input:z.strictObject(detailAddress),output:z.strictObject({...reply,bytes:archiveBytes.optional(),digest:digest.optional(),size:detailSize.optional()}),handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,false,data)}),
-    installDetailPart:defineAppMethod({description:"Restore a verified public artwork preview as owner.",effect:"write",hidden:true,requires:[],input:z.strictObject({...detailAddress,bytes:archiveBytes,digest,size:detailSize}),output:status,handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,true,data)}),
+    readDetailPart:defineAppMethod({description:"Read an installed public artwork preview or original.",effect:"read",hidden:true,requires:[],input:z.strictObject(detailAddress),output:z.strictObject({...reply,bytes:archiveBytes.optional(),digest:digest.optional(),size:detailSize.optional()}),handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,false,data)}),
+    installDetailPart:defineAppMethod({description:"Restore a verified public artwork preview or original as owner.",effect:"write",hidden:true,requires:[],input:z.strictObject({...detailAddress,bytes:archiveBytes,digest,size:detailSize}),output:status,handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,true,data)}),
     archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(279).optional(),previews:z.string().max(3666).optional()})),
     archivePart:archiveMethod("archivePart","Read a checked part of a complete public archive image.","read",z.strictObject(sourcePart),z.strictObject({...reply,bytes:archiveBytes.optional()})),
     installArchivePart:archiveMethod("installArchivePart","Restore an exact version of a published archive image as owner.","write",z.strictObject({...sourcePart,bytes:archiveBytes}),status),
@@ -129,7 +148,7 @@ export function galleryFiles(source) {
     wall +
       "\n" +
       read(join(root, "preview-import.js")) +
-      "\nconst detailRestore=window.mountDetailRestore(nav,data);" +
+      "\nconst detailRestore=window.mountDetailRestore(nav,data),originalRestore=window.mountDetailRestore(nav,data,true);" +
       "\nfunction render(){\n clearPreviews()",
   );
   source = patch(
@@ -145,7 +164,7 @@ export function galleryFiles(source) {
   source = patch(
     source,
     "   upload.hidden=!owner",
-    "   upload.hidden=!owner\n   previewPanel.hidden=!owner\n   detailRestore.hidden=!owner",
+    "   upload.hidden=!owner\n   previewPanel.hidden=!owner\n   detailRestore.hidden=!owner\n   originalRestore.hidden=!owner",
   );
   const files = manifest.map(({ id, sha, size, ext }) => [
     id,

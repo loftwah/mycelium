@@ -14,7 +14,27 @@ For the isolated test, set SHARE_HOST to the local Oyster helper, CATALOGUE to t
 
 [Maestro’s artwork page](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/components/ShareArtworkDetail.astro) defines the file order, revision links and post brief. The installed app uses its post helpers and ZIP writer. The provenance note identifies the installed snapshot. Maestro checks availability again on its server. A local hash match cannot establish that an artwork is still available.
 
-Bundled and restored originals can go straight into a kit. For other pieces, choose the original after downloading it from Maestro. The file stays on the device. Verification uses the full catalogue SHA-256 for 193 records, a 16-character SHA-256 prefix from 2,178 Woodhouse filenames and a Git object ID and byte count for the other 1,488. To reproduce objects.json, look up each remaining original under public plus its URL pathname in the [Woodhouse tree](https://github.com/loftwah/woodhouse-new/tree/39a1294c53b2f16ccae17af6365c7914b1d40c5f). Key each pair by artwork ID. A filename prefix alone provides weaker evidence than the full digest.
+Bundled and restored originals can go straight into a kit. For an individual piece you can also choose a matching original on the device. That choice stays local. It does not install the file for other members.
+
+### Install originals for members
+
+Only the owner can restore original artwork. Check current availability and permission for each file before sharing it. Under Archive, open **Restore original artwork files** and choose the files. **Restore selected originals** sends matching files to the installation. The owner can stop and select the same files again. The app identifies each file by its content and checks the completed copy after reading it back. Members can download it. A matching file can supply more than one catalogue entry when the bytes are identical.
+
+Open the artwork, expand **Original files and post kit** and choose **Save installed original** or **Post kit (ZIP)**. The Maestro link remains available for checking the live revision. A thumbnail or crop preview cannot replace the original. The installation accepts originals up to 32 MiB and the ZIP writer accepts an original up to 7 MiB. A successful restore does not confirm live availability, continued permission or sufficient storage for the whole collection. There is no automatic withdrawal sync.
+
+### Rebuild the original file checks
+
+The 193 campaign originals use the SHA-256 in Maestro. For Woodhouse, 2,178 originals use the full SHA-256 from the [three campaign manifests](https://github.com/loftwah/woodhouse-new/tree/39a1294c53b2f16ccae17af6365c7914b1d40c5f/public/campaign). The remaining 1,488 use the Git object ID and byte count under public plus the original URL pathname in that same tree. Those pairs live in objects.json. No original image bytes belong in the reference files.
+
+From tools/five, set CATALOGUE to the verified list.json and CAMPAIGN to the matching Woodhouse public/campaign directory. A changed input requires review before replacing a reference.
+
+```sh
+node catalogue/detail/original-hashes.mjs "$CATALOGUE" \
+  "$CAMPAIGN/20261114-asset-library/manifest.json" \
+  "$CAMPAIGN/20261114-atlas-lab/manifest.json" \
+  "$CAMPAIGN/20261114-commissions/manifest.json" > "$WORK/checked-originals.json" &&
+cmp "$WORK/checked-originals.json" catalogue/detail/originals.json
+```
 
 Run `node catalogue/detail/kit-host.cjs RUN FIXTURES` with the same isolated host and restored archive. FIXTURES contains Maestro originals and reference packages named by artwork ID with .png and .zip extensions for woodhouse-art-1326, composer-media-studio and share-edition-liferaft-recover-one-sticker. Generate each ZIP from the pinned Maestro buildArtworkPackage and artworkPostText functions with the revision-bound original. The test checks every manifest field except the source note against Maestro, checks the snapshot disclosure separately, compares the actual file contents and rejects mismatched input. It also exercises bundled and restored originals. Browser tests block external navigation and use an in-memory clipboard. They cannot establish live link behaviour or managed installation.
 
@@ -40,3 +60,5 @@ In Archive, an owner opens **Restore previews for crops and colours**, selects t
 A member can reopen Share, choose a restored artwork and use **Pick colours** or **Crop a copy** immediately. Missing previews still require the matching local file. A separate stored preview becomes unavailable when the installed catalogue drops its ID or changes its expected image digest. This snapshot cannot see a withdrawal from a live source. Restoring the application code alone does not restore the image database.
 
 Run `node catalogue/detail/images/restore.cjs RUN FIXTURES` on a disposable loopback installation with the two public comparison previews. Run the crop and colour checks above with RESTORED_DETAILS=1 to require automatic lookup. Set SHARE_TOUCH=1 when the WebKit host adapter opens a touch-enabled browser context. Check a fresh session and preserve the separate physical device and managed Team tests in #37.
+
+Run `node catalogue/detail/images/originals.test.mjs "$BUILD/paired/share/backend" "$FIXTURES"` from tools/five to exercise the generated backend with the same three source images and separate SQLite test identities. A member can read completed originals. Only the owner can restore them. A stored original must never fill the corresponding preview slot.

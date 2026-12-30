@@ -1,20 +1,35 @@
 // Match by content. Many distinct artworks use the same filename.
-function mountDetailRestore(nav, data) {
+function mountDetailRestore(nav, data, originals = false) {
   const section = node(nav, "details");
-  section.id = "detail-restore";
+  section.id = originals ? "original-restore" : "detail-restore";
   section.hidden = true;
-  node(section, "summary", "Restore previews for crops and colours");
+  node(
+    section,
+    "summary",
+    originals
+      ? "Restore original artwork files"
+      : "Restore previews for crops and colours",
+  );
   node(
     section,
     "p",
-    "Choose Maestro preview files. Restore checks each picture before sending it to this installation. Members can use matching public artwork for crops and colour studies. Other files stay on this device.",
+    originals
+      ? "Choose original Woodhouse artwork you have permission to share. Only files matching this catalogue go to the installation. Members can download them and use them in post kits. Check for withdrawn work first."
+      : "Choose Maestro preview files. Restore checks each picture before sending it to this installation. Members can use matching public artwork for crops and colour studies. Other files stay on this device.",
   );
   const files = node(section, "input");
   files.multiple = true;
   files.type = "file";
-  files.setAttribute("aria-label", "Maestro artwork previews");
+  files.setAttribute(
+    "aria-label",
+    originals ? "Woodhouse originals" : "Maestro artwork previews",
+  );
   files.style.maxWidth = "100%";
-  const start = node(section, "button", "Restore selected previews");
+  const start = node(
+    section,
+    "button",
+    originals ? "Restore selected originals" : "Restore selected previews",
+  );
   const stop = node(section, "button", "Stop");
   const status = node(section, "output");
   status.setAttribute("role", "status");
@@ -39,6 +54,17 @@ function mountDetailRestore(nav, data) {
         new URL(x.previewUrl).origin !== "https://woodhouse.loftwah.com"
       )
         continue;
+      if (originals) {
+        const key = originalDigests[x.assetId] ?? objects[x.assetId]?.[1];
+        if (
+          key &&
+          !x.hiddenFromGallery &&
+          x.original &&
+          new URL(x.original.url).origin === "https://woodhouse.loftwah.com"
+        )
+          byHash.set(key, [...(byHash.get(key) || []), x.assetId]);
+        continue;
+      }
       const ref = refs[x.assetId];
       const key = Array.isArray(ref)
         ? ref[1]
@@ -52,7 +78,7 @@ function mountDetailRestore(nav, data) {
     try {
       for (const file of files.files) {
         if (stopped) break;
-        status.textContent = ready.size + " ready. Checking next preview…";
+        status.textContent = ready.size + " ready. Checking next file…";
         if (!file.size || file.size > 33554432) {
           skipped++;
           continue;
@@ -60,24 +86,42 @@ function mountDetailRestore(nav, data) {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const digest = await sha256Hex(bytes);
         const ids =
-          byHash.get(digest.slice(0, 16)) || byHash.get(await gitObject(bytes));
+          byHash.get(originals ? digest : digest.slice(0, 16)) ||
+          byHash.get(await gitObject(bytes));
         if (!ids) {
           skipped++;
           continue;
         }
-        for (const id of ids) {
+        for (const asset of ids) {
+          const id = originals ? "original/" + asset : asset;
           if (stopped || ready.has(id)) continue;
-          const ref = refs[id];
+          const ref = originals ? objects[asset] : refs[id];
           if (Array.isArray(ref) && ref[0] !== bytes.length) {
             skipped++;
             continue;
           }
+          const confirm = async () => {
+            if (originals) {
+              const copy = await restoredPreview(
+                id,
+                new AbortController().signal,
+              );
+              if (
+                !copy ||
+                copy.size !== bytes.length ||
+                (await sha256Hex(new Uint8Array(await copy.arrayBuffer()))) !==
+                  digest
+              )
+                throw Error();
+            }
+            ready.add(id);
+          };
           const prior = await window.callShare("readDetailPart", {
             id,
             index: 0,
           });
           if (prior.status === 200 && prior.digest === digest) {
-            ready.add(id);
+            await confirm();
             continue;
           }
           if (prior.status !== 404) throw Error();
@@ -94,7 +138,7 @@ function mountDetailRestore(nav, data) {
               bytes: btoa(text),
             });
             if (result.status !== 200) throw Error();
-            if (offset + 45000 >= bytes.length) ready.add(id);
+            if (offset + 45000 >= bytes.length) await confirm();
           }
         }
       }

@@ -22,8 +22,10 @@ jobs:
         shell: bash
         run: |
           set -eu
-          for dir in spin-draw tools/five/legacy tools/five/share
+          for dir in spin-draw tools/five/legacy tools/five/share tools/five/standard
           do
             npm ci --prefix "$dir" --ignore-scripts --include=dev --no-fund
           done
           python3 tools/five/verify.py "$RUNNER_TEMP/five-clients.zip" "$RUNNER_TEMP/build"
+      - name: Compare all five projects through the standard Fungi builder
+        run: node tools/five/standard/build.mjs "$RUNNER_TEMP/build"

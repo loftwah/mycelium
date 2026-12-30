@@ -16,17 +16,20 @@ Sign in to your own Oyster host, then open an app. Save your work before closing
 
 ## Recover a private build
 
-Start in a fresh checkout of the private release tag with Node 24.21, npm, Python 3.11 or newer, Git and GitHub CLI. The asset download stays private. Keep [notices](notices/README.md) and the original bundled licences with the packages.
+Start in a fresh checkout of private main with Node 24.21, npm, Python 3.11 or newer, Git and GitHub CLI. The asset download stays private. Keep [notices](notices/README.md) and the original bundled licences with the packages.
 
 ```sh
 out="$(mktemp -d)"
 gh release download private-five-0.1 --repo loftwah/mycelium --pattern five-clients.zip --dir "$out"
-for dir in spin-draw tools/five/legacy tools/five/share
+for dir in spin-draw tools/five/legacy tools/five/share tools/five/standard
 do
   npm ci --prefix "$dir" --ignore-scripts --include=dev --no-fund
 done
 python3 tools/five/verify.py "$out/five-clients.zip" "$out/build"
+node tools/five/standard/build.mjs "$out/build"
 ```
+
+The second command builds five private Git projects in `$out/build/standard`. Each contains the prepared client and any backend source. Keep them private. Building needs registry access. The Fungi CLI skips installed modules when it copies the source. A frozen pnpm lockfile and a single Zod version reproduce the member services. Paperwork needs neither. The check compares the complete artifact digest against the maintained package and verifies every referenced file. A passing comparison establishes build compatibility. Team transfer, installation and feature acceptance remain separate checks in #41.
 
 The verifier checks the archive before extraction. It rebuilds Spin’s session and wheel code and Share’s gallery from pinned modules and a private snapshot. It compares every asset, declaration and root digest for both SDK versions. A new modern release ID is expected. The three remaining clients and much of the shell and media are captured assets. Rebuilding these packages does not recreate all five upstream services.
 

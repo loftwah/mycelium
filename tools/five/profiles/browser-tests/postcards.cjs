@@ -45,7 +45,25 @@ async function open(engine, id, width) {
   });
   p.setDefaultTimeout(4000);
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.exposeFunction("profileMethod", call(id));
+  let lost = false,
+    offline = Boolean(process.env.DROP_RECEIPT);
+  await p.exposeFunction("profileMethod", async (method, input) => {
+    if (method === "postcardReceipt" && offline && lost) {
+      offline = false;
+      throw Error("Offline during receipt check");
+    }
+    const reply = await call(id)(method, input);
+    if (
+      id === "two" &&
+      !lost &&
+      (method === "submitPostcard" || method === "finishPostcard") &&
+      reply.status === 200
+    ) {
+      lost = true;
+      throw Error("Lost write reply");
+    }
+    return reply;
+  });
   await p.route("**/*", (r) => {
     const url = new URL(r.request().url());
     if (url.host !== "oyster.example.test") return r.abort();
@@ -123,7 +141,18 @@ const see = (p, text) =>
   });
   await b.locator(".lk-guest details form input[type=checkbox]").tap();
   await b.getByRole("button", { name: "Send for review" }).first().tap();
+  if (process.env.DROP_RECEIPT) {
+    await see(b, "Keep this reference");
+    await b.getByRole("button", { name: "Send for review" }).first().tap();
+  }
   await see(b, "Sent for review");
+  await b.getByText("Check a postcard submission").tap();
+  const reference = await b.getByLabel("Submission reference").inputValue();
+  assert.match(reference, /^[a-f0-9-]{36}$/);
+  await click(b, "Check receipt");
+  await see(b, "Received for review");
+  assert.equal(db.prepare("SELECT count(*) n FROM lk_postcards").get().n, 1);
+  console.log("PASS lost write reply, receipt lookup, one saved card");
   await click(a, "Review postcards");
   await click(a, "Approve");
   await click(b, "Refresh");

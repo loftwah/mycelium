@@ -1,3 +1,4 @@
+import { prepareReceipts, fingerprint, recorded, receipt } from "./receipts";
 import { encode, stride } from "./postcard-parts.mjs";
 import {
   stage,
@@ -21,6 +22,7 @@ const list = z.strictObject({
   before: z.number().int().positive(),
 });
 const send = z.strictObject({
+  operationId: id.optional(),
   handle,
   invite: id,
   author: z.string().trim().max(60),
@@ -97,6 +99,18 @@ async function run(sql: any, caller: any, op: string, p: any) {
     );
     return ok({ state });
   }
+  if (op === "receipt") {
+    const entry = recorded(sql, me, p.operationId);
+    return ok(
+      entry && entry.handle === p.handle
+        ? {
+            operationId: p.operationId,
+            outcome: "completed",
+            receipt: receipt(entry.id, p.operationId),
+          }
+        : { operationId: p.operationId, outcome: "not-recorded" },
+    );
+  }
   if (op === "cancel") return discard(sql, me, p.transfer);
   if (op === "photo") {
     const chunk = photo(sql, me, p);
@@ -126,6 +140,7 @@ async function run(sql: any, caller: any, op: string, p: any) {
       return fail(400, "Choose a valid PNG up to 1 MiB.");
     }
   }
+  const digest = p.operationId ? await fingerprint(p, upload ?? p.png) : null;
   // Resolve visibility after decoding. No asynchronous work between lookup and write.
   const profile =
     exists(sql, "lk_profiles") &&
@@ -185,6 +200,15 @@ async function run(sql: any, caller: any, op: string, p: any) {
         : "open";
   if (op === "send" || op === "finish" || op === "stage") {
     if (!invite || invite !== p.invite) return unavailable();
+    if (p.operationId) {
+      const prev = recorded(sql, me, p.operationId);
+      if (prev) {
+        if (upload) discard(sql, me, p.transfer);
+        if (prev.handle !== p.handle || prev.body_digest !== digest)
+          return fail(409, "That reference belongs to a different submission.");
+        return ok(receipt(prev.id, p.operationId));
+      }
+    }
     if (state === "full") {
       if (op === "finish") discard(sql, me, p.transfer);
       return fail(
@@ -195,9 +219,10 @@ async function run(sql: any, caller: any, op: string, p: any) {
     if (op === "stage") return store(sql, me, p);
     if (op === "finish" && assembled(sql, me, p) !== upload)
       return fail(409, "Upload cancelled or already submitted.");
+    prepareReceipts(sql);
     const postcardId = crypto.randomUUID();
     sql.exec(
-      "INSERT INTO lk_postcards(id,owner,visitor,handle,author,caption,png,state,revision,history) VALUES(?,?,?,?,?,?,?,'pending',1,?)",
+      "INSERT INTO lk_postcards(id,owner,visitor,handle,author,caption,png,state,revision,history,operation_id,body_digest) VALUES(?,?,?,?,?,?,?,'pending',1,?,?,?)",
       postcardId,
       owner,
       me,
@@ -206,9 +231,11 @@ async function run(sql: any, caller: any, op: string, p: any) {
       p.caption,
       png,
       JSON.stringify([["pending", now()]]),
+      p.operationId ?? null,
+      digest,
     );
     if (upload) discard(sql, me, p.transfer);
-    return ok({ id: postcardId, status: "pending" });
+    return ok(receipt(postcardId, p.operationId));
   }
   if (p.review && owner !== me) return unavailable();
   const result: any = {
@@ -256,7 +283,8 @@ const method = (op: string, input: z.ZodType, description: string) =>
   defineAppMethod({
     description,
     hidden: true,
-    effect: op === "list" || op === "photo" ? "read" : "write",
+    effect:
+      op === "receipt" || op === "list" || op === "photo" ? "read" : "write",
     requires: [],
     input,
     output: z.strictObject({
@@ -268,6 +296,11 @@ const method = (op: string, input: z.ZodType, description: string) =>
       run(context.ctx.storage.sql, caller, op, input.parse(p)),
   });
 export const guestMethods = {
+  postcardReceipt: method(
+    "receipt",
+    z.strictObject({ handle, operationId: id }),
+    "Check your own postcard submission reference.",
+  ),
   stagePostcard: method(
     "stage",
     stage.extend({ handle }),

@@ -1,3 +1,4 @@
+import { receipts } from "./receipts.mjs";
 import { deletion } from "./deletion.mjs";
 import { capacity } from "./capacity.mjs";
 import { fullPhoto } from "./full-photo.mjs";
@@ -25,6 +26,7 @@ export async function postcards(call, member, agent, armed, data, db) {
     consent: true,
     png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==",
   };
+  await receipts(db, call, send, visitor, member, agent);
   await deletion(db, call, send, visitor, get, member);
   await capacity(db, call, send, visitor, get, member);
   assert.equal(

@@ -1,5 +1,5 @@
 import { compose } from "./here-there/mount.js";
-import { upload, download } from "./postcard-client.mjs";
+import { lookup, upload, download } from "./postcard-client.mjs";
 import css from "./guest.css";
 const style = document.createElement("style");
 style.textContent = css;
@@ -42,7 +42,13 @@ export function guestbook(ui, handle, version) {
     if (r.status !== 200) throw { friendly: r.error, status: r.status };
     return JSON.parse(r.data);
   }
-  let editor;
+  let editor,
+    reference = "";
+  function remember(value) {
+    reference = value;
+    const field = root.querySelector("[data-submission]");
+    if (field) field.value = value;
+  }
   ui.panel.addEventListener("close", () => editor?.abort(), { once: true });
   async function load(message = "") {
     editor?.abort();
@@ -200,6 +206,51 @@ export function guestbook(ui, handle, version) {
       root.append(el("p", "This guestbook is full. Try again later."));
     if (state === "paused")
       root.append(el("p", "Postcard submissions are paused."));
+    if (!review) {
+      const panel = el("details");
+      const field = el("input");
+      field.dataset.submission = "";
+      field.value = reference;
+      field.autocomplete = "off";
+      field.maxLength = 36;
+      const label = el("label", "Submission reference");
+      label.append(field);
+      const result = el("output");
+      result.setAttribute("role", "status");
+      field.oninput = () => {
+        reference = field.value;
+        result.textContent = "";
+      };
+      const check = button("Check receipt", async () => {
+        const id = field.value.trim().toLowerCase();
+        note.textContent = "";
+        if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+          result.textContent =
+            "Enter the reference shown when you sent the postcard.";
+          return;
+        }
+        field.disabled = true;
+        result.textContent = "Checking…";
+        try {
+          const found = await lookup(call, handle, id);
+          result.textContent = found
+            ? "Received for review. This receipt confirms delivery only."
+            : "No receipt found for this account and guestbook. Check again before resending.";
+        } catch {
+          result.textContent =
+            "Couldn’t check the receipt. Keep your reference and try again.";
+        } finally {
+          field.disabled = false;
+        }
+      });
+      panel.append(
+        el("summary", "Check a postcard submission"),
+        label,
+        check,
+        result,
+      );
+      root.append(panel);
+    }
     if (!invite || review) return;
     const form = el("form");
     const field = (text, type, max) => {
@@ -234,6 +285,7 @@ export function guestbook(ui, handle, version) {
     stop.type = "button";
     stop.hidden = true;
     form.append(stop);
+    const uncertain = new Map();
     form.onsubmit = (e) => {
       e.preventDefault();
       run(async () => {
@@ -247,6 +299,16 @@ export function guestbook(ui, handle, version) {
         };
         if (!payload.caption)
           throw { friendly: "Add a message or photo description." };
+        // An explicit retry of an uncertain submission must keep its original
+        // identity. The backend also checks the actual bytes before replay.
+        const key = JSON.stringify([
+          payload.author,
+          payload.caption,
+          file?.name,
+          file?.size,
+          file?.lastModified,
+        ]);
+        if (uncertain.has(key)) payload.operationId = uncertain.get(key);
         const controller = new AbortController();
         const abort = () => controller.abort();
         ui.panel.addEventListener("close", abort, { once: true });
@@ -254,7 +316,7 @@ export function guestbook(ui, handle, version) {
         const controls = [author, caption, photo, consent, send];
         controls.forEach((c) => (c.disabled = true));
         try {
-          await upload(
+          const receipt = await upload(
             call,
             payload,
             file,
@@ -269,6 +331,14 @@ export function guestbook(ui, handle, version) {
               note.textContent = "Checking your postcard…";
             },
           );
+          uncertain.delete(key);
+          remember(receipt.operationId);
+        } catch (e) {
+          if (e.operationId) {
+            uncertain.set(key, e.operationId);
+            remember(e.operationId);
+          }
+          throw e;
         } finally {
           ui.panel.removeEventListener("close", abort);
           stop.hidden = true;
@@ -276,12 +346,14 @@ export function guestbook(ui, handle, version) {
         }
         form.reset();
         note.textContent =
-          "Sent for review. Only the owner can feature your postcard.";
+          "Sent for review. Only the owner can feature your postcard. Submission reference " +
+          reference +
+          ".";
         note.scrollIntoView({ block: "nearest" });
       });
     };
     editor = new AbortController();
-    compose(root, call, handle, invite, editor.signal);
+    compose(root, call, handle, invite, editor.signal, remember);
     const extra = el("details");
     extra.append(el("summary", "Send a finished PNG or a plain message"), form);
     root.append(extra);

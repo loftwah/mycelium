@@ -106,7 +106,10 @@ export async function fullPhoto(call, member, visitor, agent, send, db) {
         retry = true;
         throw Error("Lost response");
       }
-      if (n === "finishPostcard") ref = p;
+      if (n === "finishPostcard") {
+        ref = p;
+        throw Error("Lost final receipt");
+      }
       return reply;
     },
     payload,
@@ -116,6 +119,13 @@ export async function fullPhoto(call, member, visitor, agent, send, db) {
     noop,
   );
   assert(retry);
+  const recovered = await guest("postcardReceipt", {
+    handle: send.handle,
+    operationId: ref.operationId,
+  });
+  assert.equal(recovered.outcome, "completed");
+  assert.equal(recovered.receipt.id, (await get(true)).id);
+  console.log("PASS lost final receipt recovered for 1 MiB photo");
   assert.equal((await call("finishPostcard", ref, visitor)).status, 409);
   const pending = await get(true);
   assert.equal(pending.state, "pending");

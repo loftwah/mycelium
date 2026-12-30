@@ -8,7 +8,7 @@ function pngBlob(value) {
   const bytes = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
   return new Blob([bytes], { type: "image/png" });
 }
-export function compose(root, call, handle, invite, signal) {
+export function compose(root, call, handle, invite, signal, remember) {
   const host = document.createElement("div");
   host.dataset.theme =
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -63,8 +63,17 @@ export function compose(root, call, handle, invite, signal) {
         () => {},
         () => {},
       );
+      remember(receipt.operationId);
       return Response.json(receipt);
     } catch (error) {
+      if (error.operationId) {
+        remember(error.operationId);
+        return Response.json({
+          outcome: "unknown",
+          id: error.operationId,
+          message: "Check this reference under Check a postcard submission.",
+        });
+      }
       if (error.status >= 400 && error.status < 500)
         return Response.json(
           { error: error.friendly },

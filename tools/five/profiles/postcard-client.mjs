@@ -12,6 +12,40 @@ async function group(start, total, work) {
   const failure = result.find((x) => x.status === "rejected");
   if (failure) throw failure.reason;
 }
+export async function lookup(call, handle, operationId) {
+  const row = await call("postcardReceipt", { handle, operationId });
+  if (row?.operationId !== operationId) throw interrupted();
+  if (row.outcome === "not-recorded") return null;
+  if (
+    row.outcome === "completed" &&
+    row.receipt?.operationId === operationId &&
+    row.receipt.status === "pending" &&
+    row.receipt.id
+  )
+    return row.receipt;
+  throw interrupted();
+}
+async function commit(call, method, data) {
+  const operationId = data.operationId ?? crypto.randomUUID();
+  try {
+    const row = await call(method, { ...data, operationId });
+    if (row?.operationId !== operationId || !row.id || row.status !== "pending")
+      throw interrupted();
+    return row;
+  } catch (e) {
+    if (e?.status >= 400 && e.status < 500) throw e;
+    // Only read after an uncertain write. Repeating a write could duplicate a card.
+    try {
+      const found = await lookup(call, data.handle, operationId);
+      if (found) return found;
+    } catch {}
+    throw {
+      operationId,
+      friendly:
+        "Keep this reference and check it before sending again. " + operationId,
+    };
+  }
+}
 export async function upload(
   call,
   payload,
@@ -26,7 +60,7 @@ export async function upload(
   check(signal);
   if (png.length <= stride) {
     committing();
-    return call("submitPostcard", { ...payload, png });
+    return commit(call, "submitPostcard", { ...payload, png });
   }
   const transfer = crypto.randomUUID(),
     total = Math.ceil(png.length / stride);
@@ -59,8 +93,9 @@ export async function upload(
     }
     check(signal);
     committing();
-    return await call("finishPostcard", { ...payload, transfer });
+    return await commit(call, "finishPostcard", { ...payload, transfer });
   } catch (e) {
+    if (e?.operationId) throw e;
     try {
       await call("cancelPostcard", { transfer });
     } catch {

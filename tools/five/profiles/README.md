@@ -62,6 +62,14 @@ Open a visible profile by handle. Choose **Here / there · Postcards**. Only tha
 
 Postcards belong to a member and handle. A different member claiming the same handle receives an empty guestbook. Hiding the profile also hides the guestbook. Showing it again under the same account and handle restores featured postcards. Withdraw individual postcards before hiding to keep them off future versions. Pausing submissions leaves existing postcards visible. Rejection and withdrawal clear the stored picture. The separate guestbook retains messages, member references and review history, even if the collection draft is cleared. Collection exports and agent reads omit postcards.
 
+### Check a submission
+
+Keep the submission reference. Open **Check a postcard submission** on the same profile with the same membership. Enter the reference and choose **Check receipt**. A receipt confirms the original submission. It reveals neither the picture nor the moderation decision. It remains valid after deletion.
+
+If a write loses its reply, both forms look up the reference without repeating the write. If the lookup also fails, keep the reference before leaving the page. The finished PNG and message form reuses the same reference when you retry unchanged in that form. The original editor asks you to check before resending. After a reload, check the reference manually. A missing receipt can mean the first request is still in progress.
+
+These checks cover the private member adapter. The separate Guestbook provider contract, public codes and cross-service reconciliation remain open.
+
 ## Unreleased editor and transfer work
 
 The original [Here / there editor](https://github.com/loftwah/app-composer-guestbook/tree/a332a106a8193a1b7381c8c871d0c165e21f3199/src) supplies the form, image placement, postcard renderer, photo validation and PNG encoder. This directory includes its MIT code and original station illustration. The private adapter mounts the workbench inside a profile, isolates the styles and hands the finished card to the signed-in member transport. The current invitation authenticates a member. The original visitor code, public wall and separate provider remain open in [#57](https://github.com/loftwah/mycelium/issues/57).

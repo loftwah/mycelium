@@ -12,6 +12,8 @@ import {resolve,join} from 'node:path'
 import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {bundle} from './tools.mjs'
+import routes from './paired/stage.cjs'
+const paired=process.argv[4]==='paired'
 const here=import.meta.dirname,authority=join(here,'../authority')
 const [assets,root]=process.argv.slice(2,4).map(x=>resolve(x))
 process.env.ORIGINALS=assets
@@ -25,7 +27,7 @@ function insert(src,needle,addition){
 }
 mkdirSync(root)
 const run=(script,...args)=>execFileSync(process.execPath,[script,...args],{cwd:script==='spin-build.cjs'?join(authority,'ui'):authority,stdio:'inherit'})
-for(const edition of process.argv.length===4?['spin','share']:process.argv.slice(4)){
+for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','share']:process.argv.slice(4)){
  const review=['reviews','sheets'].includes(edition),name=review?'share':edition
  assert(['spin','share'].includes(name))
  const spin=name==='spin',out=join(root,name),source=join(assets,'projects',name)
@@ -33,7 +35,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
  const backend=spin||review?join(out,'backend'):join(here,'../live/backend')
  if(spin){run('prepare.mjs',backend);stageKeeps(backend)}
  if(review)prepare(backend,data)
- if(edition==='sheets'){installArchive(backend,data);buildReactions(backend,data)}
+ if(edition==='sheets'){installArchive(backend,data);buildReactions(backend,data);if(paired)routes.backend(backend)}
  for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
   const client=join(out,mode+'-client'),ui=join(client,'bundle')
   mkdirSync(client)
@@ -49,9 +51,9 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
      assert(/^[a-z0-9-]+$/.test(assetId)&&thumb.endsWith('.webp'))
      copyFileSync(join(assets,'projects/share/bundle',thumb),join(dir,assetId+'.webp'))
    }
-   stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards')}
+   stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards',...(paired?['paired']:[]))}
   else {
-   const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
+   const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(paired?routes.share(read(join(here,'share.js'))):read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)
    execFileSync(process.execPath,['--check',join(ui,'gallery.js')])
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
@@ -59,13 +61,19 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   const html=join(ui,'index.html')
   writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
   const pictures=read(join(here,'pictures.js')).replace('/*pictureIndex*/ []',()=>JSON.stringify(previews.map(({id,size,sha,ext})=>[id,[size,sha,ext]])))
-  writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');'),Buffer.from(pictures)]):boardTools)
+  writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');'),Buffer.from(paired?routes.pictures(pictures):pictures)]):boardTools)
   if(edition==='sheets'){
    const file=join(client,'package.json'),pkg=JSON.parse(read(file))
    pkg.fungi.app.storage=[{key:'archive-view',scopes:['member'],maxBytes:4096}]
    writeFileSync(file,JSON.stringify(pkg,null,2)+'\n')
   }
-  run('make-bridge.mjs',sdk,join(ui,'bridge.js'),name,edition)
-  run('pack.mjs',client,backend,join(out,mode),sdk)
+  const args=paired?['paired']:[]
+  if(paired){
+    const file=join(client,'package.json'),pkg=JSON.parse(read(file))
+    Object.assign(pkg.fungi.app,routes.declaration(name))
+    writeFileSync(file,JSON.stringify(pkg,null,2)+'\n')
+  }
+  run('make-bridge.mjs',sdk,join(ui,'bridge.js'),name,edition,...args)
+  run('pack.mjs',client,backend,join(out,mode),sdk,...args)
  }
 }

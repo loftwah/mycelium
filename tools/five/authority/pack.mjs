@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 process.umask(0o077);
 assert.equal(
   process.argv.length,
-  6,
+  process.argv[6]==="paired"?7:6,
   "node pack.mjs <project> <backend-sources> <new-output> <installed-sdk-project>",
 );
 const [app, backend, out, sdk] = process.argv.slice(2).map((v) => resolve(v));
@@ -47,12 +47,15 @@ const nine = pkg.name === "top-nine";
 if (!nine && !share && !profile && !drawing) assert.equal(pkg.name, "maestro-spin");
 const meta = pkg.fungi;
 assert.equal(meta.appId, nine ? "app_u4weryvfuerjwxcvdbsxs" : drawing ? "app_0zl0yab6f91rrr2ehloi5" : profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
+const paired=process.argv[6]==="paired"
+if(paired) assert(["maestro-share","maestro-spin"].includes(pkg.name))
+const expectedRoute=paired?(share?{capabilities:["apps.open"]}:{capabilities:["apps.call"],calls:[{appId:"app_fxsvb3ot0qo5x9kxw42gx",methods:["boardPreview"]}]}):{capabilities:[]}
 assert.deepEqual(meta.app, {
   displayName: nine ? "Your Top Nine" : drawing ? "LDraw" : profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
   icon: nine ? "allApps" : "fungi",
   roles: [],
   handlers: [],
-  capabilities: [],
+  ...expectedRoute,
   ...(share && meta.app.storage ? {storage:[{key:"archive-view", scopes:["member"], maxBytes:4096}]} : {}),
 });
 assert.equal(meta.build.kind, "bundled-html");
@@ -242,7 +245,8 @@ const api = Object.fromEntries(
   }),
 );
 assert(Object.keys(api).length > 0);
-assert.deepEqual(root.declaration.capabilities, []);
+assert.deepEqual(root.declaration.capabilities, expectedRoute.capabilities);
+if(paired)assert.deepEqual(root.declaration.calls,expectedRoute.calls);
 assert.deepEqual(root.declaration.storage,meta.app.storage);
 assert.equal(git("status", "--porcelain"), "");
 const receipt = {

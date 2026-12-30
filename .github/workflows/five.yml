@@ -29,3 +29,5 @@ jobs:
           python3 tools/five/verify.py "$RUNNER_TEMP/five-clients.zip" "$RUNNER_TEMP/build"
       - name: Compare all five projects through the standard Fungi builder
         run: node tools/five/standard/build.mjs "$RUNNER_TEMP/build"
+      - name: Compare the paired Spin and Share releases
+        run: node tools/five/standard/build.mjs "$RUNNER_TEMP/build" --paired

@@ -88,6 +88,30 @@ let step = "open",
     assert.equal(await g.getAttribute("[data-spin]", "data-display"), mode);
     console.log("PASS same account WebKit, exact commitment and display");
     step = "finish";
+    if (process.env.CHECK_BOARD_PICTURES === "1") {
+      const thumbs = require("../catalogue/previews.json");
+      const images = g.locator("nav[data-board-choices] img");
+      assert.equal(await images.count(), board.records.length);
+      for (const [i, { id }] of board.records.entries()) {
+        const image = images.nth(i);
+        await image.evaluate((img) => img.decode());
+        const row = thumbs.find((x) => x.id === id);
+        if (row)
+          assert.equal(
+            require("crypto")
+              .createHash("sha256")
+              .update(
+                Buffer.from(
+                  (await image.getAttribute("src")).split(",")[1],
+                  "base64",
+                ),
+              )
+              .digest("hex"),
+            row.sha,
+          );
+      }
+      console.log("PASS bookmark restored exact thumbnail bytes through Share");
+    }
     assert.match(
       await g.innerText("#board-status"),
       /Share (board restored|references active)/,
@@ -127,11 +151,16 @@ let step = "open",
     step = "forget";
     await browse();
     const saved = await y.call("keptDraws", {});
-    assert.deepEqual(saved.items.map((item) => item.id), [id]);
-    await g.getByRole("button", {
-      name: "Forget " + saved.items[0].question + " " + id.slice(0, 8),
-      exact: true,
-    }).click();
+    assert.deepEqual(
+      saved.items.map((item) => item.id),
+      [id],
+    );
+    await g
+      .getByRole("button", {
+        name: "Forget " + saved.items[0].question + " " + id.slice(0, 8),
+        exact: true,
+      })
+      .click();
     await g.getByText(/No kept draws/).waitFor();
     assert.deepEqual((await y.call("keptDraws", {})).items, []);
     assert.equal(

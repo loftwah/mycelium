@@ -146,3 +146,31 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
             result[k]!=base[k] for k in base if k not in ('releaseId','releaseDigest','sourceRevision')):
         raise ValueError(f'Share archive sheet mismatch for {mode}')
     print('Verified Share contact sheets',mode,digest,flush=True)
+
+# Build the two App releases that use the host's cross-App navigation contract.
+# Keep the existing file-only releases reproducible without new grants.
+node(here/'boards','build.mjs',src,out/'paired','paired')
+node(here/'catalogue','test.mjs',out/'paired/share/backend','paired')
+routes=json.loads((here/'boards/paired/pins.json').read_bytes())
+for app,baseline in [('spin','boards'),('share','sheets')]:
+    for mode in ['legacy','modern']:
+        directory=out/'paired'/app/mode
+        receipt=json.loads((directory/'receipt.json').read_bytes())
+        base=json.loads((out/baseline/app/mode/'receipt.json').read_bytes())
+        dist=directory/'dist'
+        ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']
+        declaration=json.loads((dist/'artifacts'/ref.split(':')[1]).read_bytes())['declaration']
+        if app=='spin':
+            expected_calls=[{'appId':'app_fxsvb3ot0qo5x9kxw42gx','methods':['boardPreview']}]
+            if receipt['backend']!=base['backend']:
+                raise ValueError('Paired Spin backend changed')
+        else:
+            expected_calls=[]
+            base['api']['boardPreview']='read'
+            if not declaration['api']['methods']['boardPreview'].get('hidden'):
+                raise ValueError('Thumbnail method must stay hidden')
+        if receipt['capabilities']!=['apps.call' if app=='spin' else 'apps.open'] or declaration.get('calls',[])!=expected_calls:
+            raise ValueError('Unexpected App permissions')
+        if receipt['releaseDigest']!=routes[app][mode] or any(receipt[k]!=base[k] for k in ['appId','deps','assets','api']):
+            raise ValueError(f'Paired build changed for {app} {mode}')
+        print('Verified paired App',app,mode,receipt['releaseDigest'],flush=True)

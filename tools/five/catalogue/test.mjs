@@ -57,19 +57,33 @@ assert.equal((await get()).status, 404);
 assert.equal((await put(0)).status, 200);
 assert.equal((await get()).bytes, parts[0].toString("base64"));
 // Completed previews should not inflate the list of installed originals.
+const paired = process.argv[3] === "paired";
+const thumbnail = (caller = member) =>
+  archive(sql, caller, "boardPreview", { digest, index: 0 });
+assert.equal((await thumbnail()).status, 404);
 const proof = sources.get(digest);
 proof.previewSlots = [0, previewCount - 1];
+if (paired) {
+  assert.equal((await thumbnail()).bytes, parts[0].toString("base64"));
+  assert.equal((await thumbnail({ ...owner, workflow: {} })).status, 403);
+  assert.equal(
+    (await thumbnail({ ...owner, actor: { kind: "agent" } })).status,
+    403,
+  );
+}
 assert.deepEqual((await list(member)).ready, []);
 assert.equal(
   (await list(member)).previews,
   "1" + "0".repeat(previewCount - 2) + "1",
 );
 db.exec("delete from share_archive_data_v1 where idx=0");
+assert.equal((await thumbnail()).status, 404);
 assert.equal((await list(member)).previews, "0".repeat(previewCount));
 assert.equal((await get()).status, 404);
 assert.equal((await put(0)).status, 200);
 assert.equal((await get()).bytes, parts[0].toString("base64"));
 sources.delete(digest);
+assert.equal((await thumbnail()).status, 404);
 assert.equal((await list(member)).previews, "0".repeat(previewCount));
 assert.equal((await get()).status, 404);
 assert.equal((await put(1)).status, 404);

@@ -2,6 +2,7 @@ const fs=require('fs'),esbuild=require('../../legacy/node_modules/esbuild'),home
 const dir=require('path').resolve(process.argv[2]||'bundle')+'/';fs.mkdirSync(dir,{recursive:true})
 const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<script>')[1].split('</script>')[0].replaceAll('../../browser/','./')
 let actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
+if(process.argv[4]==='paired')actions=require('../../boards/paired/stage.cjs').spin(actions)
 let member=fs.readFileSync('member.js','utf8')
 if(process.argv[3]==='boards'){
  // Finished receipts and member records carry no archive IDs. Clear the association
@@ -22,7 +23,7 @@ if(process.argv[3]==='boards'){
  const rendered="render(next)\n  memberStatus.textContent="
  if(member.split(resume).length!==2||member.split(rendered).length!==2)throw Error('Review the saved draw adapter')
  member=member.replace(resume,"byId('resume-member').onclick=()=>openMember()\nconst openMember=board=>transfer(async()=>{")
-  .replace(rendered,'restoreBoard({session:next,slots,board});'+rendered)
+  .replace(rendered,(process.argv[4]==='paired'?'await ':'')+'restoreBoard({session:next,slots,board});'+rendered)
 
 }
 let html=fs.readFileSync('../../spin/start.html','utf8')

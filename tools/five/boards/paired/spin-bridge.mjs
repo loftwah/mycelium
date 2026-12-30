@@ -1,0 +1,39 @@
+import { appsCall } from "@fungi.computer/agar/apps";
+window.fetchBoardPart = async (digest, index) => {
+  const { capabilities } = await connected;
+  return capabilities
+    .require(appsCall)
+    .call(
+      "app_fxsvb3ot0qo5x9kxw42gx",
+      "boardPreview",
+      JSON.stringify({ digest, index }),
+    );
+};
+connected
+  .then((app) => {
+    const seen = new Set();
+    function receive({ openRequest: q }) {
+      if (
+        q?.kind !== "navigate" ||
+        !q.requestId ||
+        seen.has(q.requestId) ||
+        !window.receiveSpinBoard
+      )
+        return;
+      seen.add(q.requestId);
+      window.receiveSpinBoard(q.params);
+    }
+    const current = () => receive(app.context.get());
+    const off = app.context.subscribe(current);
+    window.addEventListener("spin-board-ready", current);
+    window.addEventListener(
+      "pagehide",
+      () => {
+        off();
+        window.removeEventListener("spin-board-ready", current);
+      },
+      { once: true },
+    );
+    current();
+  })
+  .catch(() => {});

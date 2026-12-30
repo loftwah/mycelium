@@ -14,10 +14,15 @@ import {
 } from "./node_modules/@fungi.computer/oyster/dist/host.js";
 
 process.umask(0o077);
-assert.equal(process.argv.length, 3, "Pass the verified recovery directory");
+const paired = process.argv[3] === "--paired";
+assert.equal(
+  process.argv.length,
+  paired ? 4 : 3,
+  "Pass the verified recovery directory",
+);
 const here = import.meta.dirname,
   input = resolve(process.argv[2]),
-  out = join(input, "standard");
+  out = join(input, paired ? "standard-paired" : "standard");
 const read = (p) => JSON.parse(readFileSync(p));
 const modules = join(here, "node_modules");
 const env = {
@@ -31,19 +36,26 @@ const env = {
 };
 mkdirSync(out);
 const checks = {};
-for (const [name, path, pin] of [
-  ["Spin", "boards/spin", "boards"],
-  ["Share", "sheets/share", "sheets"],
-  ["Linkarooie", "collection", "profiles"],
-  ["LDraw", "drawings", "drawings"],
-  ["Paperwork", "paperwork-fonts", "forms"],
-]) {
+for (const [name, path, pin] of paired
+  ? [
+      ["Spin", "paired/spin", "boards/paired"],
+      ["Share", "paired/share", "boards/paired"],
+    ]
+  : [
+      ["Spin", "boards/spin", "boards"],
+      ["Share", "sheets/share", "sheets"],
+      ["Linkarooie", "collection", "profiles"],
+      ["LDraw", "drawings", "drawings"],
+      ["Paperwork", "paperwork-fonts", "forms"],
+    ]) {
   const base = join(input, path, "modern"),
     paper = name === "Paperwork";
   const src = join(base, paper ? "src" : "source"),
     manifest = read(join(src, "package.json"));
   const pins = read(join(here, "..", pin, "pins.json"));
-  const digest = (pins.spin ? pins.spin : pins).modern;
+  const digest = (
+    paired ? pins[name.toLowerCase()] : pins.spin ? pins.spin : pins
+  ).modern;
   assert.equal(
     manifest.fungi.app.displayName,
     name === "Share" ? "Maestro Share" : name,

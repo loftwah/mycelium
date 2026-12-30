@@ -88,7 +88,7 @@ function mountPaperworkGuide() {
   shadow.append(style, content);
   dialog.append(close, container);
   // The frame permits a release asset read and a local media blob.
-  // Fetch only when the guide reaches the film. Release the blob on close.
+  // Fetch only when the guide reaches the film. Keep only the packaged movie in memory between opens.
   const video = shadow.querySelector("video");
   const source = video.querySelector("source");
   const path = source.getAttribute("src");
@@ -96,22 +96,25 @@ function mountPaperworkGuide() {
   const filmStatus = document.createElement("p");
   filmStatus.setAttribute("role", "status");
   video.after(filmStatus);
-  let objectUrl, request;
+  let objectUrl, request, guideMovie;
   const loadFilm = async () => {
     if (!dialog.open || request || objectUrl) return;
     const controller = new AbortController();
     request = controller;
     filmStatus.textContent = "Loading the guide video…";
     try {
-      const response = await fetch(path, {
-        signal: controller.signal,
-        redirect: "error",
-      });
-      if (!response.ok) throw Error();
-      const blob = await response.blob();
-      if (blob.type !== "video/mp4" || blob.size !== 8706648) throw Error();
-      if (!dialog.open || controller.signal.aborted) return;
-      objectUrl = URL.createObjectURL(blob);
+      if (!guideMovie) {
+        const response = await fetch(path, {
+          signal: controller.signal,
+          redirect: "error",
+        });
+        if (!response.ok) throw Error();
+        const blob = await response.blob();
+        if (blob.type !== "video/mp4" || blob.size !== 8706648) throw Error();
+        if (!dialog.open || controller.signal.aborted) return;
+        guideMovie = blob;
+      }
+      objectUrl = URL.createObjectURL(guideMovie);
       video.src = objectUrl;
       video.load();
       filmStatus.textContent = "";
@@ -147,7 +150,10 @@ function mountPaperworkGuide() {
     if (!dialog.open) releaseFilm();
   });
   dialog.addEventListener("cancel", releaseFilm);
-  window.addEventListener("pagehide", releaseFilm);
+  window.addEventListener("pagehide", () => {
+    releaseFilm();
+    guideMovie = null;
+  });
 
   document.body.append(dialog);
   for (const link of document.querySelectorAll(

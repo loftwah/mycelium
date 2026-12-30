@@ -11,10 +11,44 @@ async function deliverPaperwork(name, data, type = "application/pdf") {
   }
 }
 
+// A host can permit modals but reject the PDF frame. Remember only an
+// enforced refusal of this particular print surface, only in this tab.
+let printFrameBlocked = false;
+const printAdvice =
+  "This workspace blocked the print dialog. Save the PDF and print it from your device.";
+function mountPrintFrame(frame) {
+  if (printFrameBlocked) return;
+  const denied = (event) => {
+    if (
+      event.disposition !== "enforce" ||
+      event.effectiveDirective !== "frame-src" ||
+      (event.blockedURI && !event.blockedURI.startsWith("blob")) ||
+      !frame.isConnected ||
+      frame !== document.getElementById("print-frame")
+    )
+      return;
+    printFrameBlocked = true;
+    frame.remove();
+    const message = document.getElementById("print-advice");
+    if (message) message.textContent = printAdvice;
+    const state = document.getElementById("document-state");
+    if (state.dataset.state === "print") state.title = printAdvice;
+    cleanup();
+  };
+  const cleanup = () =>
+    document.removeEventListener("securitypolicyviolation", denied);
+  document.addEventListener("securitypolicyviolation", denied);
+  setTimeout(cleanup, 5000);
+  document.body.append(frame);
+}
+
 function attachPaperworkPreview(link, name, data, count, showCopy) {
   link.setAttribute("aria-haspopup", "dialog");
   link.onclick = (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    if (
+      !printFrameBlocked &&
+      (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    )
       return;
     event.preventDefault();
     if (!link.isConnected || !link.hasAttribute("href")) return;
@@ -30,6 +64,12 @@ function attachPaperworkPreview(link, name, data, count, showCopy) {
 
 function offerPrintFile(status, name, data, count, showCopy) {
   const preview = status.querySelector("#print-fallback");
+  const advice = document.createElement("span");
+  advice.id = "print-advice";
+  advice.textContent = printFrameBlocked
+    ? printAdvice
+    : status.firstChild.textContent;
+  status.firstChild.replaceWith(advice);
   attachPaperworkPreview(preview, name, data, count, showCopy);
   const save = document.createElement("button");
   save.className = "status-action";

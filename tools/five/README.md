@@ -66,6 +66,20 @@ Use only the [fictional acceptance pack](https://github.com/loftwah/app-composer
 python3 tools/five/forms/check.py "$FIXTURE_DIRECTORY" completed.pdf
 ```
 
+#### Printing from the installed editor
+
+Paperwork first tries to print the completed PDF. If the workspace blocks the PDF frame, choose **Preview print file** to check the pages or **Save PDF for printing** to open the same PDF on your device. After an edit, press Print again to include the change. The app remembers an enforced block only until you leave the tab. [Native printing remains open](https://github.com/loftwah/mycelium/issues/39#issuecomment-8212363809).
+
+Use the private loopback fixture for the blocked-frame test. Set PAPERWORK_HOST to the local Playwright helper that opens the signed-in installation and PAPERWORK_FIXTURES to the original fictional fixture directory. Set BASE to a private directory with the local installation receipt in local.log. The last check requires PyMuPDF and pypdf.
+
+```sh
+node tools/five/forms/print-check.cjs "$BASE" chromium
+node tools/five/forms/print-check.cjs "$BASE" webkit
+python3 tools/five/forms/verify-print.py "$BASE"
+```
+
+The test opens the original guide movie online, closes Help and plays it again offline. The tab keeps the packaged video in memory after a successful load and releases each temporary URL when Help closes. It also checks a refused download, a retry, a second edit and both printed PDF versions. It sends nothing to a printer.
+
 #### Check every page of the mixed form
 
 Run [the Playwright workflow](forms/workflow.cjs) from a disposable signed-in test context. This test disconnects the entire context after opening the fictional form. Give it a fresh, empty Paperwork installation frame and a new output path. It validates the fixture checksums before entering the fictional values. Always close the context after the trial.

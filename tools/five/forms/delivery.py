@@ -28,6 +28,9 @@ def adapt(code):
     replace('dB&&=(URL.revokeObjectURL(dB),``)', 'dB&&=(X(`open-completed`).onclick=null,URL.revokeObjectURL(dB),``)')
     replace('i.download=Q.name.replace(/\\.pdf$/i,``)+`-completed.pdf`,e){',
             'i.download=Q.name.replace(/\\.pdf$/i,``)+`-completed.pdf`,attachPaperworkPreview(X(`open-completed`),i.download,r,Q.viewports.length,qR),e){')
+    replace('e.src=dB,document.body.append(e),$z=!0', 'e.src=dB,mountPrintFrame(e),$z=!0')
+    replace('`The completed PDF is prepared. A print dialog may still need your confirmation.`',
+            '(printFrameBlocked?printAdvice:`The completed PDF is prepared. A print dialog may still need your confirmation.`)')
     # Keep the browser print action and alternate link. The host can save
     # the exact same bytes when a sandbox cannot display a PDF in a new tab.
     replace('Completed PDF prepared for printing. If no print dialog appears, open it and use your browser’s Print action. Paperwork cannot confirm that a printer produced a page.',

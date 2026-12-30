@@ -1,3 +1,4 @@
+import { guestMethods } from "./guest";
 import { z } from "zod";
 import {
   defineAppBackend,
@@ -53,6 +54,7 @@ const method = (
   });
 export const appBackend = defineAppBackend({
   methods: {
+    ...guestMethods,
     loadProfile: method(
       "loadProfile",
       "Open your private profile and current visibility settings.",

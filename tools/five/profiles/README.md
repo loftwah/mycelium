@@ -55,3 +55,11 @@ For checks use Node 24, Playwright and the fictional Poster Club collection supp
     node browser-tests/cards-handoff.cjs RUN remote webkit
 
 Set `CARD_BURST=1` for the first command to request twelve additional copies of the first card ZIP in each browser. Each copy must match the first file byte for byte. The browser may drop a rapid series even after Oyster accepts a save. Card export buttons pause for 350 ms after each request. Check Downloads before closing the editor. If the file is missing, wait a moment and try again.
+
+## Member postcards
+
+Open a visible profile by handle. Choose **Here / there · Postcards**. Only that profile’s owner can choose **Accept postcards**. The invitation lasts until the owner pauses submissions or shows a new profile version. A member can send a message with an optional PNG. The owner reviews each postcard. **Approve** keeps the postcard private. **Feature** makes it visible to other members in this guestbook. **Withdraw** removes it on the next read. Images already viewed or saved by a reader cannot be recalled.
+
+Postcards belong to a member and handle. A different member claiming the same handle receives an empty guestbook. Hiding the profile also hides the guestbook. Showing it again under the same account and handle restores featured postcards. Withdraw individual postcards before hiding to keep them off future versions. Pausing submissions leaves existing postcards visible. Rejection and withdrawal clear the stored picture. The separate guestbook retains messages, member references and review history, even if the collection draft is cleared. Collection exports and agent reads omit postcards.
+
+This private edition accepts up to five pending submissions per member and owner and 9,000 bytes per PNG. Use fictional records. The [App Composer Guestbook](https://github.com/loftwah/app-composer-guestbook/blob/a332a106a8193a1b7381c8c871d0c165e21f3199/src/png.ts) supplies the MIT photo validator. Full-size uploads, the separate provider, public invitations and the rest of [#57](https://github.com/loftwah/mycelium/issues/57) remain open. The browser test uses two simulated members with the actual method handlers. Run it with Playwright on NODE_PATH and pass the built client bundle and a screenshot directory to browser-tests/postcards.cjs.

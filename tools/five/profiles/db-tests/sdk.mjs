@@ -1,3 +1,4 @@
+import { postcards } from "./postcards.mjs";
 import { testSDK } from "./large.mjs";
 import { createRequire } from "node:module";
 import { DatabaseSync } from "node:sqlite";
@@ -67,6 +68,7 @@ for (const dir of process.argv.slice(2)) {
       (await call("readProfile", { handle: "fixture" }, agent)).version,
       2,
     );
+    const recycled = await postcards(call, member, agent, armed, data);
     assert.equal((await call("clearProfile", { version: 2 })).status, 409);
     assert.equal((await call("hideProfile", { version: 2 })).version, 3);
     assert.equal(
@@ -75,6 +77,7 @@ for (const dir of process.argv.slice(2)) {
     );
     assert.equal((await call("clearProfile", { version: 3 })).document, null);
     assert.equal((await call("loadProfile", {})).version, 4);
+    await recycled();
     await testSDK(call);
     console.log(
       "PASS Agar",

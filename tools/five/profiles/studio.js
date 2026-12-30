@@ -1,3 +1,4 @@
+import {guestbook} from './guest.js'
 import {cardPanel} from './cards.js'
 import {blank,validate} from './backend/validate.mjs'
 import './editor.js'
@@ -156,6 +157,7 @@ find.onsubmit=e=>{
  const note=message=>ui.render((root,s)=>{root.append(element('p',{class:'lk-info',role:'status'},s))},message)
  reload.onclick=async()=>{
   if(reload.disabled)return
+  ui.root.parentElement.querySelector('[data-book]')?.remove()
   reload.disabled=true;ui.name.textContent='@'+id
   note('Checking this profile…')
   try{
@@ -164,6 +166,10 @@ find.onsubmit=e=>{
    if(item.status!==200){note(item.status===404?'No profile is currently shared under this handle in Oyster.':'Profile unavailable. Try refreshing.');return}
    ui.name.textContent='@'+id+' · v'+item.version
    ui.render(window.mountReader,item.profile)
+   const book=element('button',{type:'button'},'Here / there · Postcards')
+   book.onclick=()=>guestbook(modal('@'+id+' · Postcards','reader'),id,item.version)
+   ui.root.before(book)
+   book.dataset.book='true'
   }catch{note('Could not check this profile. Try refreshing.')}
   finally{reload.disabled=false}
  }

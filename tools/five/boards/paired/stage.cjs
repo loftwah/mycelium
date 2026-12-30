@@ -168,6 +168,7 @@ exports.share = (s) => {
   );
 };
 exports.spin = (s) => {
+  s = read("invite-display.js") + "\n" + s;
   s = patch(
     s,
     "  function applyArtwork(value) {",
@@ -357,12 +358,42 @@ exports.replay = (s) => {
     "new CustomEvent('wheelmix',{detail:{...checked,preset}})",
   );
 };
-exports.replayEditor = (s) =>
-  patch(
+exports.replayEditor = (s) => {
+  s = patch(
+    s,
+    '  field("open").onclick = () => input.click();',
+    read("invite.js") + '\n  field("open").onclick = () => input.click();',
+  );
+  s = patch(
+    s,
+    "    const { v } = pending;",
+    `    const { v } = pending;
+    const priorDisplay=v.mode?appearance({check:v.mode}):null
+    if(v.mode&&!priorDisplay){note.textContent="Finish the draw before opening an invitation.";return}`,
+  );
+  s = patch(
+    s,
+    "    restoreDraft(v);",
+    `    restoreDraft(v);
+    if(v.mode){previous.display=priorDisplay;appearance(v.mode);previous.appliedMode=JSON.stringify(appearance());address.value=""}`,
+  );
+  s = patch(
+    s,
+    "    if (old.after !== fingerprint()) {",
+    "    if (old.display && old.appliedMode !== JSON.stringify(appearance()) || old.after !== fingerprint()) {",
+  );
+  s = patch(
+    s,
+    "    restoreDraft(old.v, old);",
+    `    restoreDraft(old.v, old);
+    if(old.display)appearance(old.display)`,
+  );
+  return patch(
     s,
     "quickEdit({ preset: 'custom', question: wheel.question, bestOf: wheel.bestOf,",
     "quickEdit({ preset: lookupPack(event.detail.preset)?.id ?? 'custom', question: wheel.question, bestOf: wheel.bestOf,",
   );
+};
 
 // Oyster accepts 1,024 UI files. Keep full-size posters as downloadable
 // JPEGs. Embed the smallest verified WebP covers in one local script.

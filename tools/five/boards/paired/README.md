@@ -12,6 +12,14 @@ Spin declares `apps.call` for one operation, `boardPreview` on Maestro Share. Th
 
 The desktop owner can inspect **Permissions for Spin** and check that the operation targets **Maestro Share**. After changing a switch, use **Save permissions** and check the persisted state. Without the permission a mixed board cannot open directly. The older file route still works with an exported board carrying the pictures. Member bookmarks store references and request pictures again when reopened. They can still reopen the draw without pictures if access is lost.
 
+## Open a Spin invitation
+
+Go to **Edit wheel** or **Edit slots**, expand **Unfinished wheel** and paste the full spin.loftwah.com invitation into **Spin invitation**. Choose **Review invitation**. Check the question, choices, rounds, wheel or slots, play mode and theme. Choose **Replace draft** to load it or **Cancel** to keep your own. **Undo import** restores your previous draft and appearance before another edit.
+
+The editor reads preset links, mixes and custom wheel links locally. It keeps your area and preferences. Anyone with the link can read the choices. A live draw or an artwork board needs its own opening path. This field rejects both.
+
+For a disposable loopback installation with SPIN_HOST configured, run `node boards/paired/invite.cjs /path/to/spin/legacy/receipt.json`. It closes the sender before applying a link in another window and checks that the winner came from the sent choices.
+
 ## Invite someone to play
 
 Before a draw, Share wheel and Share slots open the original Maestro invitation. Anyone who gets the link can read the question and choices, edit their copy and play. Copy link, the QR code and Save Instagram Story all use the same address. A finished draw has its own result sheet. Private draw IDs cannot open a result on the public website.

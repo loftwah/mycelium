@@ -10,6 +10,7 @@ async function run(engine) {
   const label = "Withdrawal check " + crypto.randomUUID().slice(0, 8);
   let owner;
   try {
+    let baseline;
     async function fresh() {
       const { page, f } = await host.open(b, rid);
       assert.equal(new URL(page.url()).origin, "http://127.0.0.1:19625");
@@ -18,6 +19,25 @@ async function run(engine) {
         () => typeof window.receiveShareBoard === "function",
       );
       const press = (s) => f.locator(s).press("Enter");
+      await f.evaluate(() => window.shareArchiveReady);
+      const opened = await f
+        .locator(".gallery-grid [data-artwork-open]")
+        .evaluateAll((links) =>
+          links.map((a) => [
+            a.closest("article").id,
+            a.querySelector("h2").textContent.trim(),
+          ]),
+        );
+      if (!baseline) {
+        assert.equal(opened.length, 24);
+        baseline = opened;
+      } else {
+        assert.deepEqual(opened, baseline);
+        console.log(
+          engine.name(),
+          "PASS fresh window keeps all 24 opening pieces during private upload",
+        );
+      }
       await press("#see-library");
       await f.waitForFunction(
         () => !document.querySelector(".local-browser").inert,

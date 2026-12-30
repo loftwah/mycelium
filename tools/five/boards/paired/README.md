@@ -115,3 +115,11 @@ A live original is visible to members of this installation. An owner can withdra
 Share hides an open live preview when the browser reports that the page is hidden. On return it checks the record again. If the connection fails, **Check again** retries without losing the local selection. If the host confirms that the artwork is gone, Share removes its local card, pin and shortlist entry. The app checks access before adding a live pin or shortlist entry. Save image still checks the record and file parts separately. These checks do not continuously monitor an open page. Use **Refresh library** to update the full list.
 
 For a disposable local owner account, run `node boards/paired/withdraw.cjs /path/to/paired/share/local.log` with SHARE_HOST pointing to the isolated adapter. The test creates and withdraws a fictional chart in each browser. It uses separate windows on one installation, simulated visibility changes, an interrupted lookup and a delayed response. It never uploads a personal file.
+
+## Opening Share
+
+Share opens on the Maestro gallery. A saved archive view can restore its filters and page. Uploading a private image opens the live library for the uploader. Other windows keep their own view.
+
+**Tools** beside Shuffle takes you to the library, shortlist, board and account controls below the grid. **Back to artwork** focuses the first piece, or the search field when the results are empty. Next and Previous move focus to the new page. The Filters count includes project, category, orientation and tag.
+
+Use a fresh account on the isolated installation described above. Run `node boards/paired/layout.cjs /path/to/paired/share/local.log` to check first-row placement against the December 30 Maestro measurements, image decoding, keyboard navigation, filter counts and clearing at desktop and phone widths. Set LAYOUT_PROOF to an existing private directory to capture screenshots. The withdrawal test checks that new windows keep the same first 24 titles and IDs during a private upload.

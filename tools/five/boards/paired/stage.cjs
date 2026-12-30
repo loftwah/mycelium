@@ -6,6 +6,29 @@ function patch(s, key, value) {
   return s.replace(key, () => value);
 }
 exports.gallery = (s) => {
+  // A member's upload must not replace Maestro's opening gallery for everyone.
+  s = patch(
+    s,
+    "    if(liveRows.length&&scope.value==='thumb'&&!shelf&&!q.value)switchScope('live')",
+    "",
+  );
+  s = patch(
+    s,
+    "grid.before(emptyGallery);",
+    "grid.before(emptyGallery);\n" + read("gallery-layout.js"),
+  );
+  s = patch(s, "nav.prepend(panel)", "pager.after(panel)");
+  s = patch(
+    s,
+    "  renderFacets(page, filters);",
+    "  showFilterCount(filters);\n  renderFacets(page, filters);",
+  );
+  for (const turn of [
+    "stack.push(after);after=page.nextAfter",
+    "after=stack.pop()||''",
+  ]) {
+    s = patch(s, turn + ";render()}", turn + ";render();showResults()}");
+  }
   s = patch(
     s,
     "dlg.addEventListener('close',cleanup)",

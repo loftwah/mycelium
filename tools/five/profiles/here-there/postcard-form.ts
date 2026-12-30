@@ -11,6 +11,13 @@ export function postcardForm(submissionBase: string, assetBase: string, codeHint
         <fieldset>
           <legend>Guestbook entry</legend>
           <div class="postcard-grid"><div class="postcard-inputs">
+          <details id="draft-options" hidden>
+            <summary>Keep editing on another device</summary>
+            <p class="small">Save a private file with your message, alias and the whole photo, including cropped edges. Anyone with the file can see them. The file leaves out your permission to share.</p>
+            <button type="button" id="save-draft" class="secondary">Download draft</button>
+            <label>Open a draft on a blank postcard<input id="open-draft" type="file" accept=".json,application/json"></label>
+            <p id="draft-status" role="status" class="small"></p>
+          </details>
           <label>Your message<textarea id="postcard-message" name="caption" maxlength="160" rows="4" required aria-describedby="postcard-message-hint message-count"></textarea></label>
           <p class="small" id="postcard-message-hint">Up to 160 characters. ${ticket ? 'No links or contact details.' : 'Leave out private contact details.'}</p>
           <div class="message-tools">

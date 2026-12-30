@@ -121,3 +121,7 @@
 .lk-reader .lkr-jumps button {font-size:15px}
 .lk-reader .lkr-heading[tabindex] {scroll-margin-top:90px}
 .lk-reader .lkr-heading:focus-visible {outline:3px solid var(--lk-orange); outline-offset:4px}
+.lk-reader .lkr-piece {padding-block:12px; border-bottom:1px solid var(--lk-line)}
+.lk-reader .lkr-piece summary {padding-block:12px; font-weight:600}
+.lk-reader .lkr-piece :is(label,output,p) {display:block; margin-block:12px}
+.lk-reader .lkr-piece :is(select,textarea) {display:block; margin-top:6px; max-width:100%}

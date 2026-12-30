@@ -141,6 +141,47 @@ export async function fullPhoto(call, member, visitor, agent, send, db) {
     owner("reviewPostcard", { id: pending.id, action, revision });
   await change("approve", 1);
   assert.equal((await call("postcardPhoto", part, member)).status, 404);
+  const book = async () =>
+    (await guest("guestPage", { ...page, review: false, guestbook: true }))
+      .item;
+  assert.equal(await book(), undefined);
+  db.exec("SAVEPOINT guest_only");
+  try {
+    assert.equal(
+      (
+        await call(
+          "reviewPostcard",
+          { id: pending.id, action: "list", revision: 2 },
+          visitor,
+        )
+      ).status,
+      404,
+    );
+    await change("list", 2);
+    const listed = await book();
+    assert.equal(await get(false), undefined);
+    assert.equal(
+      await download(guest, listed.photo, false, noop),
+      stripped.toString("base64"),
+    );
+    await change("withdraw", 3);
+    assert.equal(await book(), undefined);
+    assert.equal(
+      (
+        await call(
+          "postcardPhoto",
+          { ...part, revision: 3, review: false },
+          visitor,
+        )
+      ).status,
+      404,
+    );
+    console.log(
+      "PASS private approval, guestbook only, full photo and withdrawn access",
+    );
+  } finally {
+    db.exec("ROLLBACK TO guest_only; RELEASE guest_only");
+  }
   await change("feature", 2);
   const featured = await get(false);
   assert.equal(

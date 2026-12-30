@@ -10,6 +10,7 @@ function pngBlob(value) {
 }
 export function compose(root, call, handle, invite, signal, remember) {
   const host = document.createElement("div");
+  host.dataset.composer = "";
   host.dataset.theme =
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   host.style.cssText = "display:block;width:100%;min-width:0";
@@ -37,7 +38,7 @@ export function compose(root, call, handle, invite, signal, remember) {
     "I have permission to share the finished postcard with the owner and other members.";
   const help = view.querySelectorAll(".postcard-help p");
   help[0].textContent =
-    "The original photo stays on this device. The owner receives your finished postcard, message and optional alias. If featured, other members can view and save it.";
+    "The original photo stays on this device. The owner receives your finished postcard, message and optional alias. If the owner shows it in the guestbook or features it, other members can view and save it.";
   help[1].textContent =
     "To keep a copy without sending it, open the preview and choose Download PNG.";
   query(".postcard-preview-link").onclick = (e) => {

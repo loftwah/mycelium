@@ -4,7 +4,7 @@ import css from "./guest.css";
 const style = document.createElement("style");
 style.textContent = css;
 document.head.append(style);
-export function guestbook(ui, handle, version) {
+export function guestbook(ui, handle, version, mode = "featured") {
   const { root } = ui;
   root.className = "lk-guest";
   let review = false,
@@ -59,6 +59,7 @@ export function guestbook(ui, handle, version) {
     const { mine, invite, item, state } = await call("guestPage", {
       handle,
       review,
+      ...(mode === "book" ? { guestbook: true } : {}),
       before,
     });
     if (item?.photo) {
@@ -94,7 +95,14 @@ export function guestbook(ui, handle, version) {
       );
     }
     root.replaceChildren(
-      el("h2", review ? "Review postcards" : "Here / there"),
+      el(
+        "h2",
+        review
+          ? "Review postcards"
+          : mode === "book"
+            ? "Approved postcards"
+            : "Here / there",
+      ),
       nav,
       note,
     );
@@ -119,7 +127,8 @@ export function guestbook(ui, handle, version) {
         );
         const options = {
           pending: ["Approve", "Reject"],
-          approved: ["Feature", "Withdraw"],
+          approved: ["Show in guestbook", "Feature", "Withdraw"],
+          listed: ["Feature", "Withdraw"],
           featured: ["Withdraw"],
         };
         for (const label of options[item.state] || [])
@@ -128,11 +137,12 @@ export function guestbook(ui, handle, version) {
               await call("reviewPostcard", {
                 id: item.id,
                 revision: item.revision,
-                action: label.toLowerCase(),
+                action:
+                  label === "Show in guestbook" ? "list" : label.toLowerCase(),
               });
               await load(
                 label === "Approve"
-                  ? "Approved. Choose Feature to show it to members."
+                  ? "Approved privately. Show in guestbook makes it visible to members. Feature also adds it to the featured list."
                   : "Review saved.",
               );
             }),
@@ -192,7 +202,9 @@ export function guestbook(ui, handle, version) {
             ? "No older postcards."
             : review
               ? "No postcards to review."
-              : "No featured postcards yet.",
+              : mode === "book"
+                ? "No approved postcards to show yet."
+                : "No featured postcards yet.",
         ),
       );
     if (before !== 2147483647)
@@ -202,6 +214,7 @@ export function guestbook(ui, handle, version) {
           return load();
         }),
       );
+    if (mode === "book") return;
     if (state === "full")
       root.append(el("p", "This guestbook is full. Try again later."));
     if (state === "paused")
@@ -277,7 +290,7 @@ export function guestbook(ui, handle, version) {
     form.append(
       el(
         "p",
-        "The owner can feature this in Oyster. Rejecting or withdrawing removes the image. The owner retains the message and review history.",
+        "The owner can show this in the guestbook or feature it in Oyster. Rejecting or withdrawing removes the image. The owner retains the message and review history.",
       ),
       send,
     );
@@ -346,7 +359,7 @@ export function guestbook(ui, handle, version) {
         }
         form.reset();
         note.textContent =
-          "Sent for review. Only the owner can feature your postcard. Submission reference " +
+          "Sent for review. The owner decides whether to show your postcard. Submission reference " +
           reference +
           ".";
         note.scrollIntoView({ block: "nearest" });
@@ -357,6 +370,13 @@ export function guestbook(ui, handle, version) {
     const extra = el("details");
     extra.append(el("summary", "Send a finished PNG or a plain message"), form);
     root.append(extra);
+    if (mode === "write") {
+      const message = root
+        .querySelector("[data-composer]")
+        .shadowRoot.querySelector("#postcard-message");
+      message.focus();
+      message.scrollIntoView({ block: "center" });
+    }
   }
   run(() => load());
 }

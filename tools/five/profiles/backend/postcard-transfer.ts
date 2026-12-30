@@ -117,7 +117,7 @@ export function photo(sql: any, me: string, p: any) {
     `SELECT substr(c.png,?,?) AS chunk FROM lk_postcards c
  JOIN lk_profiles u ON c.owner=u.member AND u.shownHandle=c.handle COLLATE NOCASE
  WHERE c.id=? AND c.revision=? AND length(c.png)>?
- AND ${p.review ? "c.owner=?" : "c.state='featured'"}`,
+ AND ${p.review ? "c.owner=?" : "c.state IN ('listed','featured')"}`,
     p.index * stride + 1,
     stride,
     p.id,

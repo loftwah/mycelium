@@ -51,7 +51,7 @@ try{
   const stored=localStorage.getItem(themeKey)
   if(validTheme(stored))readingTheme=stored
 }catch{memberStorage=true}
-window.mountReader=(root,profile)=>{
+window.mountReader=(root,profile,openBook,dirty)=>{
   const {config}=profile
   const cards=published(profile.cards), tags=published(profile.tags), achievements=published(profile.achievements)
   const featured=cards.filter(c=>c.pinned).slice(0,8)
@@ -216,6 +216,60 @@ window.mountReader=(root,profile)=>{
   count.hidden=!cards.length
   const jumps=add(wrap,'nav','jumps')
   jumps.setAttribute('aria-label','Explore this profile')
+  let releaseNote
+  if(openBook){
+    const actions=add(wrap,'nav','jumps')
+    actions.setAttribute('aria-label','Postcards')
+    button(actions,'','Leave a postcard',()=>openBook('write'))
+    button(actions,'','See approved postcards',()=>openBook('book'))
+    // Original handoff from creator-hub-showcase eb7bc26, browser/creator-profile.ts.
+    const topics=new Set(cards.filter(c=>!c.provider).map(c=>c.title.trim()).filter(t=>t&&t.length<=100))
+    if(topics.size){
+      const panel=add(wrap,'details','piece')
+      add(panel,'summary','','Write about a piece')
+      add(panel,'p','','Pick something that caught your eye. Download your note to keep it. Nothing is sent.')
+      const piece=add(add(panel,'label','','Piece'),'select')
+      for(const title of topics)piece.add(new Option(title,title))
+      const note=add(add(panel,'label','','Your note'),'textarea')
+      note.rows=3
+      note.autocomplete='off'
+      const feedback=add(panel,'output')
+      feedback.setAttribute('role','status')
+      const message=()=>piece.value+' — '+note.value.trim()
+      let saved='',busy=false
+      const changed=()=>Boolean(note.value.trim())&&message()!==saved
+      const warn=event=>{if(changed()){event.preventDefault();event.returnValue=''}}
+      window.addEventListener('beforeunload',warn)
+      releaseNote=()=>window.removeEventListener('beforeunload',warn)
+      const update=()=>{
+        const left=160-message().length
+        feedback.textContent=left<0?'Shorten your note by '+(-left)+' characters.':left+' characters left on the postcard.'
+        save.disabled=busy||left<0||!note.value.trim()
+        dirty(changed())
+      }
+      const save=button(panel,'','Download postcard draft',async()=>{
+        if(save.disabled)return
+        const text=message()
+        const draft={format:'mara.postcard',version:1,message:text,alias:'',photo:null,fill:false,position:50}
+        busy=true
+        update()
+        let result
+        try{
+          await window.saveToHost('mara-postcard.json',new Blob([JSON.stringify(draft)],{type:'application/json'}))
+          saved=text
+          result='Draft downloaded. Nothing was sent.'
+        }catch{result='Could not save the draft. Keep the note open and try again.'}
+        busy=false
+        if(!panel.isConnected)return
+        update()
+        if(text===message())feedback.textContent=result
+      })
+      piece.onchange=note.oninput=update
+      add(panel,'p','','In the guestbook, choose Keep editing on another device and open your file. You can add a photo and save the finished card without sending it.')
+      button(panel,'','Add a photo in the guestbook',()=>openBook('write'))
+      update()
+    }
+  }
   const results=add(wrap,'div')
   function cardSection(name,items,pick=false){
     if(!items.length)return
@@ -300,6 +354,7 @@ window.mountReader=(root,profile)=>{
   return ()=>{
     epoch++
     opener=undefined
+    releaseNote?.()
     if(style.parentNode!==root)return
     root.replaceChildren()
     root.classList.remove('lk-reader')

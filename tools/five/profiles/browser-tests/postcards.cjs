@@ -157,6 +157,22 @@ const see = (p, text) =>
   await click(a, "Approve");
   await click(b, "Refresh");
   await see(b, "No featured");
+  await click(a, "Show in guestbook");
+  await see(a, "listed ·");
+  await click(b, "Refresh");
+  await see(b, "No featured");
+  const listed = JSON.parse(
+    (
+      await call("two")("guestPage", {
+        handle: "tali",
+        before: 2147483647,
+        review: false,
+        guestbook: true,
+      })
+    ).data,
+  );
+  assert.equal(listed.item.caption, "First light on the bay");
+  assert.equal(listed.item.history, undefined);
   await click(a, "Feature");
   await see(a, "featured ·");
   await click(b, "Refresh");

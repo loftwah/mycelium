@@ -58,9 +58,17 @@ Set `CARD_BURST=1` for the first command to request twelve additional copies of 
 
 ## Member postcards
 
-Open a visible profile by handle. Choose **Here / there · Postcards**. Only that profile’s owner can choose **Accept postcards**. The invitation lasts until the owner pauses submissions or shows a new profile version. A member can send a message with an optional PNG. The owner reviews each postcard. **Approve** keeps the postcard private. **Feature** makes it visible to other members in this guestbook. **Withdraw** removes it on the next read. Images already viewed or saved by a reader cannot be recalled.
+Open a visible profile by handle. Choose **Here / there · Postcards**. Only that profile’s owner can choose **Accept postcards**. The invitation lasts until the owner pauses submissions or shows a new profile version. A member can send a message with an optional PNG. The owner reviews each postcard. **Approve** keeps the postcard private. **Show in guestbook** adds it to **See approved postcards** for other members. **Feature** includes it there and in the featured list. **Withdraw** removes it on the next read. Images already viewed or saved by a reader cannot be recalled.
 
-Postcards belong to a member and handle. A different member claiming the same handle receives an empty guestbook. Hiding the profile also hides the guestbook. Showing it again under the same account and handle restores featured postcards. Withdraw individual postcards before hiding to keep them off future versions. Pausing submissions leaves existing postcards visible. Rejection and withdrawal clear the stored picture. The separate guestbook retains messages, member references and review history, even if the collection draft is cleared. Collection exports and agent reads omit postcards.
+Postcards belong to a member and handle. A different member claiming the same handle receives an empty guestbook. Hiding the profile also hides the guestbook. Showing it again under the same account and handle restores listed and featured postcards. Withdraw individual postcards before hiding to keep them off future versions. Pausing submissions leaves existing postcards visible. Rejection and withdrawal clear the stored picture. The separate guestbook retains messages, member references and review history, even if the collection draft is cleared. Collection exports and agent reads omit postcards.
+
+### Take a postcard to another device
+
+Open a shared profile and choose **Write about a piece**. Pick a published link, then write a note. Its title and the separator count toward the 160 characters. **Download postcard draft** saves mara-postcard.json. Nothing goes to the owner.
+
+Choose **Leave a postcard** while the guestbook accepts submissions. On a blank card, open **Keep editing on another device** and load your file. Check the preview. You can add a photo, move the crop and download another draft. That private file includes the alias and the whole picture, including the edges outside the crop. The longest side is at most 1600 pixels. Anyone with the file can see it. Sending requires a separate permission check.
+
+The v1 handoff follows creator-hub-showcase eb7bc26 and creator-hub-guestbook 8b87470. Run browser-tests/topic.cjs with a legacy receipt and LINKAROOIE_HOST on an isolated, empty account. It shows and removes a fictional profile. Run browser-tests/postcards.cjs with the client bundle and output folder for the separate owner and visitor simulation. The approval step stays private until the owner explicitly lists or features a postcard. Independent managed use remains open.
 
 ### Check a submission
 

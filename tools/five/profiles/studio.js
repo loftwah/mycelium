@@ -99,7 +99,7 @@ function modal(title,mode){
    const ask=element('dialog',{class:'lk-ask','aria-label':'Unsaved changes'})
    const back=element('button',{type:'button'},'Keep editing')
    const discard=element('button',{type:'button'},'Discard local edits')
-   ask.append(element('p',{},'Close without saving these changes? Your last saved version will stay in Oyster.'),back,discard)
+   ask.append(element('p',{},mode==='reader'?'Discard your unsaved postcard note?':'Close without saving these changes? Your last saved version will stay in Oyster.'),back,discard)
    panel.append(ask)
    back.onclick=()=>ask.close()
    discard.onclick=()=>{ask.close();panel.close()}
@@ -157,6 +157,7 @@ find.onsubmit=e=>{
  const note=message=>ui.render((root,s)=>{root.append(element('p',{class:'lk-info',role:'status'},s))},message)
  reload.onclick=async()=>{
   if(reload.disabled)return
+  if(ui.root.dataset.dirty==='true')return
   ui.root.parentElement.querySelector('[data-book]')?.remove()
   reload.disabled=true;ui.name.textContent='@'+id
   note('Checking this profile…')
@@ -165,9 +166,14 @@ find.onsubmit=e=>{
    if(!ui.panel.open)return
    if(item.status!==200){note(item.status===404?'No profile is currently shared under this handle in Oyster.':'Profile unavailable. Try refreshing.');return}
    ui.name.textContent='@'+id+' · v'+item.version
-   ui.render(window.mountReader,item.profile)
+   const openBook=mode=>guestbook(modal('@'+id+' · Postcards','reader'),id,item.version,mode)
+   ui.render((root,profile)=>window.mountReader(root,profile,openBook,dirty=>{
+     root.dataset.dirty=String(dirty)
+     reload.disabled=dirty
+     reload.title=dirty?'Download or clear the note before refreshing.':''
+   }),item.profile)
    const book=element('button',{type:'button'},'Here / there · Postcards')
-   book.onclick=()=>guestbook(modal('@'+id+' · Postcards','reader'),id,item.version)
+   book.onclick=()=>openBook('featured')
    ui.root.before(book)
    book.dataset.book='true'
   }catch{note('Could not check this profile. Try refreshing.')}

@@ -19,6 +19,7 @@ const id = z.string().uuid();
 const list = z.strictObject({
   handle,
   review: z.boolean(),
+  guestbook: z.boolean().optional(),
   before: z.number().int().positive(),
 });
 const send = z.strictObject({
@@ -33,7 +34,14 @@ const send = z.strictObject({
 const change = z.strictObject({
   id,
   revision: z.number().int().positive(),
-  action: z.enum(["approve", "reject", "feature", "withdraw", "delete"]),
+  action: z.enum([
+    "approve",
+    "list",
+    "reject",
+    "feature",
+    "withdraw",
+    "delete",
+  ]),
 });
 const fail = (status: number, error: string) => ({ status, error });
 const unavailable = () =>
@@ -77,7 +85,8 @@ async function run(sql: any, caller: any, op: string, p: any) {
     if (!row) return unavailable();
     const next: any = {
       pending: { approve: "approved", reject: "rejected" },
-      approved: { feature: "featured", withdraw: "withdrawn" },
+      approved: { list: "listed", feature: "featured", withdraw: "withdrawn" },
+      listed: { feature: "featured", withdraw: "withdrawn" },
       featured: { withdraw: "withdrawn" },
     };
     const state =
@@ -252,7 +261,11 @@ async function run(sql: any, caller: any, op: string, p: any) {
       "SELECT " +
         fields +
         " FROM lk_postcards WHERE owner=? AND handle=? AND seq<? " +
-        (p.review ? "AND state!='deleted' " : "AND state='featured' ") +
+        (p.review
+          ? "AND state!='deleted' "
+          : p.guestbook
+            ? "AND state IN ('listed','featured') "
+            : "AND state='featured' ") +
         "ORDER BY seq DESC LIMIT 1",
       owner,
       p.handle,
@@ -324,7 +337,7 @@ export const guestMethods = {
   guestPage: method(
     "list",
     list,
-    "Read a featured postcard or review your own guestbook.",
+    "Read the guestbook, browse featured postcards or review your own submissions queue.",
   ),
   inviteGuests: method(
     "invite",

@@ -2,7 +2,11 @@
 
 Open [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/). Choose **Save editable** to keep a file on your device. On smaller screens open More first. Refreshing loses unsaved edits.
 
-**Draft → Save to Oyster** stores the whole drawing, including embedded images, in your signed-in member account. Wait for the saved version number before closing. LDraw opens that version automatically next time. Save again after editing. An editable drawing can be up to 20 MiB before compression. Keep LDraw open while it sends the parts. An interrupted upload leaves the last complete drawing in place. Saving again replaces the unfinished upload. Remove draft clears both complete versions and any unfinished upload.
+**Draft → Save to Oyster** stores the whole drawing, including embedded images, in your signed-in member account. Wait for the saved version number before closing. LDraw opens that version automatically next time. Save again after editing. An editable drawing can be up to 20 MiB before compression. Keep LDraw open while it sends the parts. An interrupted upload leaves the last complete drawing in place.
+
+To clear only the partial upload, choose **Draft → Discard unfinished upload** and confirm with **Discard upload**. Both saved versions stay available. Your open drawing stays on the canvas. If another window has started a different upload, LDraw refuses to discard it. Save an editable copy before reloading to see the latest draft.
+
+Saving again replaces the unfinished upload. **Remove draft** clears both saved versions and any unfinished upload.
 
 Choose **Download previous** to get the prior version as a file. Open the file to inspect it. **Remove draft** asks before removing both versions from Oyster. It leaves the open canvas intact. Another tab that has an older revision must download its changes before reloading. It cannot silently undo a removal.
 
@@ -46,3 +50,8 @@ Open the portfolio library, then **Personal library**. The library menu’s **Sa
 The original [stock library](https://github.com/loftwah/app-composer-ldraw/blob/8a55737070045b07eacba7b6caa364f26e7048d9/src/presets.ts#L77-L90) regenerates seeds, timestamps, version nonces and bound label IDs. A fresh import could add a second copy of every built-in block. The adapter checks matching published stock IDs and the original creation date. It compares the item contents after normalising generated values and bound label references. Edits to text, positions, bindings and names remain distinct. Personal items use the native comparison.
 
 Run `node drawings/test.mjs` for merge and storage checks. With the same LDRAW_HOST setup as the recovery check, run `node drawings/library-host.cjs /path/to/local.log` on a disposable isolated account. The test uses two fictional personal shapes, actual library downloads and the native file chooser. It checks reload in the same profile, fresh launch, import order, repeated import and an edited built-in. The refresh count before reimport measures whether automatic retention works. Successful file recovery alone cannot establish automatic retention.
+
+
+### Test an interrupted save
+
+Use an empty disposable installation on 127.0.0.1 with the same LDRAW_HOST setup as the storage check. Run `node drawings/discard.cjs /path/to/local.log`. The test creates two versions of the architecture drawing, sends the first part of a third save and reopens LDraw. Chromium and WebKit compare the editable drawing with the canvas before discard and check the previous download. WebKit also drops the reply after the host clears the upload. A second window replaces the pending upload during confirmation. The stale window must leave that replacement intact. The test clears its own fixtures after checking both versions.

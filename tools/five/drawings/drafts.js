@@ -4,6 +4,7 @@
     prior = false,
     exists = false,
     pending = false,
+    unfinished = null,
     damaged = false;
   async function read(previous) {
     const first = await window.drawingMethod("openDrawing", { previous });
@@ -37,6 +38,7 @@
       transfer: crypto.randomUUID(),
       total: chunks.length,
     };
+    unfinished = { transfer: args.transfer, total: args.total };
     for (const [index, data] of chunks.entries()) {
       tell(
         "Saving part " +
@@ -134,6 +136,7 @@
     version = state.version;
     prior = state.previous;
     pending = !!state.pending;
+    unfinished = state.unfinished ?? null;
     exists = !!state.data || state.status === 422;
     if (!exists)
       throw Error(
@@ -215,12 +218,21 @@
             throw { safe: err.message || "Choose Save editable instead." };
           }
           if (data.length > 1) pending = true;
-          const x = await upload(data, tell);
+          let x;
+          try {
+            x = await upload(data, tell);
+          } catch {
+            render(
+              "Save not confirmed. Keep a local copy and reload LDraw to check the saved version.",
+            );
+            return;
+          }
           if (x.status === 409) return conflict();
           if (x.status !== 200 || x.version !== version + 1) throw Error();
           version = x.version;
           prior = x.previous;
           pending = false;
+          unfinished = null;
           exists = true;
           render("Saved version " + version + ". Save again after any edits.");
         });
@@ -235,6 +247,44 @@
           );
           tell("Open the downloaded file to recover the previous save.");
         });
+      if (pending && unfinished && version !== null) {
+        const target = { action: "discard", version, ...unfinished };
+        button("Discard unfinished upload", () => {
+          actions.replaceChildren();
+          tell(
+            "Discard only the unfinished upload? Saved versions and the open canvas will stay as they are.",
+          );
+          button("Cancel", () => render());
+          button("Discard upload", async () => {
+            let result;
+            try {
+              result = await window.drawingMethod("saveDrawing", target);
+            } catch {
+              const state = await read(false).catch(() => null);
+              if (
+                state?.status === 200 &&
+                state.version === target.version &&
+                !state.pending
+              )
+                result = state;
+              else {
+                render(
+                  "Discard not confirmed. Keep an editable copy before reloading.",
+                );
+                return;
+              }
+            }
+            if (result.status === 409) return conflict();
+            if (result.status !== 200 || result.version !== target.version)
+              throw Error();
+            pending = false;
+            unfinished = null;
+            render(
+              "Unfinished upload cleared. Saved versions and the canvas are unchanged.",
+            );
+          });
+        });
+      }
       if ((exists || pending) && version !== null)
         button("Remove draft", () => {
           actions.replaceChildren();
@@ -248,6 +298,7 @@
             if (x.status !== 200 || x.version !== version + 1) throw Error();
             version = x.version;
             prior = exists = damaged = pending = false;
+            unfinished = null;
             render("Saved versions removed. Your canvas is unchanged.");
           });
         });
@@ -262,7 +313,7 @@
     }
     render(
       pending
-        ? "An unfinished upload may remain. Save again to replace it or remove the draft to clear all versions."
+        ? "An upload may be unfinished. Discard it separately or save again to replace it."
         : damaged
           ? "Damaged draft. Save editable before removing the saved versions."
           : "",

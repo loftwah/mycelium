@@ -23,6 +23,7 @@ const result = z.strictObject({
   data: data.nullable().optional(),
   previous: z.boolean().optional(),
   pending: z.boolean().optional(),
+  unfinished: z.strictObject({ transfer: upload.transfer, total }).optional(),
   total: total.optional(),
 });
 function method(
@@ -65,7 +66,7 @@ export const appBackend = defineAppBackend({
           index: part,
           data,
         }),
-        z.strictObject({ ...upload, action: z.literal("commit") }),
+        z.strictObject({ ...upload, action: z.enum(["commit", "discard"]) }),
       ]),
     ),
     clearDrawing: method(

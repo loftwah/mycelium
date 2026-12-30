@@ -16,7 +16,8 @@ export function execute(sql, caller, method, input) {
   const stage = save && input?.action === "part";
   const commit = save && input?.action === "commit";
   const fetchPart = read && input?.index !== undefined;
-  const chunked = stage || commit;
+  const discardPending = save && input?.action === "discard";
+  const chunked = stage || commit || discardPending;
   const validPart = (n) => Number.isInteger(n) && n >= 0 && n < 467;
   if (
     chunked &&
@@ -44,7 +45,7 @@ export function execute(sql, caller, method, input) {
         ? "index,previous,version"
         : stage
           ? "action,data,index,total,transfer,version"
-          : commit
+          : commit || discardPending
             ? "action,total,transfer,version"
             : read
               ? "previous"
@@ -61,6 +62,7 @@ export function execute(sql, caller, method, input) {
   if (
     save &&
     !commit &&
+    !discardPending &&
     (typeof input.data !== "string" ||
       input.data.length < 4 ||
       input.data.length > 60000 ||
@@ -91,12 +93,12 @@ export function execute(sql, caller, method, input) {
       first(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='drawing_pending'",
       ) &&
-      first("SELECT 1 FROM drawing_pending WHERE member=?", id);
+      first("SELECT transfer,total FROM drawing_pending WHERE member=?", id);
     const response = {
       status: 200,
       version,
       previous: !!row?.prior_data,
-      ...(interrupted ? { pending: true } : {}),
+      ...(interrupted ? { pending: true, unfinished: interrupted } : {}),
     };
     if (!transfer)
       return fetchPart ? { status: 409 } : { ...response, data: entry };
@@ -142,6 +144,13 @@ export function execute(sql, caller, method, input) {
   if (chunked) {
     if ([ref(row?.current_data), ref(row?.prior_data)].includes(transfer))
       return { status: 409 };
+    if (discardPending) {
+      // Even expired parts may be removed. Never discard a replacement upload.
+      if (!pending || pending.transfer !== transfer || pending.total !== total)
+        return { status: 409 };
+      cancel();
+      return { status: 200, version };
+    }
     if (
       stage &&
       index < total - 1 &&

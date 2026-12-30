@@ -168,7 +168,51 @@ for (const i of [1, 0]) {
 }
 assert.equal(clear(large, 6).version, 7);
 delete globalThis.window;
-db.close();
 console.log(
   "PASS reader retained previous snapshot after missing first or middle part",
 );
+
+// A partial upload can expire without giving up either complete drawing.
+const interrupted = user("interrupted");
+const post = (payload) => send(payload, interrupted);
+const dab = { version: 2, total: 2, transfer: crypto.randomUUID() };
+const newerDab = { ...dab, transfer: crypto.randomUUID() };
+const discard = (args) => ({ ...args, action: "discard" });
+assert.equal(save(interrupted, 0, "QUJD").status, 200);
+assert.equal(save(interrupted, 1, "REVG").status, 200);
+const good = read(interrupted);
+const old = read(interrupted, true);
+assert.equal(post(part(dab, 0, head)).status, 200);
+assert.deepEqual(
+  { ...read(interrupted).unfinished },
+  { transfer: dab.transfer, total: 2 },
+);
+assert.equal(read(interrupted, true).unfinished, undefined);
+assert.equal(post(part(newerDab, 0, mid)).status, 200);
+assert.equal(post(discard(dab)).status, 409);
+assert.equal(post(discard({ ...newerDab, version: 1 })).status, 409);
+assert.equal(post(discard({ ...newerDab, total: 3 })).status, 409);
+assert.equal(send(discard(newerDab), user("elsewhere")).status, 409);
+for (const caller of [
+  { ...interrupted, workflow: {} },
+  { ...interrupted, actor: { kind: "agent" } },
+])
+  assert.equal(send(discard(newerDab), caller).status, 403);
+assert.equal(read(interrupted).unfinished.transfer, newerDab.transfer);
+sql.exec("UPDATE drawing_pending SET expires=0 WHERE member=?", "interrupted");
+assert.equal(post(finish(newerDab)).status, 409);
+assert.equal(post(discard(newerDab)).status, 200);
+assert.equal(post(discard(newerDab)).status, 409);
+assert.deepEqual(read(interrupted), good);
+assert.deepEqual(read(interrupted, true), old);
+assert.equal(
+  sql
+    .exec(
+      "SELECT COUNT(*) AS n FROM drawing_parts WHERE member=?",
+      "interrupted",
+    )
+    .toArray()[0].n,
+  0,
+);
+console.log("PASS separate discard, replacement, expiry and member boundaries");
+db.close();

@@ -1,0 +1,10 @@
+import {reactions} from './reactions.mjs'
+import {archiveRevisions} from './archive-revisions.mjs'
+const reactionFields={id,revision:digest,liked:z.boolean(),less:z.boolean()}
+const reactionMethod=(write:boolean)=>defineAppMethod({
+ hidden:true,requires:[],effect:write?'write':'read',
+ description:write?'Update your private artwork reactions.':'Read your private artwork reactions.',
+ input:write?z.strictObject({...reactionFields,version}):z.strictObject({after:id.optional(),version:version.optional()}),
+ output:z.strictObject({...reply,version:version.optional(),items:z.array(z.strictObject(reactionFields)).max(64).optional(),after:id.optional()}),
+ handler:(input,context:any,caller)=>reactions(context.ctx.storage.sql,caller,archiveRevisions,write,input)
+})

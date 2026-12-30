@@ -13,7 +13,7 @@ const ids=data.map(item=>item.assetId),viewFields=['art','project','sort','categ
 const control=name=>form.elements.namedItem(name)
 let loadingView=true,viewRevision=null,remembered=null,changedView=false,startedView=false
 function updateView(){
- savedView.hidden=shelf||scope.value==='live'
+ savedView.hidden=shelf||scope.value==='live'||scope.value==='liked'||scope.value==='related'
  keepView.disabled=loadingView||!grid.childElementCount
  forgetView.disabled=loadingView||viewRevision===null
  recallView.disabled=loadingView||!remembered
@@ -29,9 +29,9 @@ function validView(v){
  return v?.schema==='maestro.archive-view/v1'&&Object.keys(v).sort().join(' ')==='catalogue compact pages pins schema scope seed viewFields visible'&&
   Array.isArray(v.visible)&&v.visible.length>0&&v.visible.length<=24&&v.visible.every(index)&&
   new Set(v.visible).size===v.visible.length&&v.catalogue===catalogue&&typeof v.compact==='boolean'&&
-  [...scope.options].some(o=>o.value===v.scope&&v.scope!=='live')&&
+  [...scope.options].some(o=>o.value===v.scope&&v.scope!=='live'&&v.scope!=='liked'&&v.scope!=='related')&&
   Array.isArray(v.viewFields)&&v.viewFields.length===viewFields.length&&v.viewFields.every((value,i)=>
-   typeof value==='string'&&(i===0?value.length<=512:[...control(viewFields[i]).options].some(o=>o.value===value)))&&
+   typeof value==='string'&&!(i===2&&value==='similar')&&(i===0?value.length<=512:[...control(viewFields[i]).options].some(o=>o.value===value)))&&
   (v.viewFields[2]==='random'?typeof v.seed==='string'&&/^[a-f0-9]{8}$/.test(v.seed):v.seed==='')&&
   Array.isArray(v.pages)&&v.pages.length<=Math.ceil(data.length/24)&&new Set(v.pages).size===v.pages.length&&v.pages[0]===-1&&v.pages.slice(1).every(index)&&
   Array.isArray(v.pins)&&new Set(v.pins).size===v.pins.length&&v.pins.length<=2&&v.pins.every(index)

@@ -1,0 +1,109 @@
+const { chromium, webkit } = require("playwright"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs");
+const rid = JSON.parse(
+  fs.readFileSync(process.argv[2] + "/share/local.log"),
+).active;
+const browsers = [];
+async function open(engine, phone = false) {
+  const b = await engine.launch();
+  browsers.push(b);
+  const { page, f, call } = await require(process.env.SHARE_HOST).open(
+    {
+      newPage: () =>
+        b.newPage({
+          viewport: phone
+            ? { width: 390, height: 844 }
+            : { width: 1300, height: 950 },
+          hasTouch: phone,
+          reducedMotion: "reduce",
+        }),
+    },
+    rid,
+  );
+  assert.equal(new URL(page.url()).hostname, "127.0.0.1");
+  await f.waitForSelector("#liked-artwork:enabled");
+  await f.waitForSelector("#keep-view:enabled", { state: "attached" });
+  const tap = async (sel) => f.locator(sel).first()[phone ? "tap" : "click"]();
+  await tap("#see-archive");
+  const row = "[data-artwork-grid] [data-artwork-id]";
+  const ids = () =>
+    f.locator(row).evaluateAll((els) => els.map((x) => x.dataset.artworkId));
+  const read = () => call("readReactions", {});
+  const like = row + " [data-share-quick-like]",
+    less = row + " [data-share-less]";
+  const wait = () =>
+    f.waitForSelector("[data-reaction][aria-disabled=true]", {
+      state: "detached",
+    });
+  return { read, f, ids, like, less, tap, wait };
+}
+(async () => {
+  const a = await open(chromium);
+  assert.deepEqual(
+    (await a.read()).items,
+    [],
+    "Use an empty isolated test account",
+  );
+  const b = await open(webkit, true);
+  const first = (await a.ids())[0];
+  const size = await a.f.locator(a.like).first().boundingBox();
+  console.log("button", size);
+  assert(size.height >= 44);
+  assert.equal(
+    await a.f
+      .locator(a.like + " svg")
+      .first()
+      .count(),
+    1,
+  );
+  await a.tap(a.like);
+  await a.wait();
+  assert.equal((await a.read()).items[0].liked, true);
+  await b.tap(b.less);
+  await b.wait();
+  assert.equal((await b.read()).items[0].less, false);
+  await b.f.getByText(/Review the latest reactions/).waitFor();
+  await b.tap(b.less);
+  await b.wait();
+  assert.equal((await b.read()).items[0].less, true);
+  const c = await open(chromium);
+  await c.tap("#liked-artwork");
+  assert.deepEqual(await c.ids(), [first]);
+  assert.equal(await c.f.locator("#archive-view").isVisible(), false);
+  assert.equal(
+    await c.f.locator(c.like).first().getAttribute("aria-pressed"),
+    "true",
+  );
+  const reference = require("../legacy/node_modules/esbuild").buildSync({
+    stdin: {
+      contents: 'export {galleryPage,artworkFilters} from "./share-gallery.ts"',
+      resolveDir: process.env.APP_COMPOSER + "/src/lib",
+    },
+    bundle: true,
+    platform: "node",
+    format: "iife",
+    globalName: "original",
+    write: false,
+  });
+  const { galleryPage, artworkFilters } = Function(
+    reference.outputFiles[0].text + ";return original",
+  )();
+  const data = JSON.parse(fs.readFileSync(process.env.CATALOGUE));
+  const expected = galleryPage(
+    data,
+    [],
+    artworkFilters(new URLSearchParams({ related: first })),
+  ).items.map((x) => x.assetId);
+  await c.tap("[data-artwork-grid] [data-like-similar]");
+  assert.deepEqual(await c.ids(), expected);
+  console.log("Matching original related results", first, expected.length);
+  await c.tap("#liked-artwork");
+  await c.tap(c.less);
+  await c.wait();
+  await c.tap(c.like);
+  await c.wait();
+  assert.deepEqual(await c.ids(), []);
+  assert.deepEqual((await c.read()).items, []);
+  console.log("PASS persisted, conflict, reload, liked artwork and undo");
+})().finally(() => Promise.all(browsers.map((b) => b.close())));

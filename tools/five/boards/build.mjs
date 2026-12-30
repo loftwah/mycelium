@@ -1,3 +1,4 @@
+import {buildReactions} from '../sheets/reaction-build.mjs'
 import {stageCovers} from "../explorer/stage.mjs"
 import {installArchive,galleryFiles} from '../catalogue/stage.mjs'
 import {stageKeeps} from '../keeps/stage.mjs'
@@ -31,7 +32,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
  const backend=spin||review?join(out,'backend'):join(here,'../live/backend')
  if(spin){run('prepare.mjs',backend);stageKeeps(backend)}
  if(review)prepare(backend,data)
- if(edition==='sheets')installArchive(backend,data)
+ if(edition==='sheets'){installArchive(backend,data);buildReactions(backend,data)}
  for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
   const client=join(out,mode+'-client'),ui=join(client,'bundle')
   mkdirSync(client)

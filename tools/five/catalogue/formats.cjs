@@ -8,12 +8,29 @@ const rid = JSON.parse(fs.readFileSync(r + "/share/local.log")).active;
 async function run(engine) {
   const b = await engine.launch();
   try {
-    const { page, f } = await require(process.env.SHARE_HOST).open(b, rid);
+    const touch = where === "trial" && engine === webkit;
+    const { page, f } = await (
+      where === "trial"
+        ? require("../standard/preview-host.cjs")
+        : require(process.env.SHARE_HOST)
+    ).open(b, rid, touch);
     if (engine === webkit)
       await page.setViewportSize({ width: 390, height: 844 });
     const l = (s) => f.locator(s).first(),
-      click = (s) => l(s).click();
-    await click("#see-archive");
+      click = (s) => (touch ? l(s).tap() : l(s).click());
+    async function save(name) {
+      await click("#download-image");
+      if (touch) {
+        const prompt = page.getByText(
+          "Save “" + name + "” from Maestro Share?",
+          { exact: true },
+        );
+        const confirm = page.getByRole("button", { name: "Save", exact: true });
+        await prompt.waitFor();
+        await confirm.tap();
+      }
+    }
+    if (where !== "trial") await click("#see-archive");
     await f.waitForFunction(() =>
       document.body.textContent.includes("113 alternate formats"),
     );
@@ -25,7 +42,7 @@ async function run(engine) {
       const picker = l("#artwork-format");
       await l("#download-image:enabled").waitFor();
       assert.equal(await picker.inputValue(), "0");
-      if (where === "local" && x === sample[0]) {
+      if (["local", "trial"].includes(where) && x === sample[0]) {
         await f.evaluate(() => {
           const orig = window.callShare;
           window.callShare = async (m, i) =>
@@ -61,7 +78,7 @@ async function run(engine) {
         });
       const [dl] = await Promise.all([
         page.waitForEvent("download"),
-        click("#download-image"),
+        save(x.id + "-" + x.slot + "." + x.ext),
       ]);
       assert.equal(dl.suggestedFilename(), x.id + "-" + x.slot + "." + x.ext);
       assert.equal(
@@ -77,6 +94,24 @@ async function run(engine) {
         await l("#review").innerText(),
         /Original · SHA-256 matches/,
       );
+      const original = require("./manifest.json").find(
+        (row) => row.id === x.id,
+      );
+      if (original && where === "trial") {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          save(x.id + "." + original.ext),
+        ]);
+        assert.equal(download.suggestedFilename(), x.id + "." + original.ext);
+        assert.equal(
+          crypto
+            .createHash("sha256")
+            .update(fs.readFileSync(await download.path()))
+            .digest("hex"),
+          original.sha,
+        );
+        console.log("PASS restored original", engine.name(), x.id);
+      }
       await click(".proof header button");
       console.log("PASS selected format", engine.name(), x.id, x.slot, x.size);
     }

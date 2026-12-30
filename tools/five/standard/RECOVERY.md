@@ -52,6 +52,27 @@ The first test saves a fictional profile and interrupts the client after one suc
 
 The second test verifies the five releases, installs missing apps and checks the approved operations. The third opens each named app directly in Chromium and compares the saved examples with their expected results. Keep the checks directory and test output private. Stop the worker with Control-C in the first terminal. A passing run covers these five examples on a single host. Managed Team navigation, other users and physical devices need separate checks.
 
+## Restore campaign downloads in Share
+
+Run the five installation checks first. Keep the same disposable host running. To restart it after stopping, use `bash "$S/start-recovery.sh" --resume` from WORK. Wait for a fresh ready message in worker.log. This uses the existing local test key and records. Starting without the flag requires a new directory.
+
+Set APP_COMPOSER to the matching Maestro checkout with public/campaign and CATALOGUE to the absolute path of list.json from [Share recovery](../share/recover-assets.py). The trial checks the catalogue digest, file sizes, whole-file hashes and part hashes before opening the app. A changed catalogue requires review for withdrawn work. Do not install a historical snapshot in a live Team on this basis.
+
+```sh
+cd "$WORK"
+export APP_COMPOSER CATALOGUE
+mkdir -p share
+RID=$(node -p 'require("./releases/Share/release.json").releaseId')
+node -e 'console.log(JSON.stringify({active:process.argv[1]}))' "$RID" > share/local.log
+node "$S/../catalogue/restore.cjs" trial "$RID" restore &&
+node "$S/../catalogue/restore.cjs" trial "$RID" verify &&
+node "$S/../catalogue/formats.cjs" "$WORK" trial
+```
+
+Expect 166 additional originals and 113 alternate files. Verify reads all 106,167,396 bytes back through Share. After a restart repeat the commands. A complete restore writes zero bytes and verification still reads all 279 files. The download check switches formats, simulates a corrupt response and compares three alternate downloads and two restored originals per browser. Chromium uses a mouse. WebKit uses emulated touch at 390 pixels wide and confirms the requested filename in the host prompt. Neither browser proves physical device support.
+
+This procedure covers the campaign files. The Woodhouse previews below have their own recovery process. They cannot replace full-resolution downloads.
+
 ## Restore the pictures used by Spin and Share
 
 The five app projects do not contain every gallery image. A clean Share installation can open a saved shortlist while a board containing a Woodhouse picture fails in Spin. Verify the image data before handing the installation to a member.
@@ -102,7 +123,7 @@ node "$S/handoff/browser.mjs" &&
 SHELL_HOST="$S/desktop.cjs" node "$S/../boards/paired/board-invite.cjs" releases/Spin/release.json dashboard
 ```
 
-Stop the trial with Ctrl-C. Keep the directory private. Restart start-recovery.sh to return to the stock worker.
+Stop the trial with Ctrl-C. Keep the directory private. From WORK, run `bash "$S/start-recovery.sh" --resume` to return to the stock worker.
 
 The trial uses Share's ID from recovery.json. A desktop link can select one artwork or two to four distinct board entries in order. If the visitor needs to sign in, the trial carries those public identifiers through the local login form. It accepts no caller-supplied redirect destination. The desktop consumes the selection once. Ordinary sign-in and the Spin return should still work.
 

@@ -6,17 +6,25 @@ const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 const files = [...require("./manifest.json"), ...require("./formats.json")];
 const [target, rid, action] = process.argv.slice(2);
 const origin = {
+  trial: "http://127.0.0.1:19633",
   local: "http://127.0.0.1:19625",
   remote: "https://oyster-media.loftwah.workers.dev",
 }[target];
 assert(origin && ["probe", "restore", "verify", "repair"].includes(action));
-assert.match(rid, /^rel_[a-f0-9]{12}$/);
+if (target === "trial") {
+  assert.match(rid, /^rel_[a-z0-9]{21}$/);
+} else assert.match(rid, /^rel_[a-f0-9]{12}$/);
 const root = fs.realpathSync(
   path.join(process.env.APP_COMPOSER, "public", "campaign"),
 );
-const rows = new Map(
-  JSON.parse(fs.readFileSync(process.env.CATALOGUE)).map((x) => [x.assetId, x]),
-);
+const catalogue = fs.readFileSync(process.env.CATALOGUE);
+if (target === "trial")
+  assert.equal(
+    sha(catalogue),
+    "df1c8fc1835694d418cbf75ea0480842f0bd2ab6bb9040a6f476ed9d1d00a151",
+    "Review catalogue changes before restoring files",
+  );
+const rows = new Map(JSON.parse(catalogue).map((x) => [x.assetId, x]));
 function load(file) {
   const row = rows.get(file.id);
   const url = file.slot ? row.formats[file.slot - 1].url : row.original.url;
@@ -36,7 +44,11 @@ async function main() {
   for (const file of files) load(file);
   const b = await require("playwright").chromium.launch();
   try {
-    const { page, call } = await require(process.env.SHARE_HOST).open(b, rid);
+    const { page, call } = await (
+      target === "trial"
+        ? require("../standard/preview-host.cjs")
+        : require(process.env.SHARE_HOST)
+    ).open(b, rid);
     assert.equal(page.url(), origin + "/apps/maestro-share/");
     assert.equal((await call("library", {})).owner, true);
     async function list() {

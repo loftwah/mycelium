@@ -15,8 +15,8 @@ import { createRequire } from "node:module";
 export const { chromium, webkit } = createRequire(import.meta.url)(
   "playwright",
 );
-export async function open(browser, slug, releaseId) {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
+export async function open(browser, slug, releaseId, hasTouch = false) {
+  const page = await browser.newPage({ hasTouch, reducedMotion: "reduce" });
   page.setDefaultTimeout(9000);
   await page.route("**/*", (r) =>
     r.request().url().startsWith("blob:null/") ||

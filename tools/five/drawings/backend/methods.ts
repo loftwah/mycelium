@@ -14,11 +14,16 @@ const data = z
   .min(4)
   .max(60000)
   .regex(/^[A-Za-z0-9+/]+={0,2}$/);
+const part = z.number().int().min(0).max(466);
+const total = z.number().int().min(2).max(467);
+const upload = { version, total, transfer: z.string().uuid() };
 const result = z.strictObject({
   status: z.number().int(),
   version: version.optional(),
   data: data.nullable().optional(),
   previous: z.boolean().optional(),
+  pending: z.boolean().optional(),
+  total: total.optional(),
 });
 function method(
   name: string,
@@ -43,13 +48,25 @@ export const appBackend = defineAppBackend({
       "openDrawing",
       "Open your current or previous private drawing.",
       "read",
-      z.strictObject({ previous: z.boolean() }),
+      z.union([
+        z.strictObject({ previous: z.boolean() }),
+        z.strictObject({ previous: z.boolean(), version, index: part }),
+      ]),
     ),
     saveDrawing: method(
       "saveDrawing",
       "Keep this drawing in your member account.",
       "write",
-      z.strictObject({ version, data }),
+      z.union([
+        z.strictObject({ version, data }),
+        z.strictObject({
+          ...upload,
+          action: z.literal("part"),
+          index: part,
+          data,
+        }),
+        z.strictObject({ ...upload, action: z.literal("commit") }),
+      ]),
     ),
     clearDrawing: method(
       "clearDrawing",

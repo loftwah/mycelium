@@ -2,7 +2,7 @@
 
 Open [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/). Choose **Save editable** to keep a file on your device. On smaller screens open More first. Refreshing loses unsaved edits.
 
-**Draft → Save to Oyster** stores the whole drawing, including embedded images, in your signed-in member account. Wait for the saved version number before closing. LDraw opens that version automatically next time. Save again after editing. The compressed limit is 45,000 bytes per save. Keep larger drawings as editable files.
+**Draft → Save to Oyster** stores the whole drawing, including embedded images, in your signed-in member account. Wait for the saved version number before closing. LDraw opens that version automatically next time. Save again after editing. An editable drawing can be up to 20 MiB before compression. Keep LDraw open while it sends the parts. An interrupted upload leaves the last complete drawing in place. Saving again replaces the unfinished upload. Remove draft clears both complete versions and any unfinished upload.
 
 Choose **Download previous** to get the prior version as a file. Open the file to inspect it. **Remove draft** asks before removing both versions from Oyster. It leaves the open canvas intact. Another tab that has an older revision must download its changes before reloading. It cannot silently undo a removal.
 

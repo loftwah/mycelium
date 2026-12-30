@@ -3,8 +3,55 @@
   let version = null,
     prior = false,
     exists = false,
+    pending = false,
     damaged = false;
-  const read = (previous) => window.drawingMethod("openDrawing", { previous });
+  async function read(previous) {
+    const first = await window.drawingMethod("openDrawing", { previous });
+    if (first?.status !== 200 || !first.total) return first;
+    const chunks = [first.data];
+    for (let index = 1; index < first.total; index++) {
+      const next = await window.drawingMethod("openDrawing", {
+        previous,
+        index,
+        version: first.version,
+      });
+      if (next.status === 422) return { ...first, status: 422, data: null };
+      if (
+        next.status !== 200 ||
+        next.version !== first.version ||
+        next.total !== first.total ||
+        !next.data
+      )
+        throw Error(
+          "Could not finish opening this draft. Reopen LDraw to try again.",
+        );
+      chunks.push(next.data);
+    }
+    return { ...first, data: chunks.join("") };
+  }
+  async function upload(chunks, tell) {
+    const save = (input) => window.drawingMethod("saveDrawing", input);
+    if (chunks.length === 1) return save({ version, data: chunks[0] });
+    const args = {
+      version,
+      transfer: crypto.randomUUID(),
+      total: chunks.length,
+    };
+    for (const [index, data] of chunks.entries()) {
+      tell(
+        "Saving part " +
+          (index + 1) +
+          " of " +
+          chunks.length +
+          ". Keep LDraw open.",
+      );
+      const input = { ...args, action: "part", index, data };
+      const result = await save(input).catch(() => save(input));
+      if (result.status !== 200) return result;
+      if (result.version !== args.version) throw Error();
+    }
+    return save({ ...args, action: "commit" });
+  }
   async function decode(data, validate) {
     const stream = new Blob([
       Uint8Array.from(atob(data), (x) => x.charCodeAt(0)),
@@ -28,32 +75,38 @@
   async function encode(raw) {
     const blob = new Blob([raw]);
     if (blob.size > limit)
-      throw Error("Use Save editable for drawings over 20 MB.");
+      throw Error("Use Save editable for drawings over 20 MiB.");
     const data = new Uint8Array(
       await new Response(
         blob.stream().pipeThrough(new CompressionStream("gzip")),
       ).arrayBuffer(),
     );
-    if (data.length > 45000)
-      throw Error(
-        "This drawing exceeds the 45 KB compressed limit. Choose Save editable instead. Your saved copy has not changed.",
+    const chunks = [];
+    for (let start = 0; start < data.length; start += 45000)
+      chunks.push(
+        btoa(String.fromCharCode(...data.subarray(start, start + 45000))),
       );
-    return btoa(String.fromCharCode(...data));
+    return chunks;
   }
   async function start(validate) {
     const state = await read(false);
-    if (state?.status !== 200 || !Number.isSafeInteger(state.version))
+    if (
+      ![200, 422].includes(state?.status) ||
+      !Number.isSafeInteger(state.version)
+    )
       throw Error(
         "Could not open Oyster drafts. Save editable before leaving.",
       );
     version = state.version;
     prior = state.previous;
-    exists = !!state.data;
+    pending = !!state.pending;
+    exists = !!state.data || state.status === 422;
     if (!exists)
       throw Error(
         "Save editable for a local file, or choose Draft for a private Oyster copy.",
       );
     try {
+      if (state.status === 422) throw Error();
       return {
         scene: await decode(state.data, validate),
         revision: version,
@@ -83,7 +136,7 @@
     d.style =
       "max-width:min(90vw,440px);box-sizing:border-box;border-radius:12px;background:#f7f8f8;color:#181a1c;border:1px solid #777;padding:20px;font:16px/1.45 system-ui";
     d.innerHTML =
-      '<h2 id="draft-title" style="font-size:24px;margin:0">Private draft</h2><p>Save a copy to your Oyster account, including embedded images. It opens next time you open LDraw. Later edits stay here until you save again.</p><p>Oyster keeps the latest two saves. Each can hold 45 KB compressed. For a local file, use Save editable.</p><p role="status" aria-live="polite"></p><div style="display:flex;flex-wrap:wrap;gap:9px"></div>';
+      '<h2 id="draft-title" style="font-size:24px;margin:0">Private draft</h2><p>Save a copy to your Oyster account, including embedded images. It opens next time you open LDraw. Later edits stay here until you save again.</p><p>Oyster keeps the latest two saves. Each drawing can be up to 20 MiB before compression. For a local file, use Save editable.</p><p role="status" aria-live="polite"></p><div style="display:flex;flex-wrap:wrap;gap:9px"></div>';
     const status = d.querySelector("[role=status]"),
       actions = d.querySelector("div");
     const tell = (text) => (status.textContent = text);
@@ -127,14 +180,13 @@
           } catch (err) {
             throw { safe: err.message || "Choose Save editable instead." };
           }
-          const x = await window.drawingMethod("saveDrawing", {
-            version,
-            data,
-          });
+          if (data.length > 1) pending = true;
+          const x = await upload(data, tell);
           if (x.status === 409) return conflict();
           if (x.status !== 200 || x.version !== version + 1) throw Error();
           version = x.version;
           prior = x.previous;
+          pending = false;
           exists = true;
           render("Saved version " + version + ". Save again after any edits.");
         });
@@ -149,7 +201,7 @@
           );
           tell("Open the downloaded file to recover the previous save.");
         });
-      if (exists && version !== null)
+      if ((exists || pending) && version !== null)
         button("Remove draft", () => {
           actions.replaceChildren();
           tell(
@@ -161,7 +213,7 @@
             if (x.status === 409) return conflict();
             if (x.status !== 200 || x.version !== version + 1) throw Error();
             version = x.version;
-            prior = exists = damaged = false;
+            prior = exists = damaged = pending = false;
             render("Saved versions removed. Your canvas is unchanged.");
           });
         });
@@ -175,11 +227,16 @@
       );
     }
     render(
-      damaged
-        ? "Damaged draft. Save editable before removing the saved versions."
-        : "",
+      pending
+        ? "An unfinished upload may remain. Save again to replace it or remove the draft to clear all versions."
+        : damaged
+          ? "Damaged draft. Save editable before removing the saved versions."
+          : "",
     );
     document.body.append(d);
+    d.oncancel = (e) => {
+      if (actions.querySelector("button:disabled")) e.preventDefault();
+    };
     d.onclose = () => d.remove();
     d.showModal();
   }

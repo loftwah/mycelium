@@ -53,11 +53,7 @@ export async function kept(sql,actor,method,input,now=Date.now()){
  const hash=await secretHash(owner,input.id)
  if(!sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='composer_spin_sessions'").toArray().length||
     !sql.exec('SELECT 1 FROM composer_spin_sessions WHERE id=? AND owner_hash=? AND expires_at>?',input.id,hash,now).toArray().length)return missing
- sql.exec(`CREATE TABLE IF NOT EXISTS spin_bookmarks (
-    position INTEGER PRIMARY KEY AUTOINCREMENT,
-    shelf TEXT NOT NULL,
-    draw_id TEXT NOT NULL UNIQUE REFERENCES composer_spin_sessions(id) ON DELETE CASCADE)`)
- sql.exec('CREATE INDEX IF NOT EXISTS spin_shelf ON spin_bookmarks(shelf,position)')
+ prepareShelf(sql)
  if(input.board!==undefined){
   if(!input.keep)return {status:400}
   const session=sql.exec('SELECT slots FROM composer_spin_sessions WHERE id=?',input.id).toArray()[0]
@@ -72,4 +68,12 @@ export async function kept(sql,actor,method,input,now=Date.now()){
  }else if(input.keep)sql.exec('INSERT OR IGNORE INTO spin_bookmarks (shelf,draw_id) VALUES (?,?)',shelf,input.id)
  else sql.exec('DELETE FROM spin_bookmarks WHERE shelf=? AND draw_id=?',shelf,input.id)
  return {status:200}
+}
+
+export function prepareShelf(sql){
+ sql.exec(`CREATE TABLE IF NOT EXISTS spin_bookmarks (
+    position INTEGER PRIMARY KEY AUTOINCREMENT,
+    shelf TEXT NOT NULL,
+    draw_id TEXT NOT NULL UNIQUE REFERENCES composer_spin_sessions(id) ON DELETE CASCADE)`)
+ sql.exec('CREATE INDEX IF NOT EXISTS spin_shelf ON spin_bookmarks(shelf,position)')
 }

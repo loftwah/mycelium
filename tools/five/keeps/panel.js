@@ -8,6 +8,25 @@
   parent.append(n)
   return n
  }
+ const firstLabel=make('label',byId('member-draw'))
+ const first=make('input',firstLabel,'','keep-next')
+ first.type='checkbox'
+ first.autocomplete='off'
+ first.checked=false
+ firstLabel.append('Add this draw to Kept draws as soon as it starts. Anyone using this account can reopen it without the ID.')
+ firstLabel.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr);text-align:left'
+ byId('member-choice').after(firstLabel)
+ firstLabel.hidden=true
+ optIn.addEventListener('change',()=>{
+  first.checked=false
+  firstLabel.hidden=!optIn.checked
+ })
+ first.onchange=()=>{
+   if(pendingStart){
+    first.checked=!!pendingStart.keepOnStart
+    memberStatus.textContent='The draw may already have started. Retry with the original settings.'
+   }
+ }
  const keep=make('button',byId('saved-member'),'Keep draw','keep-draw')
  const withBoard=make('button',byId('saved-member'),'Keep draw + Share references','keep-board')
  const info=make('span',byId('saved-member'),'Anyone using this Oyster account can reopen these artwork references. No images are copied.','keep-board-info')
@@ -54,6 +73,9 @@
  `)
  let positions=[],older,request=0,busy=false
  syncBookmarks=active=>{
+  firstLabel.hidden=active||!optIn.checked
+  first.disabled=playing||transferring||active
+  if(firstLabel.hidden)first.checked=false
   keep.disabled=playing||transferring||!memberId
   withBoard.hidden=info.hidden=!(memberId&&session?.id===memberId&&checkpointBoard?.())
   withBoard.disabled=keep.disabled

@@ -21,6 +21,27 @@ try {
  const mark=(id,keep=true,actor=owner)=>kept(sql,actor,'bookmarkDraw',{id,keep},now)
  assert.deepEqual((await list()).items,[])
  assert.equal((await list(agent)).status,403)
+ db.exec('SAVEPOINT first_reply')
+ try{
+  const start=(input,who=owner)=>execute(sql,who,'startSeries',input,now)
+  const request={slots:true,config:JSON.stringify({question:'First reply',entries:['Morning','Afternoon'],bestOf:3}),requestId:crypto.randomUUID()}
+  const normal=await start(request)
+  assert.equal(normal.status,200)
+  assert.deepEqual((await list()).items,[])
+  const asked={...request,keepOnStart:true,requestId:crypto.randomUUID()}
+  assert.equal((await start({...asked,requestId:undefined})).status,400)
+  assert.equal((await start(asked,agent)).status,403)
+  const [x,y]=await Promise.all([start(asked),start(asked)])
+  assert.equal(x.status,200)
+  assert.equal(x.record,y.record)
+  const {id}=JSON.parse(x.record)
+  assert.deepEqual((await list()).items.map(r=>r.id),[id])
+  assert.deepEqual((await list(other)).items,[])
+  assert.equal((await mark(id,false)).status,200)
+  assert.equal((await start(asked)).record,x.record)
+  assert.deepEqual((await list()).items,[])
+  console.log('PASS opt-in first reply recovery, duplicate admission, member isolation and forget survives replay')
+ }finally{db.exec('ROLLBACK TO first_reply; RELEASE first_reply')}
  const ids=[]
  for(let i=0;i<9;i++){
   const config={question:'Round '+i,entries:['Harbour','Night'],bestOf:i===8?0:1}

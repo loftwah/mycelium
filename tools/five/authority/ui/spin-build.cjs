@@ -12,6 +12,9 @@ if(process.argv[3]==='boards'){
  }
  actions='let detachBoard=()=>{};\n'+require('../../boards/checkpoint.cjs').actions(detach(actions,'render(record)'))
  member='let syncBookmarks=()=>{};\n'+member.replace('function syncMember(active){','function syncMember(active){syncBookmarks(active);')
+ const startMarker='pendingStart={config,slots,requestId:crypto.randomUUID()}'
+ if(member.split(startMarker).length!==2)throw Error("Review first draw recovery")
+ member=member.replace(startMarker,"pendingStart={config,slots,requestId:crypto.randomUUID(),...(byId('keep-next')?.checked?{keepOnStart:true}:{})}")
  actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
  actions+='\n'+fs.readFileSync('../../keeps/result.js','utf8')
  actions+='\nlet replaceQuestion;\n'+fs.readFileSync('../../explorer/return.js','utf8')

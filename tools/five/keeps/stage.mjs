@@ -1,3 +1,4 @@
+import {declaration,storage} from "./first-start.mjs"
 import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {join} from 'node:path'
 export function stageKeeps(backend){
@@ -7,7 +8,9 @@ export function stageKeeps(backend){
  const wheels=join(import.meta.dirname,'../wheels')
  copyFileSync(join(wheels,'member.mjs'),join(backend,'member.mjs'))
  const file=join(backend,'methods.ts')
- const source=readFileSync(file,'utf8')
+ const db=join(backend,'database.mjs')
+ writeFileSync(db,storage(readFileSync(db,'utf8')))
+ const source=declaration(readFileSync(file,'utf8'))
  const marker=' methods:{'
  if(source.split(marker).length!==2)throw Error('Review Spin method declarations')
  const add=`import {kept} from './kept.mjs'

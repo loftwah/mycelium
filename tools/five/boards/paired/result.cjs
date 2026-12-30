@@ -140,14 +140,17 @@ exports.dialog = (s) => {
   let generation=0
   function resetVideo(){
     generation++
+    preparedStory=undefined
+    for(const button of [get('story'),get('receipt'),get('abandoned-receipt'),get('save-qr'),saveVideo])button.disabled=false
     preparedVideo=undefined
     makeVideo.textContent='Prepare video'
     saveVideo.hidden=true
   }
   saveVideo.onclick=()=>{
     if(!preparedVideo||!dialog.open)return
-    download(preparedVideo.blob,'spin-replay.'+preparedVideo.extension)
-    feedback.textContent='Check Downloads for your video.'
+    const video=preparedVideo
+    void save(saveVideo,feedback,()=>video.blob,'spin-replay.'+video.extension,
+      'Check Downloads for your video.',()=>video===preparedVideo)
   }
   function configure(data) {
     resetVideo()`,
@@ -176,6 +179,78 @@ exports.dialog = (s) => {
     s,
     "    if (content.parentElement !== dialog) return;",
     "    if (dialog.open || content.parentElement !== dialog) return;",
+  );
+  s = change(
+    s,
+    "  function download(blob, name) {\n    const href = URL.createObjectURL(blob);\n    const link = document.createElement('a');\n    link.href = href;\n    link.download = name;\n    link.click();\n    setTimeout(() => URL.revokeObjectURL(href), 1000);\n  }",
+    `  let preparedStory
+  const saves=new WeakMap()
+  async function save(button,output,make,name,success,valid=()=>true){
+    const request=generation
+    if(saves.get(button)===request)return
+    saves.set(button,request)
+    button.disabled=true
+    const live=()=>request===generation&&dialog.open&&valid()
+    const pending='Preparing '+name+'…'
+    output.textContent=pending
+    let message=success
+    try {
+      const story=button===get('story')
+      const started=performance.now()
+      const file=story&&preparedStory ? preparedStory : await make()
+      if(!live())return
+      if(!file)throw Error()
+      if(story){
+        preparedStory=file
+        if(performance.now()-started>3000){
+          message='Story ready. Choose Story again to save it.'
+          return
+        }
+      }
+      await window.saveToHost(name,file)
+    } catch(error) {
+      message=button===get('story')&&preparedStory?'Save unconfirmed. Check your files or choose Story again to retry.':
+        error?.message==='Export declined'?'Save cancelled. Try again when ready.':'Couldn’t confirm the save. Check your files before trying again.'
+    } finally {
+      if(live()&&output.textContent===pending)output.textContent=message
+      if(saves.get(button)===request){
+        saves.delete(button)
+        if(button!==saveImage||valid())button.disabled=false
+      }
+    }
+  }`,
+  );
+  s = change(
+    s,
+    "  get('save-qr').addEventListener('click', () => {\n    code.querySelector('canvas')?.toBlob(blob => {\n      if (blob) download(blob, 'spin-qr.png');\n      else feedback.textContent = 'Couldn’t save the code. Copy the link instead.';\n    });\n  });",
+    `  get('save-qr').addEventListener('click',event=>{
+    const canvas=code.querySelector('canvas')
+    if(canvas)void save(event.currentTarget,feedback,()=>new Promise(resolve=>canvas.toBlob(resolve)),
+      'spin-qr.png','Check Downloads for spin-qr.png.',()=>code.contains(canvas))
+  })`,
+  );
+  s = change(
+    s,
+    "      button.disabled=true;\n      try{\n        const canvas=completed ? await renderSpinPoster(session,link,'story') : await inviteStory(invite?art:null,link,question,data.entries);\n        download(await encodeSpinPng(canvas),'spin-story.png');\n        feedback.textContent='Check Downloads for spin-story.png, then share it in Instagram.';\n      }catch{feedback.textContent='Couldn’t save the Story. Try copying the link.';}\n      finally{button.disabled=false;}",
+    `      await save(button,feedback,async()=>{
+        const poster=completed&&images.get('story')?.file
+        if(poster)return poster
+        const canvas=completed ? await renderSpinPoster(session,link,'story') : await inviteStory(invite?art:null,link,question,data.entries)
+        return encodeSpinPng(canvas)
+      },'spin-story.png','Check Downloads for spin-story.png, then share it in Instagram.')`,
+  );
+  s = change(
+    s,
+    "    download(active.file, active.file.name);\n    imageFeedback.textContent = `Check Downloads for your ${active.format.name} PNG.`;\n  });\n  const saveReceipt = () => {\n    const { session } = current;\n    download(new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' }), 'spin-draw-record.json');\n    feedback.textContent = 'Check Downloads for your draw record.';\n  };",
+    `    const selection=active
+    void save(saveImage,imageFeedback,()=>selection.file,selection.file.name,
+      'Check Downloads for your '+selection.format.name+' PNG.',()=>selection===active)
+  })
+  const saveReceipt = event => {
+    const {session}=current
+    void save(event.currentTarget,feedback,()=>new Blob([JSON.stringify(session,null,2)],{type:'application/json'}),
+      'spin-draw-record.json','Check Downloads for your draw record.')
+  }`,
   );
   return s;
 };

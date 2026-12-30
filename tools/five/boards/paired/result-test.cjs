@@ -10,17 +10,33 @@ const rid = JSON.parse(fs.readFileSync(receipt)).releaseId;
 async function run() {
   const browser = await require("playwright")[engine].launch();
   try {
-    const { page, f } = await require(process.env.SPIN_HOST).open(browser, rid);
+    const { page, f } = await require(
+      process.env.SPIN_HOST || "../../standard/result-host.cjs",
+    ).open(browser, rid, engine === "webkit");
     assert.equal(new URL(page.url()).hostname, "127.0.0.1");
     const slots = engine === "webkit";
     await page.setViewportSize({ width: slots ? 390 : 1280, height: 870 });
-    page.setDefaultTimeout(6500);
-    const click = (k) => f.click("[data-" + k + "]");
-    const download = async (k, suffix, timeout = 7500) => {
-      const [file] = await Promise.all([
-        page.waitForEvent("download", { timeout }),
-        click(k),
-      ]);
+    page.setDefaultTimeout(15000);
+    const touch =
+      slots &&
+      (!process.env.SPIN_HOST ||
+        (await page.evaluate(() => navigator.maxTouchPoints > 0)));
+    const press = (selector) => (touch ? f.tap(selector) : f.click(selector));
+    const click = (k) => press("[data-" + k + "]");
+    const download = async (k, suffix, timeout = 18000) => {
+      const pending = page.waitForEvent("download", { timeout });
+      await click(k);
+      const save = page.getByRole("button", { name: "Save", exact: true });
+      if (
+        await Promise.race([
+          pending.then(() => false),
+          save.waitFor({ timeout }).then(() => true),
+        ])
+      ) {
+        if (touch) await save.tap();
+        else await save.click();
+      }
+      const file = await pending;
       const name = file.suggestedFilename();
       assert(!name.includes(rid));
       const path = prefix + (suffix ?? "-" + name);
@@ -49,8 +65,8 @@ async function run() {
         original.config.question,
       );
       await click("share");
-      await f.click("#full-media");
-      await f.click("[data-share-more] summary");
+      await press("#full-media");
+      await press("[data-share-more] summary");
       const restored = JSON.parse(
         fs.readFileSync(await download("receipt", "-reopened.json")),
       );
@@ -85,7 +101,7 @@ async function run() {
       await f.inputValue("#result-sheet textarea"),
       "Spin winner: " + winner,
     );
-    await f.click("#full-media");
+    await press("#full-media");
     await f.waitForSelector("[data-share-dialog][open]");
     for (const k of [
       "copy-link",
@@ -124,12 +140,14 @@ async function run() {
       .locator("[data-room-code] canvas")
       .evaluate((c) => c.toDataURL().split(",")[1]);
     const qr = PNG.sync.read(Buffer.from(bytes, "base64"));
+    const saved = PNG.sync.read(fs.readFileSync(await download("save-qr")));
+    assert.deepEqual(saved.data, qr.data);
     assert.equal(
       jsQR(new Uint8ClampedArray(qr.data), qr.width, qr.height)?.data,
       code,
     );
     await click("show-qr");
-    await f.click("[data-share-more] summary");
+    await press("[data-share-more] summary");
     await click("copy-caption");
     assert.equal(
       await f.evaluate(() => window.copied),
@@ -146,6 +164,26 @@ async function run() {
         winner +
         " wins! 1 spin.",
     );
+    for (const [error, expected] of [
+      ["Export declined", "Save cancelled"],
+      ["Export refused", "Couldn’t confirm"],
+    ]) {
+      await f.evaluate((message) => {
+        const original = window.saveToHost;
+        window.saveToHost = async () => {
+          window.saveToHost = original;
+          throw Error(message);
+        };
+      }, error);
+      await click("receipt");
+      await f.waitForFunction(
+        (prefix) =>
+          document
+            .querySelector("[data-share-feedback]")
+            .textContent.startsWith(prefix),
+        expected,
+      );
+    }
     const record = JSON.parse(
       fs.readFileSync(await download("receipt", "-record.json")),
     );
@@ -166,8 +204,17 @@ async function run() {
       ["story", 1080, 1920, 64, 1468, 148],
       ["landscape", 1200, 630, 42, 475, 120],
     ]) {
-      await f.click('[data-format="' + id + '"]');
-      await f.waitForSelector("[data-save-image]:enabled");
+      await press('[data-format="' + id + '"]');
+      await f
+        .waitForSelector("[data-save-image]:enabled")
+        .catch(async (error) => {
+          console.log(
+            id,
+            await f.innerText("[data-image-feedback]"),
+            await f.locator("[data-format]:checked").getAttribute("value"),
+          );
+          throw error;
+        });
       const file = await download("save-image");
       assert(file.endsWith("spin-" + id + ".png"));
       const png = PNG.sync.read(fs.readFileSync(file));
@@ -181,6 +228,41 @@ async function run() {
       );
       console.log("PASS", id, w, h, "decoded commitment");
     }
+    await f.evaluate(() => {
+      const original = window.saveToHost;
+      window.saveToHost = async (name, file) => {
+        const first = file;
+        window.saveToHost = async (next, retry) => {
+          window.reusedStory = first === retry && name === next;
+          window.saveToHost = original;
+          return original(next, retry);
+        };
+        throw Error("Export refused");
+      };
+    });
+    await click("story");
+    await f.waitForFunction(() =>
+      document
+        .querySelector("[data-share-feedback]")
+        .textContent.startsWith("Save unconfirmed"),
+    );
+    const story = PNG.sync.read(fs.readFileSync(await download("story")));
+    assert.equal(await f.evaluate(() => window.reusedStory), true);
+    console.log("PASS same Story file on retry");
+    assert.deepEqual([story.width, story.height], [1080, 1920]);
+    await f.evaluate(() => {
+      const original = window.saveToHost;
+      window.saveToHost = () =>
+        new Promise((resolve) => {
+          window.finishExport = () => {
+            window.saveToHost = original;
+            resolve();
+          };
+        });
+    });
+    await click("receipt");
+    await f.waitForFunction(() => window.finishExport !== undefined);
+    assert(await f.isDisabled("[data-receipt]"));
     assert(
       await f
         .locator("[data-share-dialog]")
@@ -191,6 +273,8 @@ async function run() {
     await click("fresh-play");
     await click("share");
     assert(await f.isVisible("[data-copy-link]"));
+    await f.evaluate(() => window.finishExport());
+    assert.equal(await f.textContent("[data-share-feedback]"), "");
     assert.equal(await f.inputValue("[data-share-caption]"), "");
     assert.equal(
       new URL(await f.inputValue("[data-share-url]")).searchParams.get(
@@ -198,7 +282,37 @@ async function run() {
       ),
       "game",
     );
-    console.log("PASS fresh draft");
+    // A slow canvas encode can outlive the host gesture. Never send an
+    // earlier result to a new invitation, even when the filenames match.
+    await f.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+        return encode.call(
+          this,
+          (blob) => setTimeout(() => callback(blob), 3200),
+          ...args,
+        );
+      };
+    });
+    await click("story");
+    await f.waitForFunction(
+      () =>
+        document
+          .querySelector("[data-share-feedback]")
+          .textContent.startsWith("Story ready"),
+      null,
+      { timeout: 30000 },
+    );
+    const invite = PNG.sync.read(
+      fs.readFileSync(await download("story", "-invite.png")),
+    );
+    const crop = new PNG({ width: 320, height: 320 });
+    PNG.bitblt(invite, crop, 84, 1322, 320, 320, 0, 0);
+    assert.equal(
+      jsQR(new Uint8ClampedArray(crop.data), 320, 320)?.data,
+      await f.inputValue("[data-share-url]"),
+    );
+    console.log("PASS delayed Story, fresh draft QR");
   } finally {
     await browser.close();
   }

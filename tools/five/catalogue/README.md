@@ -32,3 +32,11 @@ The packer checks the catalogue digest and every image. It can fetch missing thu
 In an authorised Share installation, the owner selects the pack and chooses **Restore previews**. The browser verifies the pack before sending image parts. Stop waits for outstanding writes. Select the same pack after reopening and choose **Restore previews** again to skip complete images. A thumbnail proves nothing about availability of the original, alternate formats or print quality. Recover full files separately.
 
 For isolated host checks, preview-restore.cjs takes the proof folder and absolute pack path. It writes the full collection. Run preview-test.cjs with the proof folder to check damaged input, gallery display and sample downloads in Chromium and WebKit. Both need SHARE_HOST set to the isolated Share test helper and Playwright available.
+
+## Repair the picture named by Spin
+
+If Spin identifies a pick it cannot verify, keep the draft open. Give the owner the artwork ID in parentheses. A permission refusal needs a separate access check. Changing preview files cannot grant access.
+
+The owner should check that the picture still belongs in the current public catalogue. In Maestro Share, open Archive and expand **Restore gallery previews**. Choose the matching preview pack. Enter the artwork ID and choose **Repair preview**. This writes just that public preview, even if all its parts were already present. Share checks the complete saved image against the catalogue before showing **Verified** with its ID. Return to Spin and review the original invitation again. Review the pictures and order before replacing the draft.
+
+An empty ID restores all missing previews in the pack and skips entries already counted as complete. The pack may contain a subset of the gallery. To build one, append the requested artwork IDs to the packer command. It keeps each original catalogue slot. An unknown or repeated ID stops the build. If a work has been withdrawn, leave it out and ask the sender for an updated board.

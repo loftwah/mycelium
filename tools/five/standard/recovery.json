@@ -1,26 +1,26 @@
 {
   "Spin": {
-    "projectCommit": "e2960e21fcf06e0a80b213bf7f4bd6ffa47111de",
-    "capturedRevision": "git:ed2cbab8d62aae13cbde6953bb6fdda1e98f985f",
+    "projectCommit": "77a398f98df695a64fc05f184d4ca60d50353bc7",
+    "capturedRevision": "git:dbfcd0e3db75596d8c49b0c7e4f765b7bf526755",
     "appId": "app_0goujs0jigu996g774z3l",
-    "digest": "sha256:9f04c25ee522c3ad16f73c9a099161db5e9d5dbab19a340f8be07b3e3c456e64",
+    "digest": "sha256:2a67cacb3e8533da6b7147fd5ec52f60246f416d57bc4b8bcbccfa907c7171f5",
     "artifacts": 929,
-    "bytes": 53550314,
-    "sha256": "dfe828ef32335ec79fe58174a88f84563884c30ee0365f7a7319dcda46d7e9ce",
+    "bytes": 53550743,
+    "sha256": "5f45abf1e63edc07010946b69600bd6ba4422970df995d670b07357482a93bd6",
     "files": 1023,
     "largest": 4671915,
     "binary": 864
   },
   "Share": {
-    "projectCommit": "c0366aa4c990411704255c799308047745c33968",
-    "capturedRevision": "git:d49ccf1baa7f19840fc9646f0d7dafc090956a7e",
+    "projectCommit": "089d25c3e06fe376d8e560711b28fbb9c5ffa25e",
+    "capturedRevision": "git:527a378d904852c6231d2db9835f9f4c14e41099",
     "appId": "app_fxsvb3ot0qo5x9kxw42gx",
-    "digest": "sha256:3bf64d78f69681a81c4e1e2c1eac8f3b208152b89f55eae78307998d0f4d02a7",
+    "digest": "sha256:607b7d2c09d7a5795863953fd80c698a783ecbdb965f48c826d9af17670f21d8",
     "artifacts": 267,
-    "bytes": 23742554,
-    "sha256": "ee57f9db9b93865e5fd86cdb25b015897133bd66897bed45920301e8b5419364",
+    "bytes": 23742869,
+    "sha256": "8423e32904b3d0793e3b262e4b3c260a8d2f391793d9eeb599dec2dc2371a2b0",
     "files": 283,
-    "largest": 10065289,
+    "largest": 10067092,
     "binary": 233
   },
   "Linkarooie": {

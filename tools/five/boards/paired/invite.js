@@ -170,6 +170,10 @@ async function inspectInvite() {
   } catch (error) {
     if (!current()) return;
     cancel();
+    if (resolving && error?.code === "BOARD_PREVIEW_UNAVAILABLE") {
+      note.textContent = error.message;
+      return;
+    }
     note.textContent = resolving
       ? error?.code === "CAPABILITY_DENIED"
         ? "Board preview needs permission to read images from Maestro Share. You can open a saved board file instead."

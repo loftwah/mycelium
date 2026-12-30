@@ -81,6 +81,20 @@ Expect 166 additional originals and 113 alternate files. Verify reads all 106,16
 
 This procedure covers the campaign files. The Woodhouse previews below have their own recovery process. They cannot replace full-resolution downloads.
 
+## Repair one unavailable board preview
+
+Use the disposable worker after installing all five projects and before installing any Woodhouse previews. Set CATALOGUE to the verified list.json and CACHE to the matching thumbnail cache. The packer can fetch missing public files. Review catalogue changes and withdrawals first.
+
+```sh
+cd "$WORK"
+node "$S/../catalogue/preview-pack.mjs" "$CATALOGUE" "$CACHE" "$WORK/two.share-previews" woodhouse-art-1326 woodhouse-art-1320 &&
+node "$S/preview-repair.mjs" "$WORK/two.share-previews"
+```
+
+The test edits a draft and checks a missing pick through the navigation receiver and pasted link. It simulates a separate permission refusal. The owner selects a two-image pack in Share, restores just the requested ID and verifies that Spin can review the same invitation in Chromium and WebKit. It also checks invalid input, a failed read, repair of a complete entry and resuming the ordinary restore. Both test previews remain installed. Continue with the full pack below.
+
+See the [owner instructions](../catalogue/README.md#repair-the-picture-named-by-spin). These tests use the same disposable owner account. Check independent member access, physical devices and the actual Team separately.
+
 ## Restore the pictures used by Spin and Share
 
 The five app projects do not contain every gallery image. A clean Share installation can open a saved shortlist while a board containing a Woodhouse picture fails in Spin. Verify the image data before handing the installation to a member.

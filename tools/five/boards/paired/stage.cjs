@@ -200,6 +200,10 @@ exports.spin = (s) => {
     `      }catch{
         status.textContent='Board unavailable.`,
     `      }catch(error){
+        if(error?.code==='BOARD_PREVIEW_UNAVAILABLE'){
+          status.textContent=error.message
+          return
+        }
         if(error?.code==='CAPABILITY_DENIED'){
           status.textContent='Board unavailable. Allow Board preview from Maestro Share in Spin permissions, or open the saved board file.'
           return

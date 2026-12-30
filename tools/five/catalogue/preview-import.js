@@ -12,12 +12,36 @@ previewInput.type = "file";
 previewInput.accept = ".share-previews";
 previewInput.setAttribute("aria-label", "Share preview pack");
 previewInput.style.maxWidth = "100%";
+const repairLabel = node(
+  previewPanel,
+  "label",
+  "Artwork ID (leave blank to restore all missing previews)",
+);
+repairLabel.style.display = "block";
+const repairId = node(repairLabel, "input");
+repairId.type = "text";
+repairId.placeholder = "woodhouse-art-1326";
+repairId.autocomplete = "off";
+repairId.spellcheck = false;
+repairId.style.cssText =
+  "display:block;box-sizing:border-box;width:100%;max-width:26em;min-height:44px;font-size:16px";
 const previewSummary = node(previewPanel, "output");
 previewSummary.setAttribute("role", "status");
 const previewStart = node(previewPanel, "button", "Restore previews");
 const previewCancel = node(previewPanel, "button", "Stop");
 previewStart.type = previewCancel.type = "button";
 previewStart.disabled = previewCancel.hidden = true;
+repairId.oninput = () => {
+  previewStart.textContent = repairId.value.trim()
+    ? "Repair preview"
+    : "Restore previews";
+  if (!previewBusy && checkedPack)
+    previewMessage(
+      repairId.value.trim()
+        ? "Only this ID will be checked and restored."
+        : "Restore missing previews from this pack.",
+    );
+};
 let checkedPack,
   previewBusy = false,
   stopPreview = false;
@@ -64,7 +88,9 @@ previewInput.onchange = async () => {
     checkedPack = { file, records };
     previewMessage(
       records.length +
-        " verified. Choose Restore previews to add any missing images.",
+        (repairId.value.trim()
+          ? " verified. Choose Repair preview to check the selected ID."
+          : " verified. Choose Restore previews to add any missing images."),
     );
     previewStart.disabled = false;
   } catch {
@@ -82,7 +108,18 @@ previewCancel.onclick = () => {
 };
 previewStart.onclick = async () => {
   if (!checkedPack || previewBusy || previewPanel.hidden) return;
-  const { file, records } = checkedPack;
+  const target = repairId.value.trim();
+  const { file } = checkedPack;
+  const records = target
+    ? checkedPack.records.filter((x) => x.row.id === target)
+    : checkedPack.records;
+  if (!records.length) {
+    previewMessage(
+      "This ID isn’t in the selected pack. Check the artwork ID and the pack.",
+    );
+    return;
+  }
+  repairId.disabled = true;
   previewStart.disabled = previewBusy = previewInput.disabled = true;
   previewCancel.hidden = stopPreview = previewCancel.disabled = false;
   previewMessage("Checking saved previews…");
@@ -100,7 +137,7 @@ previewStart.onclick = async () => {
         while (!stopPreview && next < records.length) {
           const { slot, row, start } = records[next++];
           if (stopPreview) break;
-          if (state.previews[slot] !== "1") {
+          if (target || state.previews[slot] !== "1") {
             const bytes = await checkedPreviewBytes(file, start, row);
             for (let offset = 0; offset < bytes.length; offset += 45000) {
               if (stopPreview) break;
@@ -132,6 +169,20 @@ previewStart.onclick = async () => {
       final.previews?.length !== archivePreviews.length
     )
       throw Error();
+    if (target) {
+      if (stopPreview) {
+        previewMessage("Repair stopped. Choose Repair preview to try again.");
+        return;
+      }
+      previewCancel.disabled = true;
+      const { row, slot } = records[0];
+      if (final.previews[slot] !== "1") throw Error();
+      await readArchiveFile(row);
+      previewMessage(
+        "Verified " + row.id + ". Review the invitation again in Spin.",
+      );
+      return;
+    }
     const total = records.filter((x) => final.previews[x.slot] === "1").length;
     if (!stopPreview && total !== records.length) throw Error();
     previewMessage(
@@ -145,10 +196,13 @@ previewStart.onclick = async () => {
     );
   } catch {
     previewMessage(
-      "Restore interrupted. Choose Restore previews again to continue from the last complete image.",
+      target
+        ? "Couldn’t verify the saved preview. Check the pack and choose Repair preview again."
+        : "Restore interrupted. Choose Restore previews again to continue from the last complete image.",
     );
   } finally {
     await refreshArchive();
+    repairId.disabled = false;
     previewCancel.hidden = true;
     previewInput.disabled = previewBusy = previewStart.disabled = false;
   }

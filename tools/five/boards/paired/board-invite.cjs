@@ -119,7 +119,7 @@ async function run(engine) {
       );
       await enter(remote);
       await l("draft-note")
-        .filter({ hasText: /permission|could not check/i })
+        .filter({ hasText: /permission|could not check|couldn’t verify the preview/i })
         .waitFor();
       assert(!(await l("draft-review").isVisible()));
       await f.evaluate(() => {

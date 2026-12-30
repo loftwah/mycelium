@@ -12,7 +12,7 @@ import {
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
 import { previews } from "./preview-stage.mjs";
-const [source, cache, destination] = process.argv.slice(2);
+const [source, cache, destination, ...ids] = process.argv.slice(2);
 assert(
   source && cache && destination,
   "Pass the rebuilt list.json, image cache directory and output .share-previews path",
@@ -80,12 +80,22 @@ async function image(row) {
     );
   return dataBytes;
 }
+const wanted = new Set(ids);
+assert.equal(wanted.size, ids.length, "Duplicate artwork ID");
+const selected = [...previews.entries()].filter(
+  ([, row]) => !wanted.size || wanted.has(row.id),
+);
+assert.equal(
+  selected.length,
+  wanted.size || previews.length,
+  "Unknown artwork ID",
+);
 const output = resolve(destination);
 assert(output.endsWith(".share-previews"));
 const file = await open(output, "wx", 0o600);
 try {
   await file.writeFile("SHAREPV1");
-  for (const [index, row] of previews.entries()) {
+  for (const [index, row] of selected) {
     const bytes = await image(row);
     const header = Buffer.alloc(4);
     header.writeUInt32BE(index);
@@ -94,7 +104,7 @@ try {
   await file.sync();
   console.log(
     "Verified",
-    previews.length,
+    selected.length,
     "gallery previews",
     (await file.stat()).size,
     "bytes",

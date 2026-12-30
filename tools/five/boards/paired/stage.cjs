@@ -118,6 +118,7 @@ exports.gallery = (s) => {
     "     catch{block()}",
     "     catch(error){block(undefined,error)}",
   );
+  s = require("./gallery-stage.cjs")(s, patch, read);
   return patch(
     s,
     "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",

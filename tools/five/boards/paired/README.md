@@ -123,3 +123,13 @@ Share opens on the Maestro gallery. A saved archive view can restore its filters
 **Tools** beside Shuffle takes you to the library, shortlist, board and account controls below the grid. **Back to artwork** focuses the first piece, or the search field when the results are empty. Next and Previous move focus to the new page. The Filters count includes project, category, orientation and tag.
 
 Use a fresh account on the isolated installation described above. Run `node boards/paired/layout.cjs /path/to/paired/share/local.log` to check first-row placement against the December 30 Maestro measurements, image decoding, keyboard navigation, filter counts and clearing at desktop and phone widths. Set LAYOUT_PROOF to an existing private directory to capture screenshots. The withdrawal test checks that new windows keep the same first 24 titles and IDs during a private upload.
+
+### Gallery cards
+
+Use the bookmark on an archive piece to add it to the shortlist. For one to four public pieces the floating Shortlist button opens the board in selection order. Undo returns to the previous board. The separate comparison control pins two images. Live uploads have no public link or public board shortcut.
+
+Copy link uses the public Maestro artwork address. If clipboard access fails, the card selects the address for manual copying. An address can outlive its public image.
+
+Scroll near **More artwork** or activate it to append another batch. Keyboard activation focuses the first new piece. Next and Previous still move one page at a time. Keep view and Save view file store the most recent batch and its page history. Changing the search starts a new list.
+
+Run `node boards/paired/cards.cjs /path/to/paired/share/local.log` on a fresh isolated test installation. The test simulates clipboard success and refusal, preserves the first batch during append, opens a board and restores page two from a captured view file. It also checks scroll loading and a new search.

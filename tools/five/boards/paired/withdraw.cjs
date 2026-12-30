@@ -90,6 +90,13 @@ async function run(engine) {
     await f.locator("#confirm-upload:enabled").waitFor();
     await press("#confirm-upload");
     await owner.card.waitFor();
+    assert.equal(
+      await owner.card
+        .locator("xpath=ancestor::article")
+        .locator("[data-send-piece]")
+        .count(),
+      0,
+    );
     const reader = await fresh();
     await reader.view();
     await reader.press("#add-pick");

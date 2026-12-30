@@ -1,3 +1,4 @@
+import { deletion } from "./deletion.mjs";
 import { capacity } from "./capacity.mjs";
 import { fullPhoto } from "./full-photo.mjs";
 import assert from "node:assert/strict";
@@ -24,6 +25,7 @@ export async function postcards(call, member, agent, armed, data, db) {
     consent: true,
     png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==",
   };
+  await deletion(db, call, send, visitor, get, member);
   await capacity(db, call, send, visitor, get, member);
   assert.equal(
     (
@@ -86,7 +88,7 @@ export async function postcards(call, member, agent, armed, data, db) {
   assert.equal((await get()).state, "paused");
   assert.equal((await call("inviteGuests", invite)).status, 200);
   const stale = { ...send, invite: (await get()).invite };
-  await fullPhoto(call, member, visitor, agent, stale);
+  await fullPhoto(call, member, visitor, agent, stale, db);
   return async () => {
     assert.equal((await call("guestPage", page)).status, 404);
     assert.equal((await call("saveProfile", data, visitor)).version, 1);

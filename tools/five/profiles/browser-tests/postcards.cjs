@@ -39,6 +39,7 @@ async function open(engine, id, width) {
   const browser = await engine.launch();
   browsers.push(browser);
   const p = await browser.newPage({
+    hasTouch: engine === webkit,
     viewport: { width, height: 870 },
     reducedMotion: "reduce",
   });
@@ -58,12 +59,16 @@ async function open(engine, id, width) {
   });
   await p.goto("https://oyster.example.test/");
   await p.locator("#lk-find input").fill("tali");
-  await p.locator("#lk-find button").click();
-  await p.locator("[data-book]").click();
+  await press(p.locator("#lk-find button"));
+  await press(p.locator("[data-book]"));
   return p;
 }
+const press = (loc) =>
+  loc.page().context().browser().browserType().name() === "webkit"
+    ? loc.tap()
+    : loc.click();
 const click = (p, name) =>
-  p.locator(".lk-guest").getByRole("button", { name, exact: true }).click();
+  press(p.locator(".lk-guest").getByRole("button", { name, exact: true }));
 const see = (p, text) =>
   p.locator(".lk-guest").getByText(text, { exact: false }).first().waitFor();
 (async () => {
@@ -85,7 +90,7 @@ const see = (p, text) =>
   await click(a, "Accept postcards");
   await see(a, "Members can send");
   const b = await open(webkit, "two", 390);
-  await b.getByText("Send a finished PNG or a plain message").click();
+  await b.getByText("Send a finished PNG or a plain message").tap();
   await b.getByLabel("Display name (optional)", { exact: true }).fill("Rae");
   await b
     .getByLabel("Message or photo description")
@@ -116,8 +121,8 @@ const see = (p, text) =>
       "base64",
     ),
   });
-  await b.locator(".lk-guest details form input[type=checkbox]").check();
-  await b.getByRole("button", { name: "Send for review" }).first().click();
+  await b.locator(".lk-guest details form input[type=checkbox]").tap();
+  await b.getByRole("button", { name: "Send for review" }).first().tap();
   await see(b, "Sent for review");
   await click(a, "Review postcards");
   await click(a, "Approve");
@@ -142,11 +147,42 @@ const see = (p, text) =>
   console.log(
     "PASS Chromium owner, WebKit visitor, PNG decoded, approved then featured",
   );
+  assert.equal(
+    await b.getByRole("button", { name: "Delete postcard" }).count(),
+    0,
+  );
+  await click(a, "Delete postcard");
+  await see(a, "You can’t undo");
+  assert.equal(
+    await a
+      .getByRole("button", { name: "Cancel", exact: true })
+      .evaluate((el) => el === document.activeElement),
+    true,
+  );
+  await click(a, "Cancel");
+  assert.equal(
+    await a.getByRole("button", { name: "Delete permanently" }).count(),
+    0,
+  );
+  await click(b, "Refresh");
+  await see(b, "First light on the bay");
   await click(a, "Withdraw");
   await see(a, "withdrawn ·");
   await click(b, "Refresh");
   await see(b, "No featured");
   assert.equal(await b.locator(".lk-guest article img").count(), 0);
+  await click(a, "Delete postcard");
+  await click(a, "Delete permanently");
+  await see(a, "Postcard deleted.");
+  await see(a, "No postcards to review.");
+  await click(a, "Refresh");
+  await see(a, "No postcards to review.");
+  await click(b, "Refresh");
+  await see(b, "No featured");
+  assert.equal(await a.locator(".lk-guest article").count(), 0);
+  console.log(
+    "PASS owner confirmation, cancel, permanent deletion and refreshed readers",
+  );
   assert.deepEqual(errors, []);
   console.log("PASS withdrawn postcard gone after refresh, no browser errors");
 })()

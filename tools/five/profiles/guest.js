@@ -131,6 +131,44 @@ export function guestbook(ui, handle, version) {
               );
             }),
           );
+        const remove = el("button", "Delete postcard");
+        remove.type = "button";
+        const confirm = el("div");
+        confirm.setAttribute("role", "group");
+        confirm.setAttribute("aria-label", "Delete postcard");
+        confirm.hidden = true;
+        const cancel = el("button", "Cancel");
+        cancel.type = "button";
+        cancel.onclick = () => {
+          if (busy) return;
+          confirm.hidden = true;
+          remove.hidden = false;
+          remove.focus();
+        };
+        remove.onclick = () => {
+          if (busy) return;
+          remove.hidden = true;
+          confirm.hidden = false;
+          cancel.focus();
+        };
+        const erase = button("Delete permanently", async () => {
+          await call("reviewPostcard", {
+            id: item.id,
+            revision: item.revision,
+            action: "delete",
+          });
+          await load("Postcard deleted.");
+          root.querySelector("nav button")?.focus();
+        });
+        confirm.append(
+          el(
+            "p",
+            "Delete this postcard and its picture? You can’t undo this. The private moderation record stays.",
+          ),
+          cancel,
+          erase,
+        );
+        card.append(remove, confirm);
       }
       root.append(card);
       if (item.seq > 1)

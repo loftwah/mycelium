@@ -110,3 +110,11 @@
 }
 
 .lk-guest details summary {cursor:pointer; padding:16px 0;}
+
+.lk-guest article button[hidden] {
+  display: none;
+}
+.lk-guest article [role="group"] button:last-child {
+  background: #92263c;
+  color: white;
+}

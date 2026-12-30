@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { picture } from "./photo-size.mjs";
 import { upload, download } from "../postcard-client.mjs";
 import { limit, stride } from "../backend/postcard-parts.mjs";
-export async function fullPhoto(call, member, visitor, agent, send) {
+export async function fullPhoto(call, member, visitor, agent, send, db) {
   const { png, ...payload } = send;
   const { file, stripped } = picture();
   assert.equal(file.length, limit);
@@ -137,6 +137,32 @@ export async function fullPhoto(call, member, visitor, agent, send) {
     await download(guest, featured.photo, false, noop),
     stripped.toString("base64"),
   );
+  db.exec("SAVEPOINT delete_photo");
+  try {
+    await assert.rejects(
+      download(
+        async (n, p) => {
+          if (p.index === 4) await change("delete", 3);
+          return guest(n, p);
+        },
+        featured.photo,
+        false,
+        noop,
+      ),
+      (e) => e.status === 404,
+    );
+    assert.equal(await get(false), undefined);
+    const prior = await get(true);
+    assert.equal(prior.state, "withdrawn");
+    assert.notEqual(prior.id, pending.id);
+    assert.equal(
+      (await call("postcardPhoto", { ...part, revision: 4 }, member)).status,
+      404,
+    );
+    console.log("PASS deletion revokes a large picture mid-read");
+  } finally {
+    db.exec("ROLLBACK TO delete_photo; RELEASE delete_photo");
+  }
   let revoked = false;
   await assert.rejects(
     download(

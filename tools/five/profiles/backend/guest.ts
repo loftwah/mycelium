@@ -31,7 +31,7 @@ const send = z.strictObject({
 const change = z.strictObject({
   id,
   revision: z.number().int().positive(),
-  action: z.enum(["approve", "reject", "feature", "withdraw"]),
+  action: z.enum(["approve", "reject", "feature", "withdraw", "delete"]),
 });
 const fail = (status: number, error: string) => ({ status, error });
 const unavailable = () =>
@@ -68,7 +68,7 @@ async function run(sql: any, caller: any, op: string, p: any) {
     if (!exists(sql, "lk_postcards")) return unavailable();
     const row = first(
       sql,
-      "SELECT state,revision,history FROM lk_postcards WHERE id=? AND owner=?",
+      "SELECT state,revision,history FROM lk_postcards c WHERE id=? AND owner=? AND state!='deleted' AND EXISTS (SELECT 1 FROM lk_profiles u WHERE u.member=c.owner AND u.shownHandle=c.handle COLLATE NOCASE)",
       p.id,
       me,
     );
@@ -78,7 +78,8 @@ async function run(sql: any, caller: any, op: string, p: any) {
       approved: { feature: "featured", withdraw: "withdrawn" },
       featured: { withdraw: "withdrawn" },
     };
-    const state = next[row.state]?.[p.action];
+    const state =
+      p.action === "delete" ? "deleted" : next[row.state]?.[p.action];
     if (!state || row.revision !== p.revision)
       return fail(409, "Refresh before reviewing this postcard.");
     const history = JSON.stringify([
@@ -86,7 +87,7 @@ async function run(sql: any, caller: any, op: string, p: any) {
       [state, now()],
     ]);
     sql.exec(
-      "UPDATE lk_postcards SET state=?,revision=revision+1,history=?,png=CASE WHEN ? IN ('rejected','withdrawn') THEN '' ELSE png END WHERE owner=? AND id=? AND revision=?",
+      "UPDATE lk_postcards SET state=?,revision=revision+1,history=?,png=CASE WHEN ? IN ('rejected','withdrawn','deleted') THEN '' ELSE png END WHERE owner=? AND id=? AND revision=?",
       state,
       history,
       state,
@@ -224,7 +225,7 @@ async function run(sql: any, caller: any, op: string, p: any) {
       "SELECT " +
         fields +
         " FROM lk_postcards WHERE owner=? AND handle=? AND seq<? " +
-        (p.review ? "" : "AND state='featured' ") +
+        (p.review ? "AND state!='deleted' " : "AND state='featured' ") +
         "ORDER BY seq DESC LIMIT 1",
       owner,
       p.handle,

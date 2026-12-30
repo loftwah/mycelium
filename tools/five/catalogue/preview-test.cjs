@@ -85,6 +85,7 @@ async function run(engine, touch) {
       await tile
         .locator('img[data-archive-verified="' + row.sha + '"]')
         .waitFor();
+      await tap(tile.locator(".save-pick"));
       await tap(tile.locator("[data-artwork-open]"));
       await f
         .getByText("Preview · SHA-256 matches this snapshot", { exact: true })
@@ -106,6 +107,36 @@ async function run(engine, touch) {
         "gallery, detail and exact bytes",
       );
     }
+    await f.locator("#open-board").evaluate(() => {
+      window.boardFiles = new Map();
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => {
+        const url = create(blob);
+        window.boardFiles.set(url, blob);
+        return url;
+      };
+    });
+    await tap(f.locator("#open-board"));
+    await f.locator("#board-split").waitFor();
+    await f.locator("#board-view img").nth(1).waitFor();
+    await tap(f.locator("#board-mode"));
+    const hashes = await f
+      .locator("#board-view img")
+      .evaluateAll(async (imgs) =>
+        Promise.all(
+          imgs.map(async (img) => {
+            await img.decode();
+            const data = await window.boardFiles.get(img.src).arrayBuffer();
+            return Array.from(
+              new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
+              (b) => b.toString(16).padStart(2, "0"),
+            ).join("");
+          }),
+        ),
+      );
+    assert.equal(new Set(hashes).size, 2);
+    assert(hashes.every((h) => slots.some((i) => rows[i].sha === h)));
+    console.log("PASS", engine.name(), "two verified previews side by side");
   } finally {
     await b.close();
   }

@@ -15,8 +15,12 @@ const similarSort = new Option("Most similar", "similar");
 form.elements.sort.add(similarSort);
 function setRelated(params) {
   const related = scope.value === "related" && !shelf;
-  if (related) params.set("related", relatedId);
-  else if (form.elements.sort.value === "similar") {
+  if (related) {
+    params.set("related", relatedId);
+    // FormData omits a disabled option on the first render. An empty sort
+    // alongside the cursor would select Maestro's legacy ID ordering.
+    if (form.elements.sort.value === "similar") params.set("sort", "similar");
+  } else if (form.elements.sort.value === "similar") {
     form.elements.sort.value = "newest";
     params.set("sort", "newest");
   }

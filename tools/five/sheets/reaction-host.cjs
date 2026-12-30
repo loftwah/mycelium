@@ -77,7 +77,8 @@ async function open(engine, phone = false) {
   );
   const reference = require("../legacy/node_modules/esbuild").buildSync({
     stdin: {
-      contents: 'export {galleryPage,artworkFilters} from "./share-gallery.ts"',
+      contents:
+        'export {galleryPage,artworkFilters,galleryHref} from "./share-gallery.ts"',
       resolveDir: process.env.APP_COMPOSER + "/src/lib",
     },
     bundle: true,
@@ -86,7 +87,7 @@ async function open(engine, phone = false) {
     globalName: "original",
     write: false,
   });
-  const { galleryPage, artworkFilters } = Function(
+  const { galleryPage, artworkFilters, galleryHref } = Function(
     reference.outputFiles[0].text + ";return original",
   )();
   const data = JSON.parse(fs.readFileSync(process.env.CATALOGUE));
@@ -148,5 +149,66 @@ async function open(engine, phone = false) {
   console.log(
     "PASS full-length note, rating, reopen, vote change, stale draft and removal",
   );
+  {
+    const a = await open(chromium);
+    const candidates = await a.ids();
+    const related = (id, more = {}) =>
+      galleryPage(
+        data,
+        [],
+        artworkFilters(new URLSearchParams({ related: id, ...more })),
+      );
+
+    const similarIds = (p) => p.items.map((x) => x.assetId);
+    for (const pred of [(n) => n > 24, (n) => n === 0]) {
+      const index = candidates.findIndex((id) => pred(related(id).total));
+      assert(index >= 0);
+      const id = candidates[index];
+      const expected = related(id);
+      const row = a.f
+        .locator("[data-artwork-grid] [data-artwork-id]")
+        .nth(index);
+      await row.locator("[data-share-quick-like]").click();
+      await a.wait();
+      await row.locator("[data-like-similar]").click();
+      assert.deepEqual(await a.ids(), similarIds(expected));
+      if (expected.nextAfter) {
+        await a.tap("#next");
+        assert.deepEqual(
+          await a.ids(),
+          similarIds(
+            galleryPage(
+              data,
+              [],
+              artworkFilters(
+                new URL(
+                  galleryHref(
+                    artworkFilters(new URLSearchParams({ related: id })),
+                    { after: expected.nextAfter },
+                  ),
+                  "https://reference.invalid",
+                ).searchParams,
+              ),
+            ),
+          ),
+        );
+        await a.tap("#back");
+        assert.deepEqual(await a.ids(), similarIds(expected));
+        const query = expected.items[0].title.split(" ")[0];
+        await a.f.locator(".gallery-controls [name=art]").fill(query);
+        await a.f.locator(".gallery-controls [name=art]").press("Enter");
+        assert.deepEqual(
+          await a.ids(),
+          similarIds(related(id, { art: query })),
+        );
+      }
+      console.log("PASS", id, expected.total);
+      await a.tap("#liked-artwork");
+      await a.tap(a.like);
+      await a.wait();
+      await a.tap("#see-archive");
+    }
+    assert.deepEqual((await a.read()).items, []);
+  }
   console.log("PASS persisted, conflict, reload, liked artwork and undo");
 })().finally(() => Promise.all(browsers.map((b) => b.close())));

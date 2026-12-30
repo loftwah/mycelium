@@ -54,7 +54,7 @@ export function library(sql, caller, write, p, now = Date.now()) {
       return op === "state"
         ? { status: 200, revision: 0, enabled: false }
         : denied;
-    if (op !== "enable") return denied;
+    if (op !== "enable" && op !== "beginCopy") return denied;
     init(sql);
   }
   const row = first(
@@ -100,15 +100,81 @@ export function library(sql, caller, write, p, now = Date.now()) {
     );
     return { status: 200, revision: revision + 1, enabled: active };
   }
+  // Empty name holds the expected number of records. No readable names are
+  // published until the complete copy is promoted in one synchronous handler.
+  const ensureCopy = () =>
+    sql.exec(
+      "CREATE TABLE IF NOT EXISTS drum_copy(member TEXT,name TEXT,transfer TEXT,parts INTEGER,PRIMARY KEY(member,name),UNIQUE(member,transfer))",
+    );
+  const discardCopy = () => {
+    ensureCopy();
+    sql.exec(
+      "DELETE FROM drum_parts WHERE member=? AND transfer IN (SELECT transfer FROM drum_copy WHERE member=? AND name!='')",
+      user,
+      user,
+    );
+    sql.exec("DELETE FROM drum_copy WHERE member=?", user);
+  };
+  if (op === "beginCopy") {
+    if (enabled || !Number.isSafeInteger(p.count) || p.count < 0)
+      return invalid;
+    clearPending(sql, user);
+    discardCopy();
+    // Resuming an existing library never merges the temporary tab into it.
+    if (first(sql, "SELECT 1 FROM drum_records WHERE member=? LIMIT 1", user))
+      return commit(true);
+    sql.exec("INSERT INTO drum_copy VALUES(?, '', '', ?)", user, p.count);
+    return commit(false);
+  }
   if (op === "enable" || op === "pause" || op === "erase") {
     clearPending(sql, user);
+    discardCopy();
     if (op === "erase") {
       sql.exec("DELETE FROM drum_records WHERE member=?", user);
       sql.exec("DELETE FROM drum_parts WHERE member=?", user);
     }
     return commit(op === "enable");
   }
-  if (!enabled || !validName(name)) return denied;
+  if (!enabled) {
+    ensureCopy();
+    const marker = first(
+      sql,
+      "SELECT parts FROM drum_copy WHERE member=? AND name=''",
+      user,
+    );
+    if (!marker) return denied;
+    if (op === "finishCopy") {
+      if (
+        first(sql, "SELECT 1 FROM drum_pending WHERE member=?", user) ||
+        first(
+          sql,
+          "SELECT COUNT(*) n FROM drum_copy WHERE member=? AND name!=''",
+          user,
+        ).n !== marker.parts ||
+        first(sql, "SELECT 1 FROM drum_records WHERE member=? LIMIT 1", user)
+      )
+        return conflict;
+      sql.exec(
+        "INSERT INTO drum_records SELECT member,name,transfer,parts FROM drum_copy WHERE member=? AND name!=''",
+        user,
+      );
+      sql.exec("DELETE FROM drum_copy WHERE member=?", user);
+      return commit(true);
+    }
+    if (op !== "put" && op !== "commit") return denied;
+    if (
+      index === 0 &&
+      first(
+        sql,
+        "SELECT 1 FROM drum_copy WHERE member=? AND (name=? OR transfer=?)",
+        user,
+        name,
+        transfer,
+      )
+    )
+      return conflict;
+  }
+  if (!validName(name)) return denied;
   const remove = () => {
     sql.exec(
       "DELETE FROM drum_parts WHERE member=? AND transfer=(SELECT transfer FROM drum_records WHERE member=? AND name=?)",
@@ -197,9 +263,11 @@ export function library(sql, caller, write, p, now = Date.now()) {
     ).n !== total
   )
     return conflict;
-  remove();
+  if (enabled) remove();
   sql.exec(
-    "INSERT INTO drum_records VALUES(?,?,?,?)",
+    enabled
+      ? "INSERT INTO drum_records VALUES(?,?,?,?)"
+      : "INSERT INTO drum_copy VALUES(?,?,?,?)",
     user,
     name,
     transfer,

@@ -122,22 +122,9 @@ function renderLibrary(root, ready) {
           "This saves projects, settings and imported sounds to your Oyster account, including future edits. If you paused an existing library, export this tab first and reopen Spin to resume it. ",
           "Save to my account",
           async () => {
-            await account.change("enable");
-            try {
-              if ((await account.store()).length) {
-                reconnect = true;
-                return;
-              }
-              for (const [key, value] of [...temporary].sort(
-                ([a], [b]) =>
-                  Number(b.startsWith("user-")) - Number(a.startsWith("user-")),
-              ))
-                await account.store(key, value);
-              remote = true;
-            } catch (error) {
-              await account.change("pause").catch(() => {});
-              throw error;
-            }
+            const result = await account.copy([...temporary]);
+            reconnect = result === "reopen";
+            remote = result === "saved";
           },
         ),
       );

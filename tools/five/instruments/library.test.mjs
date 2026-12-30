@@ -95,6 +95,93 @@ for (const table of ["drum_records", "drum_parts", "drum_pending"])
     0,
   );
 assert.deepEqual(await b.store("current"), { other: true });
+// Simulate terminating the page before the abort request can reach the host.
+const sample = "user-" + crypto.randomUUID();
+const kitData = new Uint8Array(48003).fill(41).buffer;
+const firstCopy = [
+  [sample, kitData],
+  ["current", beat],
+  ["beat/雪", beat],
+];
+const request = (m, p) => library(sql, owner, m === "writeBeats", p);
+const count = (table) =>
+  db.prepare("SELECT COUNT(*) n FROM " + table + " WHERE member=?").get("one")
+    .n;
+for (const failed of ["part", "record"]) {
+  const offline = memberLibrary((m, p) => {
+    if (
+      p.op === "pause" ||
+      (p.op === "put" &&
+        (failed === "part" ? p.index === 1 : p.name === "current"))
+    )
+      throw Error("offline");
+    return request(m, p);
+  });
+  await offline.state();
+  await assert.rejects(offline.copy(firstCopy), /offline/);
+  const fresh = client();
+  const state = await fresh.state();
+  assert.equal(state.enabled, false);
+  assert.equal(count("drum_records"), 0);
+  assert.equal(count("drum_copy"), failed === "part" ? 1 : 2);
+  assert.equal(
+    request("readBeats", { op: "list", revision: state.revision, offset: 0 })
+      .status,
+    403,
+  );
+  assert.equal(
+    request("writeBeats", { op: "finishCopy", revision: state.revision })
+      .status,
+    409,
+  );
+  assert.deepEqual(await b.store("current"), { other: true });
+}
+const replay = client();
+await replay.state();
+assert.equal(await replay.copy(firstCopy), "saved");
+assert.deepEqual(await replay.store(sample), kitData);
+assert.deepEqual(await replay.store("beat/雪"), beat);
+assert.equal(count("drum_copy"), 0);
+assert.equal(count("drum_pending"), 0);
+await replay.change("pause");
+assert.equal(await replay.copy([["current", { replaced: true }]]), "reopen");
+assert.deepEqual(await replay.store("current"), beat);
+await replay.change("erase");
+const lost = memberLibrary((m, p) => {
+  const result = request(m, p);
+  if (p.op === "finishCopy") throw Error("lost acknowledgement");
+  return result;
+});
+await lost.state();
+await assert.rejects(lost.copy(firstCopy), /lost acknowledgement/);
+assert.equal(lost.stale, true);
+const afterLost = client();
+assert.equal((await afterLost.state()).enabled, true);
+assert.deepEqual(await afterLost.store("current"), beat);
+await afterLost.change("erase");
+const race = memberLibrary(async (m, p) => {
+  if (p.op === "finishCopy") {
+    const second = client();
+    await second.state();
+    assert.equal(await second.copy([["current", { newer: true }]]), "saved");
+  }
+  return request(m, p);
+});
+await race.state();
+await assert.rejects(race.copy(firstCopy), /Library changed/);
+const winner = client();
+await winner.state();
+assert.deepEqual(await winner.store("current"), { newer: true });
+assert.deepEqual(await winner.store(), ["current"]);
+await winner.change("erase");
+assert.equal(await winner.copy([]), "saved");
+assert.deepEqual(await winner.store(), []);
+await winner.change("erase");
+for (const table of ["drum_parts", "drum_records", "drum_pending", "drum_copy"])
+  assert.equal(count(table), 0);
+console.log(
+  "PASS interrupted first copy, retry, resume, lost response, concurrent replacement and cleanup",
+);
 db.close();
 console.log(
   "SP-16 library passed including 32 MiB recovery, conflicts and member isolation",

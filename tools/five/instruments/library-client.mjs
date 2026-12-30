@@ -131,6 +131,23 @@ export function memberLibrary(call, progress = () => {}) {
       return enabled;
     },
     state: () => serialize(begin),
+    copy: (entries) =>
+      serialize(async () => {
+        check();
+        if (enabled) throw Error("Account saving is already on.");
+        await advance({ op: "beginCopy", count: entries.length });
+        if (enabled) return "reopen";
+        try {
+          for (const [name, value] of entries) await write(name, value);
+          await advance({ op: "finishCopy" });
+          return "saved";
+        } catch (error) {
+          // The last response may have been lost. A stale revision must never
+          // pause a successful copy or a different tab's changes.
+          if (!stale) await advance({ op: "pause" }).catch(() => {});
+          throw error;
+        }
+      }),
     change: (op) => serialize(() => advance({ op })),
     store: (name, value, remove = false) =>
       serialize(async () => {

@@ -2,7 +2,11 @@
 
 Open the drum machine in Spin. Under My beats, import [Four Bars](Four-bars.json). Play it at 92 BPM, export the project and reopen it in a new tab. Compare the MIDI download with [the supplied file](Four-bars.mid). WAV renders may vary between browsers.
 
-**Export before refreshing.** If the host denies IndexedDB, named saves last only while this document stays open. The warning in My beats indicates that mode. The shared score service has no beat storage. MIDI file export and physical MIDI access are separate tests.
+When the host denies IndexedDB, SP-16 starts with tab storage. Export Project before closing the tab. Choose With samples if you imported your own sounds. To keep them in the current Oyster account, choose **Use account storage** and read the confirmation. Account saving includes future edits and imported sounds. A paused library takes precedence over a new tab. Export the tab before reconnecting.
+
+The first copy keeps account saving off until all records are ready. If the transfer stops, keep the tab open. Export a copy, then retry. A lost final response can leave a complete copy in the account. If Spin reports that the library changed, export before reopening. A new attempt discards unfinished staging data. Delete library clears both staged and saved records for that member. This procedure cannot reconstruct a partial save made by an older build.
+
+The score service has no beat storage. MIDI file export and physical MIDI access need separate tests.
 
 ## Rebuild
 

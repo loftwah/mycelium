@@ -7,7 +7,8 @@ const drumMethod=(write:boolean)=>defineAppMethod({
  hidden:true,requires:[],effect:write?'write':'read',
  description:write?'Update your private SP-16 library.':'Read your private SP-16 projects and samples.',
  input:write?z.union([
- z.strictObject({op:z.enum(['enable','pause','erase']),revision:drumRevision}),
+ z.strictObject({op:z.literal('beginCopy'),revision:drumRevision,count:drumRevision}),
+ z.strictObject({op:z.enum(['enable','pause','erase','finishCopy']),revision:drumRevision}),
  z.strictObject({op:z.literal('remove'),name:drumName,revision:drumRevision}),
  z.strictObject({op:z.literal('put'),...drumTransfer,index:drumIndex,chunk:z.string().max(stride)}),
  z.strictObject({op:z.literal('commit'),...drumTransfer})

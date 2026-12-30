@@ -20,3 +20,32 @@ connected
     }
   })
   .catch(() => {});
+
+connected
+  .then((app) => {
+    const seen = new Set();
+    const receive = () => {
+      const q = app.context.get().openRequest;
+      if (
+        q?.kind !== "navigate" ||
+        !q.requestId ||
+        seen.has(q.requestId) ||
+        !window.receiveShareBoard
+      )
+        return;
+      seen.add(q.requestId);
+      window.receiveShareBoard(q.params);
+    };
+    const off = app.context.subscribe(receive);
+    window.addEventListener("share-board-ready", receive);
+    window.addEventListener(
+      "pagehide",
+      () => {
+        off();
+        window.removeEventListener("share-board-ready", receive);
+      },
+      { once: true },
+    );
+    receive();
+  })
+  .catch(() => {});

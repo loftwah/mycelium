@@ -49,7 +49,7 @@ const meta = pkg.fungi;
 assert.equal(meta.appId, nine ? "app_u4weryvfuerjwxcvdbsxs" : drawing ? "app_0zl0yab6f91rrr2ehloi5" : profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
 const paired=process.argv[6]==="paired"
 if(paired) assert(["maestro-share","maestro-spin"].includes(pkg.name))
-const expectedRoute=paired?(share?{capabilities:["apps.open"]}:{capabilities:["apps.call"],calls:[{appId:"app_fxsvb3ot0qo5x9kxw42gx",methods:["boardPreview"]}]}):{capabilities:[]}
+const expectedRoute=paired?(share?{capabilities:["apps.open"]}:{capabilities:["apps.call","apps.open"],calls:[{appId:"app_fxsvb3ot0qo5x9kxw42gx",methods:["boardPreview"]}]}):{capabilities:[]}
 assert.deepEqual(meta.app, {
   displayName: nine ? "Your Top Nine" : drawing ? "LDraw" : profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
   icon: nine ? "allApps" : "fungi",

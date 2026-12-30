@@ -4,7 +4,9 @@ This build is for a Fungi desktop with both private Apps installed. Share sends 
 
 ## Permissions and data
 
-Share declares `apps.open`. The isolated desktop supplies this when opening through the launcher. A standalone App page can lack an opening service. In that case the direct buttons stay hidden.
+Spin can return the ordered comparison or the winning artwork to the installed Share. If the order in Share changed while the draw was running, review the incoming order and choose Replace board to apply it. Undo restores the previous order. The original public links remain available.
+
+Both Apps declare `apps.open`. The isolated desktop supplies this when opening through the launcher. A standalone App page can lack an opening service. In that case the direct buttons stay hidden on both sides.
 
 Spin declares `apps.call` for one operation, `boardPreview` on Maestro Share. That operation reads a complete published thumbnail in verified parts. It has no write path. It rejects original files, missing or partial previews, workflows and agents. The thumbnail catalogue is a frozen snapshot. It does not check the public service for withdrawals.
 

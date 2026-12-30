@@ -1,3 +1,4 @@
+import {detail} from "../catalogue/detail/stage.mjs"
 import {buildReactions} from '../sheets/reaction-build.mjs'
 import {stageCovers} from "../explorer/stage.mjs"
 import {previews} from '../catalogue/preview-stage.mjs'
@@ -54,7 +55,8 @@ for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','s
    stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards',...(paired?['paired']:[]))}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(paired?routes.share(read(join(here,'share.js'))):read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
-   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)
+   writeFileSync(join(ui,'gallery.js'),edition==='sheets'?detail(galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui))):gallery)
+   if(paired)writeFileSync(join(ui,'gallery.js'),routes.gallery(read(join(ui,'gallery.js'))))
    execFileSync(process.execPath,['--check',join(ui,'gallery.js')])
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }

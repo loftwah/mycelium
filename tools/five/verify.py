@@ -169,7 +169,7 @@ for app,baseline in [('spin','boards'),('share','sheets')]:
             base['api']['boardPreview']='read'
             if not declaration['api']['methods']['boardPreview'].get('hidden'):
                 raise ValueError('Thumbnail method must stay hidden')
-        if receipt['capabilities']!=['apps.call' if app=='spin' else 'apps.open'] or declaration.get('calls',[])!=expected_calls:
+        if receipt['capabilities']!=(['apps.call','apps.open'] if app=='spin' else ['apps.open']) or declaration.get('calls',[])!=expected_calls:
             raise ValueError('Unexpected App permissions')
         if receipt['releaseDigest']!=routes[app][mode] or any(receipt[k]!=base[k] for k in ['appId','deps','assets','api']):
             raise ValueError(f'Paired build changed for {app} {mode}')

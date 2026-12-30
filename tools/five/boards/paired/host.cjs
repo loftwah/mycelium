@@ -39,7 +39,7 @@ async function run(engine, mode, n) {
     await s.locator("#board-open-" + mode).click();
     console.log("Sent", mode, ids.length);
     if (process.argv[5] === "denied") {
-      await r.getByText(/Board unavailable/).waitFor();
+      await r.getByText(/Board unavailable.*Allow Board preview from Maestro Share/).waitFor();
       assert.equal(await r.locator("#board-review").isVisible(), false);
       assert.equal(await r.locator("nav[data-board-choices]").count(), 0);
       console.log("PASS refused board left setup intact");
@@ -105,7 +105,59 @@ async function run(engine, mode, n) {
         "/" + winner,
       ),
     );
-    console.log("PASS", engine.name(), mode, n, winner);
+    const switchBack = async () => {
+      await page
+        .getByRole("button", { name: "Spin", exact: true })
+        .first()
+        .click();
+      await nav.waitFor();
+    };
+    const returnBoard = nav.locator('[data-share-return="board"]');
+    const order = () =>
+      s
+        .locator("#board-list li[data-piece]")
+        .evaluateAll((rows) => rows.map((x) => x.dataset.piece));
+    await r.locator('#board-winner [data-share-return="artwork"]').click();
+    const detail = s.getByRole("dialog", {
+      name: "Artwork review",
+      exact: true,
+    });
+    await detail.waitFor();
+    assert((await detail.textContent()).includes(winner));
+    assert.equal(
+      await detail.locator("h2").first().textContent(),
+      await r.locator("#board-winner h2").textContent(),
+    );
+    await detail.locator("#review img").first().waitFor();
+    await detail
+      .locator("#review img")
+      .first()
+      .evaluate((el) => el.decode());
+    await detail.locator("header button").first().click();
+    assert.deepEqual(await order(), ids);
+    await switchBack();
+    await returnBoard.click();
+    await s.getByText("The board matches the order in Spin.").waitFor();
+    assert.deepEqual(await order(), ids);
+    await s.locator("#board-list [data-down]").first().click();
+    const edited = [ids[1], ids[0], ...ids.slice(2)];
+    assert.deepEqual(await order(), edited);
+    await switchBack();
+    await returnBoard.click();
+    await s.locator("#board-preview").waitFor();
+    assert.deepEqual(await order(), edited);
+    await s.locator("#board-apply").click();
+    assert.deepEqual(await order(), ids);
+    await s.locator("#board-undo").click();
+    assert.deepEqual(await order(), edited);
+    console.log(
+      "PASS",
+      engine.name(),
+      mode,
+      n,
+      winner,
+      "detail, compare, preserve edits, apply and undo",
+    );
   } finally {
     await b.close();
   }

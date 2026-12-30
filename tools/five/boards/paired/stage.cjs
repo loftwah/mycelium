@@ -5,7 +5,20 @@ function patch(s, key, value) {
   if (s.split(key).length !== 2) throw Error("Review paired build hook " + key);
   return s.replace(key, () => value);
 }
+exports.gallery = (s) =>
+  patch(
+    s,
+    "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
+    "window.shareArchiveReady=Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
+  );
 exports.share = (s) => {
+  s = patch(
+    s,
+    "  launcher.onclick = () => {",
+    "  window.shareArchiveReady?.then(()=>{\n" +
+      read("reopen.js") +
+      "\n});\n  launcher.onclick = () => {",
+  );
   s = patch(
     s,
     '<p id="board-hint">',
@@ -28,6 +41,44 @@ exports.share = (s) => {
   );
 };
 exports.spin = (s) => {
+  s = patch(
+    s,
+    "  function applyArtwork(value) {",
+    read("return.js") + "\n  function applyArtwork(value) {",
+  );
+  s = patch(
+    s,
+    "    const row=node(board,'div')",
+    `    returnButton(board,"board",ids.join(","),"Compare in Share")
+    const row=node(board,'div')`,
+  );
+  s = patch(
+    s,
+    "      info(winner,piece)",
+    `      info(winner,piece)
+      returnButton(winner,"artwork",piece.id,"Open winner in Share")`,
+  );
+  s = patch(
+    s,
+    "    #board-winner[hidden]",
+    `    [data-share-return]{min-height:44px;box-sizing:border-box;border:1px solid #baf764;border-radius:7px;color:#191c21;background:#baf764;font:700 15px system-ui;padding:9px 14px;cursor:pointer}
+    #board-winner [data-share-return]{margin-top:12px;width:100%}
+    [data-share-return][hidden]{display:none!important}
+    [data-share-return]:focus-visible{outline:3px solid #a4dbff;outline-offset:3px}
+    #board-winner[hidden]`,
+  );
+  s = patch(
+    s,
+    `      }catch{
+        status.textContent='Board unavailable.`,
+    `      }catch(error){
+        if(error?.code==='CAPABILITY_DENIED'){
+          status.textContent='Board unavailable. Allow Board preview from Maestro Share in Spin permissions, or open the saved board file.'
+          return
+        }
+        status.textContent='Board unavailable.`,
+  );
+
   s = patch(
     s,
     "    if(!input||review.open||!usable())return",
@@ -97,7 +148,7 @@ exports.declaration = (name) =>
   name === "share"
     ? { capabilities: ["apps.open"] }
     : {
-        capabilities: ["apps.call"],
+        capabilities: ["apps.call", "apps.open"],
         calls: [
           { appId: "app_fxsvb3ot0qo5x9kxw42gx", methods: ["boardPreview"] },
         ],

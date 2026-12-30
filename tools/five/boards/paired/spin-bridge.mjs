@@ -37,3 +37,20 @@ connected
     current();
   })
   .catch(() => {});
+
+import { openApp, appsOpen } from "@fungi.computer/agar/apps";
+window.returnToShare = async (key, value) => {
+  const { capabilities } = await connected;
+  await openApp(capabilities, {
+    appId: "app_fxsvb3ot0qo5x9kxw42gx",
+    intent: { kind: "navigate", params: [{ key, value }] },
+  });
+};
+connected
+  .then(({ capabilities }) => {
+    if (capabilities.has(appsOpen)) {
+      window.shareRouteAvailable = true;
+      window.dispatchEvent(new Event("share-route-ready"));
+    }
+  })
+  .catch(() => {});

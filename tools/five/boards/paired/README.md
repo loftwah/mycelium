@@ -161,3 +161,21 @@ Copy link uses the public Maestro artwork address. If clipboard access fails, th
 Scroll near **More artwork** or activate it to append another batch. Keyboard activation focuses the first new piece. Next and Previous still move one page at a time. Keep view and Save view file store the most recent batch and its page history. Changing the search starts a new list.
 
 Run `node boards/paired/cards.cjs /path/to/paired/share/local.log` on a fresh isolated test installation. The test simulates clipboard success and refusal, preserves the first batch during append, opens a board and restores page two from a captured view file. It also checks scroll loading and a new search.
+
+## Saved artwork reviews
+
+Open **Artwork review** in Share and expand **Clef review** to see the saved first-impression score, placement, suggested change and source revision. A missing review leaves the section out. The review comes from the public Maestro catalogue. Member feedback stays separate.
+
+The paired build uses assessments.json. Its keys are the SHA-256 digests of whole catalogue records, including the artwork revision, thumbnail and review context. Changing a record invalidates the match. The browser uses the installed snapshot without calling an evaluation service.
+
+From tools/five, compare the snapshot against the trusted original checkout and extracted five-client input. Use the same revision as the recovery workflow. To refresh after a reviewed source change, append --write and check the diff.
+
+```sh
+node boards/paired/assessments.mjs "$APP_COMPOSER" "$INPUT"
+```
+
+From the isolated trial directory, run the following with FIVE set to the absolute tools/five directory. It checks the installed digest, then compares two reviewed works and an unreviewed work against Maestro in Chromium and WebKit. It returns to the first work to check that changing the selection cleared the previous review.
+
+```sh
+node "$FIVE/standard/assessment-test.mjs" "$APP_COMPOSER" "$INPUT"
+```

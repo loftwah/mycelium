@@ -6,6 +6,20 @@ function patch(s, key, value) {
   return s.replace(key, () => value);
 }
 exports.gallery = (s) => {
+  s = patch(
+    s,
+    "  window.mountArtworkDetail(x);mountFeedback(review,x,expandFeedback);",
+    "  window.mountArtworkDetail(x);mountSavedAssessment(review,x);mountFeedback(review,x,expandFeedback);",
+  );
+  s = patch(
+    s,
+    " function open(x,expandFeedback=false){",
+    " const savedAssessments=" +
+      JSON.stringify(JSON.parse(read("assessments.json"))) +
+      ";\n" +
+      read("assessment.js") +
+      "\n function open(x,expandFeedback=false){",
+  );
   // A member's upload must not replace Maestro's opening gallery for everyone.
   s = patch(
     s,

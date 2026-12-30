@@ -6,9 +6,17 @@ Choose **Save for wheel** or **Save for slots**. Open [Spin](https://oyster-medi
 
 A board can contain one to four distinct archive records. A draw needs at least two. The public link contains the original Maestro IDs. Anyone who follows it will see what the public site can resolve then. Copying a link does not publish artwork. The private installation checks against its bundled archive. It cannot promise current availability, permission or ownership. Private uploads stay out of public boards. Use a personal Oyster shortlist to keep those references.
 
+## Pictures in a draw
+
+Use a matching pair of builds with the gallery restored. The two Save buttons include the pictures automatically. A board can carry up to four thumbnails within 4 MiB. If the source has no restored thumbnails the export still uses the older references. In that case Spin shows titles and links for missing pictures.
+
+A local .spin series save includes the verified pictures inside the encrypted file. Keep the code separately and reopen the file in this version of Spin. Member bookmarks still contain references only. Reopening those on a different device requires a separate source of pictures.
+
+To check the transfer on isolated installations, run return-host.cjs with the Spin and Share proof folders followed by mixed 2, mixed 3, mixed 4 or largest. The last case selects the four largest files. Set BOARD_IMAGE_CACHE to the verified thumbnail cache when running test-spin.cjs to include the cross-browser series test.
+
 ## What the file can change
 
-The board carries the display mode and ordered references. The receiving app checks the archive digest and both revision fields on each record. A partial match rejects the board. The file supplies no captions, URLs, HTML or images. Spin rebuilds the choices using the same archived titles and original Maestro numbering. A digest checks consistency. It cannot authenticate who chose the records. Check the order before applying it.
+The board carries the display mode and ordered references. The receiving app checks the archive digest and both revision fields on each record. A partial match rejects the board. The file supplies no captions, URLs or HTML. Version 1 contains references only. Version 2 also carries the selected public thumbnails that Spin lacks. Spin checks each image against the byte length and SHA-256 pinned to its ID before offering the board. Spin rebuilds the choices using the same archived titles and original Maestro numbering. A digest checks consistency. It cannot authenticate who chose the records. Check the order before applying it.
 
 Editing the labels breaks the winner association. The standard Spin receipt proves the draw against the submitted choices. Keep the board file separately for its artwork references.
 

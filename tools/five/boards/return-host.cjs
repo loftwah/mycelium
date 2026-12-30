@@ -3,9 +3,24 @@ const fs = require("node:fs"),
   { chromium, webkit } = require("playwright");
 const [spin, share] = process.argv.slice(2);
 const release = (dir) => JSON.parse(fs.readFileSync(dir + "/local.log")).active;
-const ids = ["fast-food", "sunbury", "torquay", "essendon"].map(
-  (x) => "composer-spin-arcade-" + x,
-);
+const rows = require("../catalogue/previews.json");
+const mode = process.argv[4];
+const ids =
+  mode === "largest"
+    ? [...rows]
+        .sort((a, b) => b.size - a.size)
+        .slice(0, 4)
+        .map((x) => x.id)
+    : mode === "mixed"
+      ? [
+          "composer-spin-arcade-fast-food",
+          "woodhouse-art-1326",
+          "composer-media-studio",
+          "share-edition-liferaft-recover-one-sticker",
+        ].slice(0, Number(process.argv[5] || 4))
+      : ["fast-food", "sunbury", "torquay", "essendon"].map(
+          (x) => "composer-spin-arcade-" + x,
+        );
 const run = async () => {
   const left = await chromium.launch(),
     right = await webkit.launch();
@@ -58,6 +73,25 @@ const run = async () => {
         JSON.parse(buffer).records.map((x) => x.id),
         order,
       );
+      const board = JSON.parse(buffer);
+      if (board.pictures) {
+        assert.equal(board.format, "maestro.artwork-board/2");
+        const bad = structuredClone(board);
+        const slot = bad.pictures.findIndex(Boolean);
+        bad.pictures[slot] =
+          (bad.pictures[slot][0] === "A" ? "B" : "A") +
+          bad.pictures[slot].slice(1);
+        await r
+          .locator("#board-file")
+          .setInputFiles({
+            name: "changed.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(bad)),
+          });
+        await r.getByText(/Board unavailable/).waitFor();
+        assert.equal(await r.locator("#board-review").isVisible(), false);
+        console.log("PASS rejected altered bytes", buffer.length);
+      }
       await r.locator("#board-file").setInputFiles({
         name: "picks.json",
         mimeType: "application/json",
@@ -76,7 +110,7 @@ const run = async () => {
           .evaluateAll((links) => links.map((l) => l.href.split("/").pop())),
         order,
       );
-      assert.equal(await nav.locator("img").count(), 4);
+      assert.equal(await nav.locator("img").count(), ids.length);
       await nav
         .locator("img")
         .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
@@ -87,6 +121,20 @@ const run = async () => {
             el.getBoundingClientRect().right <= window.innerWidth + 1,
         ),
       );
+      for (const [i, id] of order.entries()) {
+        const row = rows.find((x) => x.id === id);
+        if (!row) continue;
+        const src = await nav.locator("img").nth(i).getAttribute("src");
+        const match = src.match(/^data:image\/(?:jpeg|png|webp);base64,(.+)$/);
+        assert(match, "Missing image for " + id);
+        assert.equal(
+          require("crypto")
+            .createHash("sha256")
+            .update(Buffer.from(match[1], "base64"))
+            .digest("hex"),
+          row.sha,
+        );
+      }
       await tap("[data-spin-now]");
       await r.waitForSelector("#board-winner:visible");
       const winner = await r.getAttribute("#board-winner", "data-artwork-id");
@@ -136,7 +184,8 @@ const run = async () => {
       console.log(
         "PASS",
         mode,
-        "four ordered previews and winning artwork",
+        ids.length,
+        "ordered previews and winning artwork",
         winner,
       );
     }

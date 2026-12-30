@@ -1,5 +1,6 @@
 import {buildReactions} from '../sheets/reaction-build.mjs'
 import {stageCovers} from "../explorer/stage.mjs"
+import {previews} from '../catalogue/preview-stage.mjs'
 import {installArchive,galleryFiles} from '../catalogue/stage.mjs'
 import {stageKeeps} from '../keeps/stage.mjs'
 import {campaigns,galleryOriginals} from '../campaigns/stage.mjs'
@@ -57,7 +58,8 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   }
   const html=join(ui,'index.html')
   writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
-  writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');')]):boardTools)
+  const pictures=read(join(here,'pictures.js')).replace('/*pictureIndex*/ []',()=>JSON.stringify(previews.map(({id,size,sha,ext})=>[id,[size,sha,ext]])))
+  writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');'),Buffer.from(pictures)]):boardTools)
   if(edition==='sheets'){
    const file=join(client,'package.json'),pkg=JSON.parse(read(file))
    pkg.fungi.app.storage=[{key:'archive-view',scopes:['member'],maxBytes:4096}]

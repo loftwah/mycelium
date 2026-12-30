@@ -100,3 +100,24 @@ function showTile(img, x) {
   });
   previewObserver.observe(img);
 }
+
+// A portable board includes only the public thumbnails selected for this draw.
+async function portableBoard(result) {
+  const rows = result.pieces.map(({ id }) => items.get(id));
+  if (!rows.some((x) => x.previewFile)) return result.file;
+  const pictures = [];
+  for (const x of rows) {
+    if (!x.previewFile) {
+      if (!x.thumb) throw Error();
+      pictures.push(null);
+      continue;
+    }
+    const blob = await readArchiveFile(x.previewFile);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let raw = "";
+    for (let i = 0; i < bytes.length; i += 4096)
+      raw += String.fromCharCode(...bytes.subarray(i, i + 4096));
+    pictures.push(btoa(raw));
+  }
+  return { ...result.file, format: "maestro.artwork-board/2", pictures };
+}

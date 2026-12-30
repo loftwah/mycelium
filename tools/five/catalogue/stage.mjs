@@ -85,6 +85,11 @@ export function installArchive(path, data) {
   );
 }
 export function galleryFiles(source) {
+  source = patch(
+    source,
+    "JSON.stringify(result.file)",
+    "JSON.stringify(await portableBoard(result))",
+  );
   const wall = patch(
     read(join(root, "preview-wall.js")),
     "/*archivePreviews*/ []",

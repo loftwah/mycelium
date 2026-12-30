@@ -95,6 +95,16 @@ module.exports = async function series({
       document.querySelector("[data-commitment]").textContent === value,
     first,
   );
+  if (source.file.pictures && !stale && !edit) {
+    const pictures = await to
+      .locator("[data-board-piece] img")
+      .evaluateAll(async (images) => {
+        await Promise.all(images.map((img) => img.decode()));
+        return images.map((img) => img.src.split(",")[1]);
+      });
+    assert.equal(pictures.length, source.file.pictures.length);
+    pictures.forEach((bytes, i) => assert(bytes === source.file.pictures[i]));
+  }
   if (stale)
     assert.match(await to.innerText("#board-status"), /could not be matched/);
   await to.click("[data-auto]");

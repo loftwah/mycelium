@@ -124,12 +124,13 @@ function resetStage(){
       a.dataset.boardPiece=''
       a.title=piece.title
       a.setAttribute('aria-label','Open artwork '+(i+1)+', '+piece.title)
-      if(window.boardThumbs.has(piece.id)){
+      const picture=value.images?.get(piece.id)
+      if(picture||window.boardThumbs.has(piece.id)){
         const img=node(a,'img')
         img.width=90
         img.height=62
         img.alt=piece.alt
-        img.src='./board-thumbs/'+piece.id+'.webp'
+        img.src=picture||'./board-thumbs/'+piece.id+'.webp'
       }else{
         node(a,'small',piece.title)
       }
@@ -195,17 +196,23 @@ function resetStage(){
   }
   // Use the same strict archive check as a file import. Labels alone never
   // select a record. Credits and descriptions always come from this release.
-  checkpointBoard=()=>{
+  checkpointBoard=(local=false)=>{
     if(!applied||!session||!matches(session.config,applied))return
-    return window.makeMaestroBoard(applied.pieces.map(piece=>piece.id),slots).file
+    const refs=window.makeMaestroBoard(applied.pieces.map(piece=>piece.id),slots).file
+    // Member bookmarks keep references only. Carry pictures inside local saves.
+    if(!local||!applied.images)return refs
+    const pictures=applied.pieces.map(({id})=>applied.images.get(id)?.split(',')[1]??null)
+    return {...refs,format:'maestro.artwork-board/2',pictures}
   }
-  restoreBoard=saved=>{
+  restoreBoard=async saved=>{
     detachBoard()
     if(saved.board===undefined)return
     try{
-      const board=window.resolveMaestroBoard(saved.board)
+      const board=saved.board?.format==='maestro.artwork-board/2'
+        ?await window.readBoardFile(new Blob([JSON.stringify(saved.board)]))
+        :window.resolveMaestroBoard(saved.board)
       if(board.slots!==saved.slots||!matches(saved.session.config,board))throw Error()
-      applyArtwork({...saved.session.config,pieces:board.pieces})
+      applyArtwork({...saved.session.config,pieces:board.pieces,images:board.images})
       status.textContent='Share board restored · '+board.pieces.length+' artworks'
     }catch{
       status.textContent='Series restored. Artwork details could not be matched to this archive.'
@@ -239,8 +246,7 @@ function resetStage(){
     let resolved
     await transfer(async()=>{
       try{
-        if(input.size>65536)throw Error()
-        resolved=window.resolveMaestroBoard(JSON.parse(await input.text()))
+        resolved=await window.readBoardFile(input)
       }catch{
         status.textContent='Board unavailable. Check the choices in Share and export a new board from this archive.'
       }
@@ -262,7 +268,7 @@ function resetStage(){
     }
     rounds.value='1'
     lengthLabel.hidden=single
-    pending={pieces,config,reels,original}
+    pending={pieces,config,reels,original,images:resolved.images}
     status.textContent=''
     heading.textContent=prompt
     label.textContent='SHARE / '+(reels?'SLOTS':'WHEEL')+' · '+pieces.length+(single?' CHOICE':' CHOICES')
@@ -281,7 +287,7 @@ function resetStage(){
   review.onclose=()=>{pending=undefined;list.replaceChildren()}
   use.onclick=()=>{
     if(!review.open||!pending?.config||pending.original!==session||!usable()){review.close();return}
-    const {pieces,reels}=pending
+    const {pieces,reels,images}=pending
     const config=validateSpinConfig({...pending.config,bestOf:Number(rounds.value)})
     if(!config)return
     const launcher=get('browse-wheels')
@@ -298,7 +304,7 @@ function resetStage(){
       status.textContent='Spin could not apply this board. Check the current choices.'
       return
     }
-    applyArtwork({...config,pieces})
+    applyArtwork({...config,pieces,images})
     updateWinner()
     status.textContent='Board loaded. '+spinModeLabel(config.bestOf)+' · Review or edit the choices before spinning.'
     get('spin-now').focus()

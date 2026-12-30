@@ -202,6 +202,14 @@ async function run(){
  assert.deepEqual(await missing.locator('[data-board-piece] small').allTextContents(),fallback.pieces.map(x=>x.title))
  console.log('PASS missing previews show titles and exact links without a network request')
  const series=require('./series.cjs')
+ if(process.env.BOARD_IMAGE_CACHE){
+  const largest=[...require('../catalogue/previews.json')].sort((a,b)=>b.size-a.size).slice(0,4)
+  const source=await u.evaluate(ids=>window.makeMaestroBoard(ids,true),largest.map(x=>x.id))
+  source.file.format='maestro.artwork-board/2'
+  source.file.pictures=largest.map(x=>fs.readFileSync(path.join(process.env.BOARD_IMAGE_CACHE,x.id)).toString('base64'))
+  await series({from:await fresh(first),to:await fresh(second,390),source,decoy:a2})
+  console.log('PASS largest board series handoff with exact pictures')
+ }
  for(const scenario of ['wheel','slots','edited','stale']){
   const source=await u.evaluate(({ids,slots})=>window.makeMaestroBoard(ids,slots),{ids:a1.pieces.map(p=>p.id),slots:scenario==='slots'})
   await series({from:await fresh(first,scenario==='slots'?390:1160),to:await fresh(second),source,decoy:a2,edit:scenario==='edited',stale:scenario==='stale'})

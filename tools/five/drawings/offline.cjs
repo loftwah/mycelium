@@ -5,6 +5,7 @@ const [eng, base, mode] = process.argv.slice(2),
 fs.mkdirSync(dir, { recursive: true });
 (async () => {
   const b = await require("playwright")[eng].launch();
+  const touch = process.argv[5] === "touch";
   let page;
   try {
     const {
@@ -12,7 +13,7 @@ fs.mkdirSync(dir, { recursive: true });
       f,
       call,
     } = await require(process.env.LDRAW_HOST).open(
-      b,
+      touch ? { newPage: (opts) => b.newPage({ ...opts, hasTouch: true }) } : b,
       JSON.parse(fs.readFileSync(base + "/local.log")).active,
     );
     page = p;
@@ -48,9 +49,23 @@ fs.mkdirSync(dir, { recursive: true });
     const original = await download("start");
     assert.equal(original.elements.length, 45);
     let edited = original;
-    const importsOnly = process.argv[5] === "imports-only";
+
     const canvas = f.locator("canvas.excalidraw__canvas.interactive").first();
-    if (!importsOnly) {
+    if (touch) {
+      await page.bringToFront();
+      const box = await canvas.boundingBox();
+      const tap = () =>
+        page.touchscreen.tap(
+          box.x + box.width * 0.66,
+          box.y + box.height * 0.88,
+        );
+      await tap();
+      await tap();
+      const entry = f.locator("textarea.excalidraw-wysiwyg");
+      await entry.fill("Field notes");
+      await entry.press("Escape");
+      await wait(600);
+    } else {
       console.log(
         "canvas",
         await f
@@ -80,9 +95,15 @@ fs.mkdirSync(dir, { recursive: true });
       await page.mouse.up();
       await page.keyboard.press("Escape");
       await wait(450);
-      edited = await download("edited");
-      assert.equal(edited.elements.length, 46);
-    } else fs.copyFileSync(dir + "start.excalidraw", dir + "edited.excalidraw");
+    }
+    edited = await download("edited");
+    assert.equal(edited.elements.length, 46);
+    if (touch)
+      assert(
+        edited.elements.some(
+          (e) => e.type === "text" && e.text === "Field notes",
+        ),
+      );
     const file = (data) => ({
       name: "test.excalidraw",
       mimeType: "application/json",
@@ -151,10 +172,10 @@ fs.mkdirSync(dir, { recursive: true });
     assert.deepEqual(normalise(reopened), normalise(edited));
     assert.deepEqual(reopened.files, edited.files);
     console.log("PASS cancel and edited file reopen");
-    if (importsOnly) {
+    if (touch) {
       await page.context().setOffline(false);
       assert.deepEqual(await call("openDrawing", { previous: false }), before);
-      console.log("PASS imports only, draft unchanged");
+      console.log("PASS touch text edit and imports, draft unchanged");
       return;
     }
     const rect = edited.elements.find(

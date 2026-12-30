@@ -28,6 +28,28 @@ node boards/paired/covers.cjs "$RECEIPT"
 
 The tests check an edited invitation in a fresh public browser session, read the QR pixels from the dialog and PNG, and exercise the clipboard fallback. Only fictional inputs are used. Native sharing, physical camera scans, live result links and managed Team behaviour remain open in [#36](https://github.com/loftwah/mycelium/issues/36).
 
+## Finished results
+
+The first sheet shares only the winner. **Posters, video and captions** opens the Maestro media controls. Check the names before sending a poster or a video. They can show every choice. The draw record contains the entire play history.
+
+A private result has no public replay address. Its QR contains the draw code, which someone can compare with the code shown when the choices were locked. It cannot open a replay. The recipient can use Open result in the installed app to verify a completed record. Keep public result links and shared live draws open in [#36](https://github.com/loftwah/mycelium/issues/36).
+
+Choose Prepare video and keep the tab open while Spin records. Save video downloads the finished recording. Closing the dialog discards the prepared copy. Draft invitations still point to the public editor.
+
+Use the test setup above and a new private output directory. Keep the two recording runs separate so each browser can keep its tab active.
+
+```sh
+for engine in chromium webkit
+do
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine"
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-clip" video
+done
+node boards/paired/result-test.cjs "$RECEIPT" chromium "$OUTPUT/webkit" receive
+node boards/paired/result-test.cjs "$RECEIPT" webkit "$OUTPUT/chromium" receive
+```
+
+The tests use fictional inputs and reduced motion. Check downloaded video playback, audio and the draw code in a decoded frame separately. The clipboard test uses a browser stub. Test the actual clipboard and system share menu on devices before acceptance.
+
 ## Recovery and checks
 
 The private recovery workflow builds this pair in `paired` and checks its standard projects in `standard-paired`. The existing five independent projects remain reproducible. To build only the pair from an already verified input, run these commands from tools/five. Use a fresh output directory.

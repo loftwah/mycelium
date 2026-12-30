@@ -4,6 +4,7 @@ const extra=fs.readFileSync(home+'/src/miniapps/spin/App.astro','utf8').split('<
 let actions=fs.readFileSync('actions.js','utf8')+(process.argv[3]==='boards'?'\n'+fs.readFileSync('../../boards/spin.js','utf8')+'\n':'')
 if(process.argv[4]==='paired')actions=require('../../boards/paired/stage.cjs').spin(actions)
 const pairedDraft=process.argv[4]==='paired' && require('../../boards/paired/stage.cjs')
+const resultMedia=pairedDraft && require('../../boards/paired/result.cjs')
 let member=fs.readFileSync('member.js','utf8')
 if(process.argv[3]==='boards'){
  // Finished receipts and member records carry no archive IDs. Clear the association
@@ -19,7 +20,7 @@ if(process.argv[3]==='boards'){
  member=member.replace(startMarker,"pendingStart={config,slots,requestId:crypto.randomUUID(),...(byId('keep-next')?.checked?{keepOnStart:true}:{})}")
  actions+='\n'+fs.readFileSync('../../keeps/panel.js','utf8')
  const resultSheet=fs.readFileSync('../../keeps/result.js','utf8')
- actions+='\n'+(pairedDraft?pairedDraft.draftResult(resultSheet):resultSheet)
+ actions+='\n'+(pairedDraft?resultMedia.sheet(pairedDraft.draftResult(resultSheet)):resultSheet)
  actions+='\nlet replaceQuestion;\n'+fs.readFileSync('../../explorer/return.js','utf8')
  const resume="byId('resume-member').onclick=()=>transfer(async()=>{"
  const rendered="render(next)\n  memberStatus.textContent="
@@ -33,7 +34,7 @@ let html=fs.readFileSync('../../spin/start.html','utf8')
  .replace('<script src="./bridge.js"></script>','<script src="./connect.js"></script>')
  .replace('Anyone with the link to a spin can see the question and choices for 30 days.','Local by default. Save a series before leaving. Finished results include the question and all choices.')
  .replace('You can send the link early so friends can compare it with the code they see after you finish.','Compare it with the code in your finished result.')
-if(pairedDraft)html=pairedDraft.posterHtml(pairedDraft.draftHtml(html))
+if(pairedDraft)html=resultMedia.html(pairedDraft.posterHtml(pairedDraft.draftHtml(html)))
 if(!html.includes('id="checkpoint"'))throw Error('controls missing')
 fs.writeFileSync(dir+'index.html',html)
 fs.writeFileSync(dir+'connect.js','if(window!==window.top){const s=document.createElement("script");s.src="./bridge.js";document.head.append(s)}')
@@ -42,6 +43,9 @@ const local = process.argv[3]==='boards'
  : {entryPoints:['../../spin/spin-local.ts']}
 esbuild.buildSync({...local,bundle:true,format:'iife',platform:'browser',minify:true,outfile:dir+'local.js'})
 esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true,format:'esm',platform:'browser',minify:true,metafile:true,outfile:dir+'wheel.js',plugins:[{name:'local-draw',setup(build){
+ if(resultMedia)build.onLoad({filter:/\/browser\/spin-(share|export)\.mjs$/},({path})=>({
+  contents:resultMedia[path.endsWith('spin-share.mjs')?'dialog':'renderer'](fs.readFileSync(path,'utf8')),loader:'js'
+ }))
  if(process.argv[3]==='boards')build.onLoad({filter:/\/browser\/spin-order\.mjs$/},({path})=>({
   contents:require('../../keeps/order.cjs')(fs.readFileSync(path,'utf8')),loader:'js'
  }))
@@ -111,7 +115,7 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
    .replace("get('fresh-play').href=templateLink(next.config);","get('fresh-play').href='#';")
    .replace(/get\('eliminate'\)\.href=templateLink.*;/,"get('eliminate').href='#';")
  }
- if(pairedDraft)src=pairedDraft.replay(pairedDraft.draftLinks(src))
+ if(pairedDraft)src=resultMedia.lock(pairedDraft.replay(pairedDraft.draftLinks(src)))
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.
  const replay=src.indexOf("get('spin-again').addEventListener('click'")
  const redirect=src.indexOf('if(slots && !quick){',replay)

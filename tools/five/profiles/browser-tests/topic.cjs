@@ -129,9 +129,21 @@ async function run(engine) {
       await load({ ...full, position: 101 });
       await q("#draft-status").filter({ hasText: "Couldn’t open" }).waitFor();
       await q("#draft-options summary").click();
-      await load(full);
+      const back = process.env.ORIGINAL_GUESTBOOK
+        ? await require("./original-guestbook.cjs")(browser, full)
+        : full;
+      await load(back);
       await q("#draft-status").filter({ hasText: "Draft opened" }).waitFor();
-      assert.equal(await q("#photo-position").inputValue(), "100");
+      assert.equal(
+        await q("#photo-position").inputValue(),
+        String(back.position),
+      );
+      assert.equal(await q("#postcard-message").inputValue(), back.message);
+      if (back !== full)
+        console.log(
+          engine.name(),
+          "PASS original Guestbook opened photo and returned changed text and crop",
+        );
       assert.equal(
         await q("#guest-postcard input[name=consent]").isChecked(),
         false,

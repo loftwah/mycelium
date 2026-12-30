@@ -103,3 +103,5 @@ Choose Featured or a group name to move to its heading. The other groups stay in
 Dark theme changes your view. Use profile theme restores the creator’s choice. When the browser blocks local storage, Oyster saves only light or dark in the 64-byte reader-theme setting for your member account. This applies across profiles. Your choice does not edit the creator’s draft or shown version.
 
 Run browser-tests/navigation.cjs with the legacy receipt and LINKAROOIE_HOST in a disposable loopback installation. Use a fresh test member. The test changes and clears that member’s reading preference and checks it from a separate browser context. The standalone reader test also covers browser storage.
+
+Set ORIGINAL_GUESTBOOK to the absolute path of a trusted creator-hub-guestbook checkout at 8b87470 when running browser-tests/topic.cjs to include the original editor. This opens the downloaded draft in that editor with networking blocked, changes the caption and crop, downloads the result and reopens it in Oyster.

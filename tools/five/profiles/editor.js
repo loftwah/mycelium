@@ -1,3 +1,5 @@
+import {compareDraft,describe} from './compare.mjs'
+import {imageSource} from './media.js'
 import {picturePanel} from './picture-panel.js'
 // Linkarooie · owner workspace. Only a confirmed snapshot reaches installation readers.
 window.mountEditor = function mountEditor(root, initialState) {
@@ -75,6 +77,14 @@ window.mountEditor = function mountEditor(root, initialState) {
 .lk-editor .entry .keys{gap:6px}
 .lk-editor .changes{max-height:36dvh;overflow:auto}
 .lk-editor dialog{color:var(--ink);background:#f6f8f8;padding:clamp(16px,3vw,28px);border:1px solid #9aabad;border-radius:16px;width:min(590px,calc(100% - 24px));max-height:92dvh;margin:auto;box-shadow:0 18px 80px #0d141960}
+.lk-editor .lk-comparison{margin:0;min-width:0;padding:12px;border:1px solid #899699;border-radius:10px;overflow-wrap:anywhere}
+.lk-editor .lk-comparison dt{font-weight:650}
+.lk-editor .lk-comparison dd{margin:0 0 8px;white-space:pre-wrap}
+.lk-editor .lk-comparison summary{cursor:pointer;font-weight:700}
+.lk-editor .lk-comparison legend{font-weight:750;max-width:100%}
+.lk-editor .lk-comparison span{white-space:pre-wrap;overflow-wrap:anywhere}
+.lk-editor .lk-comparison img{max-width:100%;max-height:135px;object-fit:contain}
+.lk-editor .lk-comparison input[type=radio]{width:20px;height:20px;min-height:0;accent-color:#075ccc}
 .lk-editor dialog::backdrop{background:#11181db3}
 @container editor (max-width:760px){
 .lk-editor .desk{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -109,6 +119,7 @@ window.mountEditor = function mountEditor(root, initialState) {
     <div class="keys"><button id="lk-undo">Undo</button><button id="lk-redo">Redo</button></div>
   </div>
   <div role="status" id="lk-status" tabindex="-1"></div>
+  <button id="lk-compare" hidden>Compare saved draft</button>
   <div class="desk">
     <nav class="banks" aria-label="Edit profile"></nav>
     <div class="work stack" id="lk-work"></div>
@@ -150,10 +161,11 @@ window.mountEditor = function mountEditor(root, initialState) {
     $('changed').textContent=changed?'Unsaved':state.version?'Saved':'New';
     $('undo').disabled=!past.length;
     $('redo').disabled=!future.length;
+    $('compare').hidden=!conflict;
     $('save').disabled=conflict||(!changed&&!!state.profile);
     $('show').disabled=conflict||changed||!state.profile||!draft.config.handle.trim();
     $('hide').disabled=conflict||!shown;
-    $('note').textContent=conflict?'Reload before making changes in Oyster. Export a backup first to keep your edits.':
+    $('note').textContent=conflict?'Compare the saved draft before saving again. You can still export your edits.':
       !draft.config.handle.trim()?'Choose a handle and save your draft before showing it in Oyster.':
       shown?'Saving a draft leaves the current reader copy in place. Show it again to replace that copy.':
       'Save your draft, then confirm which items readers in this Oyster installation can see.';
@@ -431,6 +443,94 @@ window.mountEditor = function mountEditor(root, initialState) {
     else collection();
     sync();
   }
+  $('compare').onclick=()=>lock(async()=>{
+    const mine=kit.validate(draft);
+    status('Reading the saved draft…');
+    const latest=await kit.api('loadProfile',{});
+    if(disposed)return;
+    if(latest?.status!==200 || !Number.isSafeInteger(latest.version) || latest.version<state.version)
+      throw Error('Could not compare this draft. Your edits are here. Try again.');
+    if(latest.version===state.version){
+      if(!equal(latest.profile,state.profile))throw Error('Check the signed-in account before reloading. Export your edits first.');
+      conflict=false;
+      render();
+      status('The saved draft has not changed. Check the handle or retry your last action.');
+      return;
+    }
+    if(!latest.profile)throw Error('The saved profile was removed. Export your edits before reloading.');
+    const remote=kit.validate(latest.profile);
+    const plan=compareDraft(saved,mine,remote),decisions=new Map();
+    const section=modal('Compare saved draft');
+    const intro=make('p',plan.rows.length
+      ?'Review changes from the other session. Unrelated edits stay together. Choose a version where both sessions changed the same field.'
+      :'The saved content matches your edits or only the reader state changed.');
+    section.append(intro,make('p','Saved version '+latest.version+'. '+(latest.shownHandle?'Readers see @'+latest.shownHandle+' from version '+latest.shownVersion+'.':'Only you can see this profile.')+' Applying changes does not save or show the draft.','hint'));
+    const error=make('p','','error');
+    error.setAttribute('role','alert');
+    const apply=button('Apply to draft',()=>{
+      try{
+        const merged=kit.validate(plan.resolve(decisions));
+        if(!equal(draft,merged))checkpoint();
+        future.length=0;
+        state=latest;
+        saved=remote;
+        draft=merged;
+        conflict=false;
+        close();
+        render();
+        status(dirty()?'Changes combined. Check visibility and save the draft.':'Using the saved draft.');
+        $('status').focus();
+      }catch(e){error.textContent=e.message;error.scrollIntoView({block:'nearest'})}
+    },'apply-comparison','primary');
+    const ready=()=>{apply.disabled=plan.rows.some(row=>row.conflict&&!decisions.has(row))};
+    const keys=make('div',undefined,'keys');
+    const cancel=button('Cancel',close,'cancel');
+    for(const [index,row] of plan.rows.entries()){
+      if(row.link){
+        const context=make('details',undefined,'lk-comparison');
+        context.append(make('summary','Compare link details · '+row.link.saved.title));
+        context.open=true;
+        for(const [side,value] of Object.entries(row.link)){
+          const list=make('dl');
+          for(const key of ['title','description','url','status']){
+            list.append(make('dt',({url:'Destination',status:'Visibility'})[key]||upper(key)),make('dd',value[key]||'Empty'));
+          }
+          context.append(make('h3',side==='saved'?'Saved link':'My link'),list);
+        }
+        section.append(context);
+      }
+      const field=make('fieldset',undefined,'lk-comparison stack');
+      field.append(make('legend',row.title));
+      for(const side of ['saved','mine']){
+        const value=row[side],view=make('div',undefined,'stack');
+        const name=side==='saved'?'Saved':'My edits';
+        if(row.conflict){
+          const option=make('label',undefined,'check'),radio=make('input');
+          radio.type='radio';
+          radio.name='lk-choice-'+index;
+          radio.value=side;
+          radio.onchange=()=>{if(radio.checked){decisions.set(row,side);ready()}};
+          option.append(radio,side==='saved'?'Use saved value':'Keep my edits');
+          view.append(option);
+        }else view.append(make('strong',side==='saved'?'Saved change':'Previously'));
+        if(row.kind==='image'&&value){
+          const img=make('img');
+          img.src=imageSource(value);
+          img.alt=name+' · '+row.title;
+          view.append(img);
+        }else view.append(make('span',describe(row,value)));
+        field.append(view);
+      }
+      section.append(field);
+    }
+    ready();
+    keys.append(cancel,apply);
+    section.append(error,keys);
+    status('Review the saved draft or cancel to keep editing.');
+    dialog.showModal();
+    cancel.focus();
+    dialog.scrollTop=0;
+  });
   function request(method){
     return lock(async()=>{
       const payload=method==='loadProfile'?{}:{version:state.version};
@@ -439,13 +539,20 @@ window.mountEditor = function mountEditor(root, initialState) {
       status('Waiting for Oyster…');
       let result;
       try{result=await kit.api(method,payload,text=>{if(!disposed)status(text)})}
-      catch{throw Error('Oyster did not confirm the request. Export your edits before reloading to check.')}
+      catch{
+        if(method==='saveProfile'&&!disposed){
+          conflict=true;
+          render();
+          throw Error('Save was not confirmed. Compare the saved draft before trying again.');
+        }
+        throw Error('Oyster did not confirm the request. Export your edits before reloading to check.')
+      }
       if(disposed)return;
       if(result?.status!==200){
         if(result?.status===409){
           conflict=true;
           render();
-          throw Error('Oyster could not apply that version or handle. Your edits are here. Export a collection, then reload the draft to check.');
+          throw Error('The saved draft or handle changed. Compare the versions before you save or reload.');
         }
         if([401,403].includes(result?.status))throw Error('Check that you are signed in as the owner. Your edits are still here.');
         throw Error(result?.error||'Oyster did not confirm the request. Export your edits before reloading.');

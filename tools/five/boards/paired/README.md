@@ -16,6 +16,10 @@ The desktop owner can inspect **Permissions for Spin** and check that the operat
 
 Go to **Edit wheel** or **Edit slots**, expand **Unfinished wheel** and paste the full spin.loftwah.com invitation or a Maestro Share board link into **Spin invitation**. Choose **Review invitation**. Check the question, choices, rounds, wheel or slots, play mode and theme. Choose **Replace draft** to load it or **Cancel** to keep your own. **Undo import** restores your previous draft and appearance before another edit.
 
+Links from [Edit a copy and Remix](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/browser/spin.mjs#L544-L549) include `edit=1` in the fragment. Paste one into Spin invitation and review it like any other draft. Applying it leaves the editor open. Cancel keeps the current draft.
+
+For the stock disposable installation, run `node "$S/edit-copy.mjs" "$APP_COMPOSER"` in the trial directory with the original Maestro checkout at 63098aa. The test compares the installed review with the original question and entry order for all populated presets and distinct preset prompts. It uses mouse and emulated touch for custom, mixed, preset and illustrated copies. It also checks invalid flags, cancellation, undo, credits, order, skin and Quick Play.
+
 The editor reads presets, mixes and custom wheel links locally. It keeps your area and preferences. Anyone with the link can read the choices. For a live draw use the spectator code.
 
 A public Share board opens as a wheel. A Spin invitation carrying that board keeps the sender’s game mode. Review two to four thumbnails, titles, credits and archive IDs before replacing the draft. If the order or choices differ from this archive, Spin leaves your draft alone. For thumbnails held in Maestro Share, Spin needs permission to read Board preview. A saved board file can carry those thumbnails instead.

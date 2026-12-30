@@ -56,7 +56,10 @@ function parseInvitation(value) {
     "play",
     "board",
   ]);
-  accept(hash, ["wheel", "mix"]);
+  // Maestro adds this hint to Edit a copy and Remix. We are already
+  // in the editor, so still review the complete invitation before applying it.
+  accept(hash, ["wheel", "mix", "edit"]);
+  if (hash.has("edit") && hash.get("edit") !== "1") throw Error();
   const display = opts.get("display") ?? "wheel",
     play = opts.get("play") ?? "play",
     theme = opts.get("theme") ?? "arcade";

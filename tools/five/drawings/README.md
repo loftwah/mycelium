@@ -32,3 +32,9 @@ For the browser tests use Playwright with an empty test account at 1300 × 950 a
     node tools/five/drawings/offline.cjs chromium OUTPUT local
 
 Use local only on a disposable installation. This mode rejects the first editable, PNG and SVG downloads in the frame and restores the host function for retries. Use remote on the private deployment to skip refusal injection. Both tests compare the draft before and after. The file check covers the bound example at the default 2× PNG scale.
+
+## Compare browser recovery
+
+The original [storage module](https://github.com/loftwah/app-composer-ldraw/blob/8a55737070045b07eacba7b6caa364f26e7048d9/src/storage.ts) reads and writes IndexedDB. The [personal library](https://github.com/loftwah/app-composer-ldraw/blob/8a55737070045b07eacba7b6caa364f26e7048d9/src/App.tsx#L99-L114) uses localStorage. Losing either changes what people can expect after a reload. A drawing file and a saved member draft do not back up the personal library.
+
+Set LDRAW_SOURCE to the pinned LDraw checkout and LDRAW_HOST to the isolated launcher helper with open(browser, releaseId). Run `node drawings/storage-check.cjs /path/to/local.log` from tools/five with the isolated install receipt. The control runs the original storage code on a fictional origin in a fresh browser profile. Only that disposable control receives a drawing and a damaged current record. The installed frame reports the three browser storage results. A successful diagnostic run can report SecurityError. That result leaves recovery open. If a future host permits storage, test isolation between users before relying on it.

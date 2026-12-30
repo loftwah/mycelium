@@ -197,3 +197,7 @@ From the trial directory, check the installed release with keyboard and touch. T
 ```sh
 node "$FIVE/standard/artwork-links.mjs" "$APP_COMPOSER" "$INPUT"
 ```
+
+## Spin directory and examples
+
+In the disposable standard installation, run `node "$S/spin-directory.mjs" "$APP_COMPOSER"` from the host directory with Maestro at 63098aa. The test checks the installed Spin digest, opens Triple spark and compares the directory against the original presets. It uses a pointer for the first preset and programmatic clicks for the remaining rapid selections. It checks all eight recorded winners before and after replay. A local best-of-three draw then checks that a directory choice, demo and Triple spark cannot change an unfinished series. Keep that test on an isolated installation.

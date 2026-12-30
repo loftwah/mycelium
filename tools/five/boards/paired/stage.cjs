@@ -190,6 +190,11 @@ exports.share = (s) => {
   );
 };
 exports.spin = (s) => {
+  s = patch(
+    s,
+    "function resetStage(){",
+    "function resetStage(){delete root.dataset.spinExample;",
+  );
   s = read("invite-display.js") + "\n" + s;
   s = patch(
     s,
@@ -368,6 +373,16 @@ exports.draftLinks = (s) => {
 exports.replay = (s) => {
   s = patch(
     s,
+    " const useConfig=(config,edit=false)=>{",
+    read("directory.js") + "\n const useConfig=(config,edit=false)=>{",
+  );
+  s = patch(
+    s,
+    "packId !== initialPack || !pack",
+    "packId !== (index.dataset.presetIndex || initialPack) || !pack",
+  );
+  s = patch(
+    s,
     "let packId = lookupPack",
     "let localPreset;\n  let packId = lookupPack",
   );
@@ -388,6 +403,26 @@ exports.replay = (s) => {
   );
 };
 exports.replayEditor = (s) => {
+  s = patch(
+    s,
+    "  function update(remember = true,",
+    `  let pendingPresetAddress;
+  function update(remember = true,`,
+  );
+  s = patch(
+    s,
+    "if(url.href!==location.href) history.replaceState(null,'',url);",
+    `clearTimeout(pendingPresetAddress);
+      // Keep rendering synchronous. Only coalesce the iframe address bar writes.
+      if(url.href!==location.href) pendingPresetAddress=setTimeout(()=>{
+        const current=new URL(location.href);
+        for(const key of ['preset','rounds','variant']){
+          if(url.searchParams.has(key))current.searchParams.set(key,url.searchParams.get(key));
+          else current.searchParams.delete(key);
+        }
+        if(current.href!==location.href)history.replaceState(null,'',current);
+      },180);`,
+  );
   s = patch(
     s,
     '  field("open").onclick = () => input.click();',

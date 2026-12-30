@@ -18,3 +18,17 @@ For a clean install, run campaigns/gallery.cjs after restoring the originals. Fo
 ## Interrupted reads
 
 Run catalogue/interruption.cjs with the same proof directory and target as catalogue/check.cjs. It intercepts archivePart requests inside the test browser, never at the shared server. Each part gets up to two retries when the host explicitly reports a retryable HOST_FAILURE. Three parts may be in flight. A persistent interruption exposes Retry image without changing the selected file. Missing or denied parts and integrity failures do not trigger automatic retries. Saving rechecks the bytes before it hands them to the host.
+
+## Recover the gallery previews
+
+The Share gallery has 193 bundled thumbnails. Another 3,666 come from the public Woodhouse catalogue. To restore those from a matching snapshot, rebuild list.json with tools/five/share/recover-assets.py. From the repository root run the following with private paths and a new output file.
+
+```sh
+node tools/five/catalogue/preview-pack.mjs /path/to/list.json /path/to/cache /path/to/gallery.share-previews
+```
+
+The packer checks the catalogue digest and every image. It can fetch missing thumbnails and reuse a verified cache. Keep the 347,384,155 byte pack and cache outside Git. A changed or withdrawn item needs review before another installation. A saved snapshot cannot detect changes at the source.
+
+In an authorised Share installation, the owner selects the pack and chooses **Restore previews**. The browser verifies the pack before sending image parts. Stop waits for outstanding writes. Select the same pack after reopening and choose **Restore previews** again to skip complete images. A thumbnail proves nothing about availability of the original, alternate formats or print quality. Recover full files separately.
+
+For isolated host checks, preview-restore.cjs takes the proof folder and absolute pack path. It writes the full collection. Run preview-test.cjs with the proof folder to check damaged input, gallery display and sample downloads in Chromium and WebKit. Both need SHARE_HOST set to the isolated Share test helper and Playwright available.

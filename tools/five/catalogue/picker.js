@@ -36,7 +36,7 @@ function formatPicker(parent,x,img,status,original,source,ticket){
   const signal=job.signal
   const active=()=>view===ticket&&dlg.open&&!signal.aborted
   const file=choices.find(f=>String(f.slot)===select.value)
-  const verify=file?()=>readArchiveFile(file,signal):x.archiveFile?()=>archiveBlob(x,signal):original
+  const verify=x.previewFile?()=>readArchiveFile(x.previewFile,signal):file?()=>readArchiveFile(file,signal):x.archiveFile?()=>archiveBlob(x,signal):original
   const filename=x.assetId+(file?'-'+file.slot+'.'+file.ext:'.'+source.split('.').pop())
   if(url){URL.revokeObjectURL(url);urls.delete(url)}
   img.hidden=true

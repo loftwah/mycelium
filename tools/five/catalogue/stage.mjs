@@ -1,3 +1,4 @@
+import { previews, addPreviews } from "./preview-stage.mjs";
 import { join } from "node:path";
 import { readFileSync, writeFileSync, copyFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -47,9 +48,14 @@ export function installArchive(path, data) {
   assert.equal(slots.size, 113);
   assert.equal(allowed.length, 279);
   assert.equal(new Map(allowed).size, 279);
+  addPreviews(allowed, data);
   writeFileSync(
     join(path, "allowed.mjs"),
-    "export const sources=new Map(" + JSON.stringify(allowed) + ")",
+    "export const previewCount=" +
+      previews.length +
+      ";export const sources=new Map(" +
+      JSON.stringify(allowed) +
+      ")",
   );
   copyFileSync(join(root, "archive.mjs"), join(path, "catalogue.mjs"));
   const file = join(path, "methods.ts");
@@ -71,7 +77,7 @@ export function installArchive(path, data) {
       ),
       "    loadShelf: method(",
       `
-    archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(279).optional()})),
+    archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(279).optional(),previews:z.string().max(3666).optional()})),
     archivePart:archiveMethod("archivePart","Read a checked part of a complete public archive image.","read",z.strictObject(sourcePart),z.strictObject({...reply,bytes:archiveBytes.optional()})),
     installArchivePart:archiveMethod("installArchivePart","Restore an exact version of a published archive image as owner.","write",z.strictObject({...sourcePart,bytes:archiveBytes}),status),
     loadShelf: method(`,
@@ -79,6 +85,36 @@ export function installArchive(path, data) {
   );
 }
 export function galleryFiles(source) {
+  const wall = patch(
+    read(join(root, "preview-wall.js")),
+    "/*archivePreviews*/ []",
+    JSON.stringify(
+      previews.map(({ id, sha, ext, size }) => ({ id, sha, ext, size })),
+    ),
+  );
+  source = patch(
+    source,
+    "function render(){",
+    wall +
+      "\n" +
+      read(join(root, "preview-import.js")) +
+      "\nfunction render(){\n clearPreviews()",
+  );
+  source = patch(
+    source,
+    "img.src=x.thumb;img.alt=x.alt;",
+    "showTile(img,x);img.alt=x.alt;",
+  );
+  source = patch(
+    source,
+    "const src = x.thumb || x.full;",
+    "if(x.previewFile)return readArchiveFile(x.previewFile);const src = x.thumb || x.full;",
+  );
+  source = patch(
+    source,
+    "   upload.hidden=!owner",
+    "   upload.hidden=!owner\n   previewPanel.hidden=!owner",
+  );
   const files = manifest.map(({ id, sha, size, ext }) => [
     id,
     { sha, size, ext },
@@ -93,9 +129,13 @@ export function galleryFiles(source) {
   source = patch(
     source,
     "const response=await fetch(source,{cache:'no-store',redirect:'error'})",
-    "if(x.archiveFile)return archiveBlob(x);const response=await fetch(source,{cache:'no-store',redirect:'error'})",
+    "if(x.previewFile)return readArchiveFile(x.previewFile);if(x.archiveFile)return archiveBlob(x);const response=await fetch(source,{cache:'no-store',redirect:'error'})",
   );
-  source = patch(source, "live.ready().then(readView)", "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)");
+  source = patch(
+    source,
+    "live.ready().then(readView)",
+    "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
+  );
   const picker = read(join(root, "picker.js")).replace("/*variants*/", () =>
     JSON.stringify(
       variants.map(({ id, slot, sha, size, ext }) => ({
@@ -115,7 +155,7 @@ export function galleryFiles(source) {
   source = patch(
     source,
     "  verified().then(blob=>{",
-    "  if(!multiple&&(x.formats?.length||x.archiveFile))return formatPicker(parent,x,img,status,verified,source,ticket)\n  verified().then(blob=>{",
+    "  if(!multiple&&(x.formats?.length||x.archiveFile||x.previewFile))return formatPicker(parent,x,img,status,verified,source,ticket)\n  verified().then(blob=>{",
   );
   source = patch(
     source,

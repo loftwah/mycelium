@@ -1,6 +1,6 @@
 import { decodePart, encodePart } from "./image.mjs";
 import { sha256Bytes } from "./revision.mjs";
-import { sources } from "./allowed.mjs";
+import { sources, previewCount } from "./allowed.mjs";
 const chunk = 45000;
 const table = "share_archive_data_v1";
 const exists = (sql) =>
@@ -8,16 +8,21 @@ const exists = (sql) =>
     .exec("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table)
     .toArray().length > 0;
 function counts(sql) {
-  const ready = [];
+  const ready = [],
+    previews = Array(previewCount).fill("0");
   if (exists(sql))
     for (const row of sql
       .exec(
         "SELECT digest, COUNT(*) AS n FROM share_archive_data_v1 GROUP BY digest",
       )
       .toArray()) {
-      if (sources.get(row.digest)?.length === row.n) ready.push(row.digest);
+      const source = sources.get(row.digest);
+      if (source?.length !== row.n) continue;
+      if (source.previewSlots)
+        for (const slot of source.previewSlots) previews[slot] = "1";
+      else ready.push(row.digest);
     }
-  return ready.sort();
+  return { ready: ready.sort(), previews: previews.join("") };
 }
 export async function archive(sql, caller, method, input) {
   if (
@@ -27,7 +32,7 @@ export async function archive(sql, caller, method, input) {
     !["owner", "member"].includes(caller.role)
   )
     return { status: 403 };
-  if (method === "archiveImages") return { status: 200, ready: counts(sql) };
+  if (method === "archiveImages") return { status: 200, ...counts(sql) };
   if (method === "installArchivePart" && caller.role !== "owner")
     return { status: 403 };
   const { digest, index } = input,

@@ -20,6 +20,7 @@ async function refreshArchive(){
  try{
   const result=await archiveRead('archiveImages',{})
   if(result.status!==200||!Array.isArray(result.ready))throw Error()
+  updatePreviews(result.previews)
   const ready=new Set(result.ready)
   for(const [id,file] of availableFiles){
    const x=items.get(id)

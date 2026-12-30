@@ -3,8 +3,18 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const { archive } = await import(resolve(process.argv[2], "catalogue.mjs"));
-const { sources } = await import(resolve(process.argv[2], "allowed.mjs"));
-assert.equal(sources.size, 279);
+const { sources, previewCount } = await import(
+  resolve(process.argv[2], "allowed.mjs")
+);
+assert.equal([...sources.values()].filter((x) => !x.previewSlots).length, 279);
+const slots = [...sources.values()]
+  .flatMap((x) => x.previewSlots ?? [])
+  .sort((a, b) => a - b);
+assert.equal(previewCount, 3666);
+assert.deepEqual(
+  slots,
+  Array.from({ length: 3666 }, (_, i) => i),
+);
 const db = new DatabaseSync(":memory:");
 const sql = {
   exec(q, ...args) {
@@ -46,6 +56,23 @@ db.exec("update share_archive_data_v1 set data=zeroblob(45000) where idx=0");
 assert.equal((await get()).status, 404);
 assert.equal((await put(0)).status, 200);
 assert.equal((await get()).bytes, parts[0].toString("base64"));
+// Completed previews should not inflate the list of installed originals.
+const proof = sources.get(digest);
+proof.previewSlots = [0, previewCount - 1];
+assert.deepEqual((await list(member)).ready, []);
+assert.equal(
+  (await list(member)).previews,
+  "1" + "0".repeat(previewCount - 2) + "1",
+);
+db.exec("delete from share_archive_data_v1 where idx=0");
+assert.equal((await list(member)).previews, "0".repeat(previewCount));
+assert.equal((await get()).status, 404);
+assert.equal((await put(0)).status, 200);
+assert.equal((await get()).bytes, parts[0].toString("base64"));
+sources.delete(digest);
+assert.equal((await list(member)).previews, "0".repeat(previewCount));
+assert.equal((await get()).status, 404);
+assert.equal((await put(1)).status, 404);
 db.close();
 console.log(
   "PASS roles, invalid chunks, partial, repeat, corruption, recovery",

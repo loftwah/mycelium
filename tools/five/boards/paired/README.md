@@ -107,3 +107,11 @@ Paste the complete Maestro artwork or board address into the empty gallery searc
 An artwork opens in review without replacing your board. A link from the native share menu may carry a revision of the page details. Share checks the title, description and image address against its installed archive. A match cannot tell you whether the artwork is still published. Public board links show an ordered preview. Choose **Replace board** to accept that order. **Undo** brings the previous order back. The shortlist stays separate.
 
 For the isolated recipient test, run `node boards/paired/recipient.cjs /path/to/paired/share/local.log` with SHARE_HOST pointing to the loopback adapter. It uses fresh sender and recipient contexts, keyboard activation and simulated clipboard, paste and native share events. It does not test a physical share sheet or direct launch from a managed Team URL.
+
+## When a live original is withdrawn
+
+A live original is visible to members of this installation. An owner can withdraw it from the live library. Previously downloaded files, screenshots and archive copies can still exist.
+
+Share hides an open live preview when the browser reports that the page is hidden. On return it checks the record again. If the connection fails, **Check again** retries without losing the local selection. If the host confirms that the artwork is gone, Share removes its local card, pin and shortlist entry. The app checks access before adding a live pin or shortlist entry. Save image still checks the record and file parts separately. These checks do not continuously monitor an open page. Use **Refresh library** to update the full list.
+
+For a disposable local owner account, run `node boards/paired/withdraw.cjs /path/to/paired/share/local.log` with SHARE_HOST pointing to the isolated adapter. The test creates and withdraws a fictional chart in each browser. It uses separate windows on one installation, simulated visibility changes, an interrupted lookup and a delayed response. It never uploads a personal file.

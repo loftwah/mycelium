@@ -5,12 +5,102 @@ function patch(s, key, value) {
   if (s.split(key).length !== 2) throw Error("Review paired build hook " + key);
   return s.replace(key, () => value);
 }
-exports.gallery = (s) =>
-  patch(
+exports.gallery = (s) => {
+  s = patch(
+    s,
+    "dlg.addEventListener('close',cleanup)",
+    "dlg.addEventListener('close',()=>{if(!dlg.open)cleanup()})",
+  );
+  s = patch(
+    s,
+    "  function closeReview(){",
+    `  const reviewChecks = new Set()
+  function closeReview(){
+   for(const check of reviewChecks)check.abort()
+   reviewChecks.clear()
+   save.inert=pick.inert=withdraw.inert=false`,
+  );
+  s = patch(
+    s,
+    "   const block=(text='Image unavailable. Refresh the library.',error)=>{",
+    read("revalidate.js") +
+      "\n   const block=(text='Image unavailable. Refresh the library.',error)=>{",
+  );
+  s = patch(
+    s,
+    "    img.removeAttribute('src');img.hidden=true",
+    `    stopChecking()
+    if(urls.delete(img.src))URL.revokeObjectURL(img.src)
+    img.removeAttribute('src');img.hidden=true`,
+  );
+  s = patch(
+    s,
+    "    if([404,410].includes(error?.status)&&same(x,items.get(x.assetId)))remove(x.assetId)",
+    "    retireMissing(x,error)",
+  );
+  s = patch(
+    s,
+    "  async function checked(x){",
+    `
+  function retireMissing(x,error){
+    if(![404,410].includes(error?.status)||!same(x,items.get(x.assetId)))return false
+    remove(x.assetId)
+    if(error.status===410)withdrawn.add(x.assetId)
+    find('see-library').textContent='Live library ('+liveRows.length+')'
+    return true
+  }
+  async function checkChoice(x){
+    if(busy)return false
+    lock(true)
+    try{await checked(x);return true}
+    catch(error){
+      const gone=retireMissing(x,error)
+      if(gone)render()
+      output.textContent=gone?'This artwork is no longer available.':'This item could not be checked. Refresh the library.'
+      return false
+    }finally{lock(false)}
+  }
+  async function checked(x){`,
+  );
+  s = patch(
+    s,
+    "withdrawn,isLive,checked,",
+    "withdrawn,isLive,checked,checkChoice,",
+  );
+  s = patch(
+    s,
+    `   lock(true)
+   try{await live.checked(x)}
+   catch{output.textContent='This item could not be checked. Refresh the library.';return}
+   finally{lock(false)}`,
+    "   if(!await live.checkChoice(x))return",
+  );
+  s = patch(
+    s,
+    " compare.onclick=()=>{\n  if(pair.has(x.assetId))",
+    ` compare.onclick=async()=>{
+  if(x.live&&!pair.has(x.assetId)&&!await live.checkChoice(x))return
+  if(pair.has(x.assetId))`,
+  );
+  s = patch(
+    s,
+    "    if(multiple)return\n    save.disabled=pick.disabled=false",
+    `    readyToShow=true
+    if(checkNumber||document.hidden)void recheck()
+    if(multiple)return
+    save.disabled=pick.disabled=false`,
+  );
+  s = patch(
+    s,
+    "     catch{block()}",
+    "     catch(error){block(undefined,error)}",
+  );
+  return patch(
     s,
     "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
     "window.shareArchiveReady=Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
   );
+};
 exports.share = (s) => {
   // A close event can be delivered after the next share has opened.
   s = patch(

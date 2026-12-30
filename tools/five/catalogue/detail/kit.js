@@ -61,8 +61,8 @@ function mountKit(piece, x, canonical, signal) {
   const files = section.querySelector("[data-files]");
   const actions = section.querySelector("[data-kit-actions]");
   const status = section.querySelector("[data-kit-status]");
-  function link(label, href) {
-    const a = node(files, "a", label);
+  function link(label, href, target = files) {
+    const a = node(target, "a", label);
     Object.assign(a, { href, target: "_blank", rel: "noopener noreferrer" });
   }
   const formats = [
@@ -72,21 +72,21 @@ function mountKit(piece, x, canonical, signal) {
     link(i ? "Download " + format.label : "Download original", download(i)),
   );
   link("Open artwork in Maestro", canonical);
-  function action(label, key, make) {
-    const b = node(actions, "button", label);
+  function action(label, key, make, group = actions, report = status) {
+    const b = node(group, "button", label);
     b.type = "button";
     b.dataset[key] = "";
     b.onclick = async () => {
       b.disabled = true;
-      status.textContent = "Preparing download…";
+      report.textContent = "Preparing download…";
       try {
         const [name, blob] = await make();
         if (signal.aborted) return;
         await window.saveToHost(name, blob);
-        status.textContent = "Download requested for " + name + ".";
+        report.textContent = "Download requested for " + name + ".";
       } catch (e) {
         if (!signal.aborted)
-          status.textContent =
+          report.textContent =
             e instanceof KitProblem
               ? e.message
               : "Could not prepare the download. Try again or open the artwork in Maestro.";
@@ -158,14 +158,102 @@ function mountKit(piece, x, canonical, signal) {
     ];
   });
   kit.disabled = !installed;
-  action("Save post text", "postText", () => [
+  const textFile = () => [
     x.assetId + "-post-text.txt",
     new Blob([postTextFile], { type: "text/plain;charset=utf-8" }),
-  ]);
-  action("Save post brief", "postJson", () => [
+  ];
+  const briefFile = () => [
     x.assetId + "-post-brief.json",
     new Blob([JSON.stringify(brief, null, 2)], { type: "application/json" }),
-  ]);
+  ];
+  action("Save post text", "postText", textFile);
+  action("Save post brief", "postJson", briefFile);
+  // The original Studio contract carries a reference only. The user chooses
+  // whether to load the public file in Studio.
+  const tools = new URL("https://media.loftwah.com/tools/images");
+  tools.hash = new URLSearchParams({
+    "composer-artwork": x.assetId,
+    revision: x.revision,
+  }).toString();
+  const sizes = new URL(tools);
+  sizes.searchParams.set("task", "social-sizes");
+  const studio = document.createElement("details");
+  section.after(studio);
+  node(studio, "summary", "Use in Media Studio");
+  const targets = node(studio, "div");
+  targets.className = "piece-actions";
+  link("Make social sizes", sizes.href, piece.querySelector(".piece-actions"));
+  link("Open in Studio Image Tools", tools.href, targets);
+  node(
+    studio,
+    "p",
+    "Choose Load Composer artwork. Under Add post text, choose Fill from Composer post brief (JSON). Review the caption, alt text and reuse rights, then choose Make 4 social sizes.",
+  );
+  const exports = node(studio, "div");
+  exports.className = "piece-actions";
+  const notice = node(studio, "p");
+  notice.setAttribute("role", "status");
+  action(
+    "Download the draft post brief (JSON)",
+    "studioBrief",
+    briefFile,
+    exports,
+    notice,
+  );
+  action(
+    "Download credited post text (TXT)",
+    "studioText",
+    textFile,
+    exports,
+    notice,
+  );
+  node(
+    studio,
+    "p",
+    "To work from a file, download the original and add it in Image Tools. Download the ZIP and keep the credited text with your crops.",
+  );
+  const local = node(studio, "div");
+  local.className = "piece-actions";
+  link("Download original file", download(0), local);
+  link("Image Tools", "https://media.loftwah.com/tools/images", local);
+  if (new URL(x.previewUrl).origin === "https://woodhouse.loftwah.com") {
+    node(
+      studio,
+      "p",
+      "In your Studio project, choose Library → Import from Woodhouse Share. Enter the asset ID and confirm you have permission to reuse the original.",
+    );
+    const field = node(node(studio, "label", "Share asset ID"), "input");
+    field.readOnly = true;
+    field.value = x.assetId;
+    field.dataset.studioAssetId = "";
+    const copy = node(studio, "button", "Copy asset ID");
+    copy.type = "button";
+    copy.dataset.copyStudioId = "";
+    const msg = node(studio, "span");
+    msg.setAttribute("role", "status");
+    msg.dataset.studioIdStatus = "";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        msg.textContent = "Asset ID copied.";
+      } catch {
+        if (signal.aborted) return;
+        field.focus();
+        field.select();
+        msg.textContent = "Copy the selected asset ID.";
+      }
+    };
+  } else
+    node(
+      studio,
+      "p",
+      "To use this image in a Studio project, upload the downloaded file through the project’s Library.",
+    );
+  link(
+    "Open Media Studio",
+    "https://composer.loftwah.com/media-studio/studio",
+    studio,
+  );
   const input = node(
     node(
       section,

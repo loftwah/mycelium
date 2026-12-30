@@ -16,6 +16,14 @@ For the isolated test, set SHARE_HOST to the local Oyster helper, CATALOGUE to t
 
 Bundled and restored originals can go straight into a kit. For an individual piece you can also choose a matching original on the device. That choice stays local. It does not install the file for other members.
 
+### Use in Media Studio
+
+Open a public artwork and choose **Make social sizes** or **Use in Media Studio → Open in Studio Image Tools**. Both links use the [Maestro artwork reference](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/components/ShareArtworkDetail.astro#L55-L59). Studio asks before loading the original. Check the reuse rights and source record. If the artwork has changed, reopen the current artwork in Maestro before using it.
+
+For a Studio project, copy the Woodhouse asset ID or select it manually when clipboard access is unavailable. For a bundled Composer image, use the file upload instructions. The JSON brief and credited text use the same files as the post kit controls. Private submissions have no public handoff.
+
+On a disposable installation, run `node "$S/studio-handoff.mjs" "$INPUT/list.json"` from the trial directory. S points to tools/five/standard and INPUT contains the verified original catalogue. The test blocks external pages. Check the live destination separately with a public example and confirm the selected revision before loading it.
+
 ### Install originals for members
 
 Only the owner can restore original artwork. Check current availability and permission for each file before sharing it. Under Archive, open **Restore original artwork files** and choose the files. **Restore selected originals** sends matching files to the installation. The owner can stop and select the same files again. The app identifies each file by its content and checks the completed copy after reading it back. Members can download it. A matching file can supply more than one catalogue entry when the bytes are identical.

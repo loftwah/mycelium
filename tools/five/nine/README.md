@@ -20,3 +20,11 @@ A result link lets the recipient edit the nine titles. It carries no uploaded ph
 ## Open requirements
 
 The host blocked direct Wikidata lookup. Automatic image suggestions for any subject in each cell still need an approved live source and a working search flow. Manual pictures alone cannot pass this requirement. Account features, all remaining editor options, managed installation, independent use and physical devices remain open. The earlier text poster stays available for existing boards.
+
+## Picture search checks
+
+The finder suggests the two reviewed works from Maestro as you type in Albums or Games (all platforms). The exact source ID selects the image. A similar title alone never grants artwork. The editor checks byte length and SHA-256 before applying the original fit and credit. Pasting the matching source on an empty tile also works offline.
+
+Live suggestions require a separate choice for the session. Only the finder sends typed search terms after a pause. Changing the target, closing the finder or submitting explicitly cancels the timer. The original provider functions, filters and manual fallbacks still apply. Host restrictions still apply too.
+
+From the private isolated test directory, run `node /path/to/tools/five/nine/finder.cjs v10/legacy/receipt.json` against the installed build. Chromium and WebKit check both covers, all nine positions, attribution, query privacy and cancellation. The last test simulates delayed responses and cannot verify provider access. Set `NINE_KEYBOARD=1` for a separate keyboard run of backup.cjs. Keep pointer checks separate.

@@ -35,6 +35,12 @@ async function show(f, s) {
   });
   return locator;
 }
+const keyboard = process.env.NINE_KEYBOARD === "1";
+async function activate(button) {
+  if (!keyboard) return button.click();
+  await button.waitFor({ state: "visible" });
+  await button.press("Enter");
+}
 async function exercise(engine) {
   const b = await engine.launch();
   const label = engine.name();
@@ -83,7 +89,7 @@ async function exercise(engine) {
       const button = await show(f, selector);
       await button.waitFor({ state: "visible" });
       const pending = page.waitForEvent("download");
-      await button.click();
+      await activate(button);
       const dl = await pending;
       await dl.saveAs(name);
       if (selector === "[data-backup-nine]")
@@ -114,10 +120,10 @@ async function exercise(engine) {
         }),
       );
       await (await show(f, "[data-exhibition-title]")).fill(title);
-      await f.locator("[data-nine-paste-shortcut]").click();
+      await activate(f.locator("[data-nine-paste-shortcut]"));
       await f.locator("[data-list-text]").fill(names.join("\n"));
-      await f.locator("[data-list-fill]").click();
-      await (await show(f, "[data-copy]")).click();
+      await activate(f.locator("[data-list-fill]"));
+      await activate(await show(f, "[data-copy]"));
       const href = await f.evaluate(() => window.copied);
       assert.equal(new URL(href).origin, "https://composer.loftwah.com");
       assert.equal(new URL(href).pathname, "/top-nine");
@@ -135,7 +141,7 @@ async function exercise(engine) {
           await receiver.f.locator("[data-exhibition-title]").inputValue(),
           title,
         );
-        await receiver.f.locator("[data-nine-edit-result]").click();
+        await activate(receiver.f.locator("[data-nine-edit-result]"));
         assert.deepEqual(await labels(receiver.f), names);
         await receiver.page.close();
         await page.bringToFront();
@@ -157,7 +163,7 @@ async function exercise(engine) {
       await (await show(f, "[data-byline]")).fill(byline);
       await show(f, "[data-object]");
       if (!(await f.locator("[data-object]").nth(1).isVisible()))
-        await f.locator("[data-nine-all-fields]").click();
+        await activate(f.locator("[data-nine-all-fields]"));
       for (let i = 0; i < 9; i++)
         await f.locator("[data-object]").nth(i).fill(names[i]);
       await (
@@ -166,10 +172,12 @@ async function exercise(engine) {
       const crop = await show(f, '[aria-label="Crop position for photo 9"]');
       await crop.press("Home");
       await crop.press("ArrowRight");
-      await (await show(f, "[data-nine-ranked]")).check();
+      const ranked = await show(f, "[data-nine-ranked]");
+      if (!keyboard) await ranked.check();
+      else if (!(await ranked.isChecked())) await ranked.press("Space");
       await (await show(f, "[data-order-index]")).selectOption("0");
       await f.locator("[data-swap-target]").selectOption("8");
-      await f.locator("[data-swap-slots]").click();
+      await activate(f.locator("[data-swap-slots]"));
       assert.deepEqual(await labels(f), ordered);
       await save(page, f, "[data-backup-nine]", file(mode, "zip"));
       await save(page, f, "[data-download]", file(mode, "png"));
@@ -180,7 +188,7 @@ async function exercise(engine) {
         file(mode + "-sharing", "zip"),
       );
       await save(page, f, "[data-nine-set]", file(mode + "-set", "zip"));
-      await (await show(f, "[data-nine-caption-copy]")).click();
+      await activate(await show(f, "[data-nine-caption-copy]"));
       const caption = await f.evaluate(() => window.copied);
       assert.equal(
         caption,
@@ -192,7 +200,7 @@ async function exercise(engine) {
         ].join("\n"),
       );
       await f.evaluate(() => (window.deny = true));
-      await f.locator("[data-nine-caption-copy]").click();
+      await activate(f.locator("[data-nine-caption-copy]"));
       assert.equal(
         await f.locator("[data-nine-caption-manual]").inputValue(),
         caption,
@@ -223,14 +231,14 @@ async function exercise(engine) {
       await (
         await show(f, "[data-exhibition-title]")
       ).fill("Retain this change");
-      await replace.click();
+      await activate(replace);
       await note.filter({ hasText: "Your board changed" }).waitFor();
       assert.equal(
         await f.locator("[data-exhibition-title]").inputValue(),
         "Retain this change",
       );
       await input.setInputFiles(file(other, "zip"));
-      await replace.click();
+      await activate(replace);
       await ready(f);
       assert.deepEqual(await labels(f), ordered);
       for (const [key, value] of [

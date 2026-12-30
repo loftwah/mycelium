@@ -1,0 +1,44 @@
+const assert = require("assert/strict"),
+  fs = require("fs");
+const origin = "http://127.0.0.1:19629";
+const key = fs.readFileSync("./private/host/.oyster-owner", "utf8").trim();
+async function open(b, rid) {
+  const page = await b.newPage({
+    viewport: { width: 1300, height: 950 },
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(16000);
+  page.on("pageerror", (e) => console.log("Page error", e.name));
+  page.on("response", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname.includes("/methods/"))
+      console.log(u.pathname.split("/").pop(), r.status());
+  });
+  await page.route("**/*", (r) =>
+    r.request().url().startsWith("blob:null/") ||
+    new URL(r.request().url()).origin === origin
+      ? r.continue()
+      : r.abort(),
+  );
+  await page.goto(origin);
+  assert.equal(new URL(page.url()).origin, origin);
+  try {
+    await page.locator("input").fill(key);
+    await page.locator("input").press("Enter");
+  } catch {
+    throw Error("Sign in failed");
+  }
+  await page.waitForTimeout(1400);
+  await page.goto(origin + "/apps/top-nine/");
+  let f;
+  for (let i = 0; i < 160 && !f; i++) {
+    f = page
+      .frames()
+      .find((f) => f.url().includes("/ui/top-nine/" + rid + "/"));
+    await page.waitForTimeout(150);
+  }
+  assert(f, "App missing");
+  await f.locator("[data-experience]").waitFor();
+  return { page, f };
+}
+module.exports = { open };

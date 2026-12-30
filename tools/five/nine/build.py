@@ -19,7 +19,7 @@ for name,digest in files.items():
     shutil.copy(source,b/name)
 src=(c/'src/components/share-experiences/ShareExperience.astro').read_text().split('<script>')[-1].split('</script>')[0]
 (out/'entry.ts').write_text(src.replace('../../',str(c/'src')+'/'))
-sp.run([t/'legacy/node_modules/.bin/esbuild','entry.ts','--bundle','--minify','--platform=browser','--format=esm','--outfile=client/bundle/bridge.js'],check=True,cwd=out)
+sp.run(['node',here/'editor.mjs',c,out],check=True)
 p=b/'bridge.js'
 js=p.read_text()
 for a in re.findall(r'"(/(?:brand|top-nine/covers)/[^"]{1,120}\.(?:png|jpg))"',js):

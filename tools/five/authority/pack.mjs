@@ -1,4 +1,4 @@
-// Package a prebuilt Spin, Share or Linkarooie client and source-defined durable facet. No installs or uploads.
+// Package a prebuilt Maestro client and source-defined durable facet. No installs or uploads.
 import {
   readFileSync,
   writeFileSync,
@@ -43,12 +43,13 @@ assert.equal(pkg.private, true);
 const share = pkg.name === "maestro-share";
 const profile = pkg.name === "maestro-profile";
 const drawing = pkg.name === "maestro-ldraw";
-if (!share && !profile && !drawing) assert.equal(pkg.name, "maestro-spin");
+const nine = pkg.name === "top-nine";
+if (!nine && !share && !profile && !drawing) assert.equal(pkg.name, "maestro-spin");
 const meta = pkg.fungi;
-assert.equal(meta.appId, drawing ? "app_0zl0yab6f91rrr2ehloi5" : profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
+assert.equal(meta.appId, nine ? "app_u4weryvfuerjwxcvdbsxs" : drawing ? "app_0zl0yab6f91rrr2ehloi5" : profile ? "app_m0fyz656c8yl1ojtz28zi" : share ? "app_fxsvb3ot0qo5x9kxw42gx" : "app_0goujs0jigu996g774z3l");
 assert.deepEqual(meta.app, {
-  displayName: drawing ? "LDraw" : profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
-  icon: "fungi",
+  displayName: nine ? "Your Top Nine" : drawing ? "LDraw" : profile ? "Linkarooie" : share ? "Maestro Share" : "Spin",
+  icon: nine ? "allApps" : "fungi",
   roles: [],
   handlers: [],
   capabilities: [],
@@ -187,12 +188,12 @@ git("init", "-q", "-b", "main");
 git("add", "-f", ".");
 git(
   "-c",
-  drawing ? "user.name=LDraw private build" : profile ? "user.name=Linkarooie private build" : share ? "user.name=Share private build" : "user.name=Spin private build",
+  nine ? "user.name=Top Nine private build" : drawing ? "user.name=LDraw private build" : profile ? "user.name=Linkarooie private build" : share ? "user.name=Share private build" : "user.name=Spin private build",
   "-c",
   "user.email=build@example.invalid",
   "commit",
   "-qm",
-  drawing ? "Package LDraw and private drafts" : profile ? "Package Linkarooie client and durable facet" : share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
+  nine ? "Package Maestro Top Nine" : drawing ? "Package LDraw and private drafts" : profile ? "Package Linkarooie client and durable facet" : share ? "Package Share client and durable facet" : "Package Spin client and durable facet",
 );
 const revision = git("rev-parse", "HEAD");
 const entry = (f) =>

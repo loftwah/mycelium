@@ -3,7 +3,61 @@ const optIn=byId('save-member'),memberStatus=byId('member-status'),lookup=byId('
 const lookupFields=byId('lookup-fields'),lookupId=byId('member-id'),drawId=byId('draw-id')
 const shareDialog=byId('member-sharing'),ticketField=byId('share-ticket'),ticketStatus=byId('ticket-status')
 const createTicket=byId('confirm-sharing'),revokeTicket=byId('revoke-result'),shareResult=byId('share-result')
-let memberId='', uncertainId=''
+let memberId='', uncertainId='', watching=null
+const watchToggle=byId('watch-toggle'),watchCode=byId('watch-code'),watchOpen=byId('watch-open'),watchLeave=byId('watch-leave')
+function foldWatch(){
+ byId('watch-fields').hidden=true
+ watchToggle.setAttribute('aria-expanded','false')
+ watchCode.value=''
+}
+watchToggle.onclick=()=>{
+ if(!byId('watch-fields').hidden)return foldWatch()
+ foldLookup()
+ byId('watch-fields').hidden=false
+ watchToggle.setAttribute('aria-expanded','true')
+ watchCode.focus()
+}
+watchCode.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();watchOpen.click()}}
+watchLeave.onclick=()=>{
+ if(!watching||playing||transferring)return
+ watching=null
+ if(typeof resetStage==='function')resetStage()
+ else location.reload()
+}
+addEventListener('pagehide',()=>{foldWatch();watching=null})
+async function readShared(ticket,previous){
+ const reply=await oyster('watchSeries',{ticket})
+ const next=await accepted(reply,previous?.id)
+ if(previous&&(next.commitment!==previous.commitment||next.revision<previous.revision||reply.slots!==slots))throw Error(invalidDraw)
+ return {session:next,slots:reply.slots===true}
+}
+async function refreshShared(id,body){
+ if(body||id!==watching.id)throw Error('Only the owner can play this draw.')
+ try{
+  return await readShared(watching.ticket,session)
+ }catch(error){
+  memberStatus.textContent='Last known score. The code may have expired or been revoked.'
+  throw Error('Could not refresh the shared draw. No turn was taken.')
+ }
+}
+watchOpen.onclick=()=>transfer(async()=>{
+ if(session?.status==='open')return
+ const ticket=watchCode.value.trim().toLowerCase()
+ if(!spinSecretPattern.test(ticket)){memberStatus.textContent='Enter the full read-only code.';return}
+ try{
+  const result=await readShared(ticket)
+  if(typeof detachBoard==='function')detachBoard()
+  slots=result.slots
+  optIn.checked=false
+  memberId=owner=example=''
+  watching={ticket,id:result.session.id}
+  foldWatch()
+  showError('')
+  displayLabels()
+  render(result.session)
+  get(result.session.status==='open'?'refresh':'playback').scrollIntoView({block:'nearest'})
+ }catch{memberStatus.textContent='Could not open the draw. Check the code, connection and expiry.'}
+})
 const checkScore=byId('check-score')
 const uncertain='Your last action may have counted. Check the saved score before continuing.'
 checkScore.onclick=()=>get('refresh').click()
@@ -23,17 +77,25 @@ function syncMember(active){
  byId('member-choice').hidden=lookup.hidden=active
  optIn.disabled=lookup.disabled=lookupId.disabled=byId('resume-member').disabled=busy||active
  if(active){optIn.checked=false;foldLookup()}
- checkpoint.hidden=active&&!!memberId
+ if(watching&&session?.id!==watching.id)watching=null
+ watchToggle.hidden=active
+ watchToggle.disabled=watchCode.disabled=watchOpen.disabled=watchLeave.disabled=busy
+ if(active)foldWatch()
+ watchLeave.hidden=!watching
+ checkpoint.hidden=active&&!!(memberId||watching)
  byId('saved-member').hidden=!memberId
  if(uncertainId!==memberId)uncertainId=''
  checkScore.hidden=!uncertainId
  checkScore.disabled=busy
  drawId.value=memberId
  byId('copy-id').disabled=busy
- revokeTicket.hidden=shareResult.hidden=!memberId||session?.status!=='completed'
+ revokeTicket.hidden=!memberId
+ shareResult.hidden=!memberId||!['completed','open'].includes(session?.status)
+ shareResult.textContent=active?'Share live draw':'Share result'
  revokeTicket.disabled=shareResult.disabled=busy
 }
 lookup.onclick=()=>{
+ foldWatch()
  if(!lookupFields.hidden)return foldLookup()
  lookupFields.hidden=false;lookup.setAttribute('aria-expanded','true')
  lookupId.focus()
@@ -159,7 +221,7 @@ byId('copy-id').onclick=async()=>{
  try{await navigator.clipboard.writeText(drawId.value);memberStatus.textContent='Draw ID copied.'}
  catch{drawId.select();memberStatus.textContent='Copy the selected draw ID.'}
 }
-const canIssue=()=>memberId&&session?.id===memberId&&session.status==='completed'
+const canIssue=()=>memberId&&session?.id===memberId&&['open','completed'].includes(session.status)
 const clearShare=()=>{
  ticketField.value='';ticketField.type='password'
  byId('ticket-box').hidden=true;byId('show-ticket').textContent='Show code'
@@ -169,6 +231,9 @@ const clearShare=()=>{
 shareResult.onclick=()=>{
  if(!canIssue()||playing||transferring)return
  clearShare()
+ const live=session.status==='open'
+ byId('member-share-heading').textContent=live?'Share the live draw':'Share the result'
+ byId('share-disclosure').textContent=(live?'Members with this code can see every choice, refresh the score and read the final result.':'Anyone with this code and read access can see all choices and the result.')+' Access lasts up to 15 minutes. A new code replaces the previous one. In Spin, choose Watch a draw and enter the code. Revoke access stops new reads. Saved copies remain readable.'
  shareDialog.showModal()
 }
 shareDialog.oncancel=e=>{if(transferring)e.preventDefault()}
@@ -179,7 +244,7 @@ createTicket.onclick=()=>transfer(async()=>{
  if(!canIssue()||!shareDialog.open||createTicket.hidden)return
  createTicket.disabled=byId('close-sharing').disabled=true
  try{
-  const reply=await oyster('shareReceipt',{id:memberId})
+  const reply=await oyster('shareReceipt',{id:memberId,...(session.status==='open'?{live:true}:{})})
   if(!shareDialog.open)return
   if(typeof reply.ticket!=='string'||!spinSecretPattern.test(reply.ticket))throw Error('Code unavailable. Revoke access before trying again.')
   ticketField.value=reply.ticket
@@ -198,7 +263,7 @@ byId('copy-ticket').onclick=async()=>{
  catch{ticketField.type='text';byId('show-ticket').textContent='Hide code';ticketField.select();ticketStatus.textContent='Copy the selected code manually.'}
 }
 revokeTicket.onclick=()=>transfer(async()=>{
- if(!canIssue())return
+ if(!memberId||session?.id!==memberId)return
  try{
   await oyster('revokeReceipt',{id:memberId})
   clearShare()

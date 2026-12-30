@@ -26,6 +26,12 @@
 <div id="member-draw" hidden>
 <label id="member-choice"><input type="checkbox" autocomplete="off" id="save-member">Save my next draw and all choices in Oyster. Anyone using this account with the ID can play for 30 days.</label>
 <button type="button" id="lookup-member" aria-expanded="false" aria-controls="lookup-fields">Resume by ID</button>
+<button type="button" id="watch-toggle" aria-expanded="false" aria-controls="watch-fields">Watch a draw</button>
+<div class="member-line" id="watch-fields" hidden>
+<label>Read-only code<input id="watch-code" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="64"></label>
+<button type="button" id="watch-open">Open shared draw</button>
+</div>
+<button type="button" id="watch-leave" hidden>Stop watching</button>
 <div class="member-line" id="lookup-fields" hidden>
 <label>Draw ID for this account<input id="member-id" maxlength="36" spellcheck="false" autocomplete="off"></label>
 <button type="button" id="resume-member">Open saved draw</button>
@@ -76,7 +82,7 @@
 </style>
 <dialog id="member-sharing" aria-labelledby="member-share-heading">
 <h2 id="member-share-heading">Share the result</h2>
-<p>Anyone with the code can read all choices and the outcome for up to 15 minutes. A new code replaces the previous one. Send it separately to someone you trust. You can revoke access from this draw.</p>
+<p id="share-disclosure">Anyone with the code can read all choices and the outcome for up to 15 minutes. A new code replaces the previous one. Send it separately to someone you trust. You can revoke access from this draw.</p>
 <div id="ticket-box" hidden>
 <label>Read-only code<input id="share-ticket" type="password" autocomplete="off" spellcheck="false" readonly></label>
 <div class="member-line"><button id="show-ticket">Show code</button><button id="copy-ticket">Copy code</button></div>

@@ -16,7 +16,8 @@ export const appBackend=defineAppBackend({
   startSeries:method('startSeries','Create a series for the current member.','write',z.strictObject({config:z.string().max(65536),slots:z.boolean(),requestId:z.string().length(36).optional()})),
   currentSeries:method('currentSeries','Reopen a series owned by this member.','read',z.strictObject({id,...page})),
   takeTurn:method('takeTurn','Advance an open series at the expected revision.','write',z.strictObject({id,revision:z.number().int().nonnegative(),action:z.enum(['spin','finish','abandon'])})),
-  shareReceipt:method('shareReceipt','Create a temporary read code for this finished result.','write',target),
+  watchSeries:method('watchSeries','Watch a shared draw as a member without taking a turn.','read',z.strictObject({ticket:z.string().length(64),...page})),
+  shareReceipt:method('shareReceipt','Create a temporary read code for this draw.','write',target.extend({live:z.literal(true).optional()})),
   revokeReceipt:method('revokeReceipt','Disable the current result code.','write',target),
   receipt:method('receipt','Read a finished Spin result with a temporary code from its owner. Return the existing record without drawing again. When next is present concatenate the record fragments by supplying next as offset and revision as atRevision with the same ticket.','read',z.strictObject({ticket:z.string().length(64),...page}))
  }

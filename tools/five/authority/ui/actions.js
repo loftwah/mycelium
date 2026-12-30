@@ -13,6 +13,14 @@ function syncTransfer(){
  saveLocal.disabled=playing||transferring||!session||active
 }
 function localUpdate(next){
+ if(watching&&next.id===watching.id&&!owner){
+  if(next.status!=='open')watching.ticket=''
+  memberStatus.textContent=next.status==='open'?'Watching a shared draw. Refresh to see the latest score.':'Shared draw ended. Replay uses the recorded rounds.'
+  hint.textContent='Read only · The owner controls this draw.'
+  syncTransfer()
+  return
+ }
+ watching=null
  if(next.id!==memberId||owner!=='member'){memberId='';memberStatus.textContent=''}
  hint.textContent=memberId?'Saved to this Oyster account. Keep the ID to reopen this draw.':next.status==='open'?'Save before leaving. Each file captures one point in the series.':'Local only · Results include all choices.'
  syncTransfer()

@@ -87,3 +87,9 @@ node standard/build.mjs "$OUTPUT" --team-pair "$IDENTITIES_FILE"
 The builder creates new local Git projects under team-paired. It leaves the pinned private pair intact. It verifies both releases, compares each backend digest and checks that every UI asset outside the bridge is unchanged. It requires the exact expected bridge edits and only the original boardPreview method on Share. Use the output only if both projects are present in the newly written verified.json. A test mapping is for local verification only.
 
 This command never pushes, installs, grants access or publishes. For managed acceptance, inspect the built identities and call declaration in Hub, confirm the correct Team and repository revisions, then test each direction with the permission off, on and revoked. Check a fresh session and a changed board before accepting the result.
+
+### Follow a saved draw
+
+Use **Share live draw** on a saved, open series and **Watch a draw** on another screen. The [member guide](../../authority/README.md#watch-a-draw) covers expiry, privacy and revocation. The read-only code and the draw commitment serve different purposes. A commitment printed on a private poster lets you compare the result. It cannot open a session.
+
+On a disposable loopback installation, set SPIN_HOST to the test adapter and run `node paired/watch.cjs /absolute/path/to/paired/spin/legacy/receipt.json` from the adapter’s working directory with the script path resolved. This creates fictional saved draws. It tests lock, refresh, revocation, rejoining, playback and export in Chromium and WebKit under the same host account.

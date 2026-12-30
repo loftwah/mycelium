@@ -51,7 +51,23 @@ try{
   assert.equal((await call(b,'shareReceipt',{id})).status,409)
   assert.equal((await call(b,'currentSeries',{id},other)).status,404)
   assert.equal((await call(b,'takeTurn',{id,revision:0,action:'spin'},other)).status,404)
+  const issue=()=>call(a,'shareReceipt',{id,live:true})
+  const watch=(ticket,user=other)=>call(b,'watchSeries',{ticket},user)
+  assert.equal((await call(b,'shareReceipt',{id,live:true},other)).status,404)
+  const staleLive=await issue()
+  now+=900001
+  assert.equal((await watch(staleLive.ticket)).status,404)
+  const revoked=await issue()
+  assert.equal((await call(a,'revokeReceipt',{id})).status,200)
+  assert.equal((await watch(revoked.ticket)).status,404)
+  const live=await issue()
+  assert.equal((await watch(live.ticket,agent)).status,403)
+  assert.equal((await call(b,'receipt',{ticket:live.ticket},agent)).status,404)
   while(r.status==='open'){
+   const viewed=await watch(live.ticket)
+   assert.equal(viewed.slots,true)
+   assert.deepEqual(JSON.parse(viewed.record),r)
+
    const revision=r.revision
    const input={id,revision,action:bestOf===0&&revision===5?'finish':'spin'}
    assert.equal((await call(b,'takeTurn',input,agent)).status,403)
@@ -69,7 +85,12 @@ try{
    if(r.status==='open')assert(!r.seed)
   }
   assert(await verifySpin(r))
+  assert.deepEqual(JSON.parse((await watch(live.ticket)).record),r)
+  assert.equal((await call(b,'receipt',{ticket:live.ticket},agent)).status,404)
+  assert.equal((await issue()).status,409)
   const old=await call(b,'shareReceipt',{id})
+  assert.equal((await watch(live.ticket)).status,404)
+  assert.deepEqual(JSON.parse((await watch(old.ticket)).record),r)
   const {ticket}=await call(a,'shareReceipt',{id})
   const read=()=>call(b,'receipt',{ticket},agent)
   assert.equal((await call(a,'receipt',old,agent)).status,404)
@@ -95,9 +116,19 @@ try{
  const first=await call(a,'currentSeries',{id})
  assert.equal(first.revision,1300)
  assert(first.next>0)
+ const shared=await call(a,'shareReceipt',{id,live:true})
+ const view={ticket:shared.ticket}
+ const head=await call(b,'watchSeries',view,other)
+ assert.equal(head.record,first.record)
+ const rest={...view,offset:head.next,atRevision:head.revision}
+ const tail=await call(b,'watchSeries',rest,other)
+ assert.equal(JSON.parse(head.record+tail.record).rounds.rows.length,1300)
  const part=await call(b,'currentSeries',{id,offset:first.next,atRevision:first.revision})
  assert.equal(JSON.parse(first.record+part.record).rounds.rows.length,1300)
  insert.run(id,1300,1,now)
+ assert.equal((await call(b,'watchSeries',rest,other)).status,409)
+ await call(a,'revokeReceipt',{id})
+ assert.equal((await call(b,'watchSeries',rest,other)).status,404)
  assert.equal((await call(a,'currentSeries',{id,offset:first.next,atRevision:1300})).status,409)
  console.log('Long history, page assembly and revision mismatch passed')
  a.db.close();b.db.close()

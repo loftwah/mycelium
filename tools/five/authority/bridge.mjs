@@ -8,8 +8,9 @@ window.callSpin=async(method,input)=>{
   let offset=first.next
   const chunks=[first.record]
   while(offset){
-    const args=method==='receipt'?{ticket:input.ticket}:{id:first.id}
-    const part=await call(method==='receipt'?'receipt':'currentSeries',{...args,offset,atRevision:first.revision})
+    const ticketed=method==='receipt'||method==='watchSeries'
+    const args=ticketed?{ticket:input.ticket}:{id:first.id}
+    const part=await call(ticketed?method:'currentSeries',{...args,offset,atRevision:first.revision})
     if(part.status!==200||part.id!==first.id||part.revision!==first.revision||part.next&&part.next<=offset)throw Error('Reopen this series to load the latest score.')
     chunks.push(part.record)
     offset=part.next

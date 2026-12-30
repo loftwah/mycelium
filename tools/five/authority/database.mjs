@@ -68,6 +68,17 @@ async function dispatch(sql,actor,method,input,now){
     return record?.status==='completed'?{status:200,record:encode(record)}:missing()
   }
   if(actor.kind!=='member'||!actor.memberId)return {status:403,error:'Sign in as a member to manage a series.'}
+  if(method==='watchSeries'){
+    if(!spinSecretPattern.test(input.ticket))return missing()
+    // Live invitations are never accepted by the advertised receipt tool.
+    const live=await secretHash(input.ticket,'member-watch')
+    const result=await secretHash(input.ticket,'result-only')
+    const target=sql.exec("SELECT id,slots FROM composer_spin_sessions WHERE (result_hash=? OR (result_hash=? AND status='completed')) AND result_until>? AND expires_at>?",live,result,now,now).toArray()[0]
+    if(!target)return missing()
+    const record=await readSpin(service,target.id,now)
+    if(!record||record.status==='open'&&'seed' in record)return missing()
+    return {status:200,record:encode(record),slots:!!target.slots}
+  }
   if(method==='startSeries'){
     let value
     try{value=JSON.parse(input.config)}catch{return {status:400,error:'Check your choices.'}}
@@ -94,9 +105,9 @@ async function dispatch(sql,actor,method,input,now){
   const row=sql.exec('SELECT status,slots FROM composer_spin_sessions WHERE id=? AND owner_hash=? AND expires_at>?',id,hash,now).toArray()[0]
   if(!row)return missing()
   if(method==='shareReceipt'){
-    if(row.status!=='completed')return {status:409,error:'Finish the series before sharing.'}
+    if(input.live===true?row.status!=='open':row.status!=='completed')return {status:409,error:'Check the current draw before sharing.'}
     const ticket=randomSecret()
-    const digest=await secretHash(ticket,'result-only')
+    const digest=await secretHash(ticket,input.live===true?'member-watch':'result-only')
     sql.exec('UPDATE composer_spin_sessions SET result_hash=?, result_until=min(expires_at,?) WHERE id=? AND owner_hash=?',digest,now+900000,id,hash)
     return {status:200,ticket}
   }

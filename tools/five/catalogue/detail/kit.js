@@ -1,3 +1,4 @@
+import { destinations } from "./destinations.ts";
 import {
   artworkPostText,
   artworkPostBrief,
@@ -34,6 +35,8 @@ async function gitObject(bytes) {
 }
 
 function mountKit(piece, x, canonical, signal) {
+  const routes = destinations(x, canonical);
+  if (!routes) return;
   const download = (file) =>
     "https://composer.loftwah.com/api/share-artwork-download?" +
     new URLSearchParams({
@@ -72,6 +75,20 @@ function mountKit(piece, x, canonical, signal) {
     link(i ? "Download " + format.label : "Download original", download(i)),
   );
   link("Open artwork in Maestro", canonical);
+  const quick = piece.querySelector(".piece-actions");
+  link("Find similar", routes.related, quick);
+  link("Preview posts", routes.posts, quick);
+  link("Inspect link preview", routes.inspector, quick);
+  if (routes.calendar) {
+    link("Prepare in Share Calendar (invited access)", routes.calendar, quick);
+    const openKit = document.getElementById("campaign-room")?.kitFor(x.assetId);
+    if (openKit) {
+      const launch = node(quick, "button", "Open campaign kit");
+      launch.type = "button";
+      launch.setAttribute("aria-haspopup", "dialog");
+      launch.onclick = () => openKit(launch);
+    }
+  }
   function action(label, key, make, group = actions, report = status) {
     const b = node(group, "button", label);
     b.type = "button";

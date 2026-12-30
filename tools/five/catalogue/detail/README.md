@@ -16,6 +16,12 @@ For the isolated test, set SHARE_HOST to the local Oyster helper, CATALOGUE to t
 
 Bundled and restored originals can go straight into a kit. For an individual piece you can also choose a matching original on the device. That choice stays local. It does not install the file for other members.
 
+### From artwork to a campaign
+
+Open a public artwork. **Inspect link preview** uses the Maestro artwork page and its preview image. **Find similar** and **Preview posts** open the corresponding Maestro pages. The [original artwork page](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/components/ShareArtworkDetail.astro#L204-L223) offers Calendar when both the project and source URLs exist. The installed app carries the artwork ID and revision through the [invited sign-in route](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/lib/share-calendar-entry.ts). Maestro checks access. Opening the link creates no calendar entry.
+
+**Open campaign kit** opens the matching installed campaign over the artwork. Close the kit to return to the artwork. On the disposable installation, run `node "$S/calendar-entry.mjs" "$APP_COMPOSER" "$INPUT/list.json"` from the trial directory with Node 24. APP_COMPOSER points to the original checkout at 63098aa. The test compares the whole catalogue against the original functions, then opens all six campaign kits and two additional artworks with keyboard and emulated touch. It checks the links without signing in or posting.
+
 ### Use in Media Studio
 
 Open a public artwork and choose **Make social sizes** or **Use in Media Studio → Open in Studio Image Tools**. Both links use the [Maestro artwork reference](https://github.com/loftwah/app-composer/blob/63098aa11c44a7efcf827f570114a760396b003e/src/components/ShareArtworkDetail.astro#L55-L59). Studio asks before loading the original. Check the reuse rights and source record. If the artwork has changed, reopen the current artwork in Maestro before using it.

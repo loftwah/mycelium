@@ -15,7 +15,9 @@ export function install(nav, items, sha) {
   button.type = "button";
   button.setAttribute("aria-haspopup", "dialog");
   nav.querySelector(".station").append(button);
-  const panel = document.createElement("dialog");
+  const panel = document.createElement("dialog") as HTMLDialogElement & {
+    kitFor: (id: string) => null | ((trigger: HTMLButtonElement) => void);
+  };
   panel.id = "campaign-room";
   panel.setAttribute("aria-labelledby", "campaign-heading");
   panel.innerHTML = `<style>
@@ -249,16 +251,31 @@ export function install(nav, items, sha) {
       }
     }
   }
-  button.onclick = () => {
+  let returnFocus = button;
+  function show(trigger: HTMLButtonElement) {
+    if (panel.open) return;
+    returnFocus = trigger;
     panel.showModal();
     panel.scrollTop = 0;
     plan.focus();
     update(true);
+  }
+  button.onclick = () => show(button);
+  // Reuse the installed kit editor, its verified originals and existing edits.
+  panel.kitFor = (assetId: string) => {
+    const campaign = shareCampaigns.find((p) => p.artworkId === assetId);
+    if (!campaign) return null;
+    return (trigger: HTMLButtonElement) => {
+      if (panel.open) return;
+      plan.value = campaign.id;
+      show(trigger);
+    };
   };
   el("close").onclick = () => panel.close();
   panel.onclose = () => {
     clear();
-    button.focus();
+    (returnFocus.isConnected ? returnFocus : button).focus();
+    returnFocus = button;
   };
   plan.onchange = () => update(true);
   channel.onchange = () => update();

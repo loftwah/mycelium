@@ -6,10 +6,14 @@ function patch(s, key, value) {
   return s.replace(key, () => value);
 }
 exports.gallery = (s) => {
+  const archive = require("./social-archive.cjs");
+  const available = archive.available(
+    process.env.MAESTRO_INVITATIONS || process.env.APP_COMPOSER,
+  );
   s = patch(
     s,
     "  window.mountArtworkDetail(x);mountFeedback(review,x,expandFeedback);",
-    "  window.mountArtworkDetail(x);mountSavedAssessment(review,x);mountFeedback(review,x,expandFeedback);",
+    "  window.mountArtworkDetail(x);mountSavedAssessment(review,x);mountArtworkLinks(review,x);mountFeedback(review,x,expandFeedback);",
   );
   s = patch(
     s,
@@ -18,6 +22,10 @@ exports.gallery = (s) => {
       JSON.stringify(JSON.parse(read("assessments.json"))) +
       ";\n" +
       read("assessment.js") +
+      "\nconst spinArchiveAvailable=" +
+      available +
+      ";\n" +
+      read("artwork-links.js") +
       "\n function open(x,expandFeedback=false){",
   );
   // A member's upload must not replace Maestro's opening gallery for everyone.

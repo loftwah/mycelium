@@ -179,3 +179,21 @@ From the isolated trial directory, run the following with FIVE set to the absolu
 ```sh
 node "$FIVE/standard/assessment-test.mjs" "$APP_COMPOSER" "$INPUT"
 ```
+
+## Artwork links and formats
+
+In **Artwork review**, choose the project, category or a tag to return to the gallery with that filter. The gallery includes current team tags. Remove a filter with its × button. **Source and project kits** opens the original destinations. The Spin kit appears only when the approved contributor list, images and ZIP match at build time.
+
+**Available formats** shows the original labels and pixel dimensions for works with more than one file. The download links point to Maestro and carry the artwork revision. **Earlier versions** appears only when an artwork has accepted history entries. The frozen catalogue has none.
+
+From tools/five, check the renderer against the original Share code. The history examples run in isolated browser pages. Nothing adds them to the catalogue.
+
+```sh
+node standard/artwork-history.mjs "$APP_COMPOSER" "$INPUT"
+```
+
+From the trial directory, check the installed release with keyboard and touch. The test blocks external requests. It compares destinations and leaves live downloads for a separate check.
+
+```sh
+node "$FIVE/standard/artwork-links.mjs" "$APP_COMPOSER" "$INPUT"
+```

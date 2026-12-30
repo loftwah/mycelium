@@ -49,3 +49,11 @@ css.textContent += `
 @media(max-width:420px){
  .gallery-heading .gallery-tools-link,.gallery-heading .gallery-shuffle {padding-inline:10px}
 }`;
+css.textContent += `
+.proof .artwork-taxonomy,.proof .artwork-taxonomy ul,.proof [data-art-sources] div {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.proof .artwork-taxonomy ul {flex-basis:100%;padding:0;list-style:none;margin:0}
+.proof .artwork-taxonomy button,.proof [data-art-sources] a,.proof :is([data-art-history],[data-art-formats]) a {display:inline-flex;align-items:center;min-height:44px;max-width:100%;box-sizing:border-box;font:inherit;padding:7px 12px;border-radius:6px;overflow-wrap:anywhere;text-align:left}
+.proof [data-art-sources] a,.proof :is([data-art-history],[data-art-formats]) a {color:inherit;text-underline-offset:.2em;border:1px solid currentColor}
+.proof :is([data-art-history],[data-art-formats]) li{margin-block:12px;overflow-wrap:anywhere}
+.proof [data-art-facet]:focus-visible,.proof [data-art-sources] a:focus-visible,.proof :is([data-art-history],[data-art-formats]) a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+`;

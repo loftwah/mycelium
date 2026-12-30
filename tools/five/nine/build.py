@@ -52,7 +52,7 @@ const posterRoot=poster.attachShadow({mode:'open'})
 launch.onclick=()=>modal.showModal()
 const search=document.querySelector('[data-music-form]')
 const notice=document.createElement('p')
-notice.textContent='This Oyster workspace blocks live catalogue searches. Choose Photos for your pictures or paste a list of titles.'
+notice.textContent='Live search needs access to Apple or Wikidata. You can add pictures from Photos without a connection.'
 search.prepend(notice)
 const toggle=document.querySelector('#theme-toggle')
 if(toggle)toggle.addEventListener('click',()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark';toggle.setAttribute('aria-pressed',String(d.dataset.theme==='dark'));toggle.title='Switch to '+(d.dataset.theme==='dark'?'light':'dark')+' theme'})

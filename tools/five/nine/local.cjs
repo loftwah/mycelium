@@ -1,8 +1,18 @@
 const assert = require("assert/strict"),
   fs = require("fs");
 const origin = "http://127.0.0.1:19629";
-const key = fs.readFileSync("./private/host/.oyster-owner", "utf8").trim();
+
 async function open(b, rid, { touch = false } = {}) {
+  if (process.env.NINE_STANDARD === "1") {
+    const trial = await import("../standard/trial-host.mjs");
+    const { page, f } = await trial.open(b, "top-nine", rid, touch);
+    await page.setViewportSize(
+      touch ? { width: 390, height: 844 } : { width: 1300, height: 950 },
+    );
+    await f.locator("[data-experience]").waitFor();
+    return { page, f };
+  }
+  const key = fs.readFileSync("./private/host/.oyster-owner", "utf8").trim();
   const page = await b.newPage({
     viewport: touch
       ? { width: 390, height: 844 }

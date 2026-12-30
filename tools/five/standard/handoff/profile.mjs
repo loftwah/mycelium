@@ -1,3 +1,4 @@
+import launchBrowser from "../../browser-check.cjs";
 // Only a disposable, loopback recovery host with an empty member profile.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -26,11 +27,12 @@ assert.equal(
 let copied;
 const handle = "larkstudio";
 async function visit(engine, shown) {
-  const b = await engine.launch();
+  const b = await launchBrowser(engine);
+  const touch = engine === webkit && process.env.TEST_MOUSE !== "1";
   try {
     const page = await b.newPage({
       reducedMotion: "reduce",
-      hasTouch: engine === webkit,
+      hasTouch: touch,
       viewport: { width: 1300, height: 950 },
     });
     page.setDefaultTimeout(10000);
@@ -157,7 +159,7 @@ async function visit(engine, shown) {
         );
       }
       if (shown === "Encore") await copy.press("Enter");
-      else if (engine === webkit) await copy.tap();
+      else if (touch) await copy.tap();
       else await copy.click();
       const status = dialog.locator("[data-share-status]");
       await status

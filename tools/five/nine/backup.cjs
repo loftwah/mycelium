@@ -1,3 +1,4 @@
+const launchBrowser = require("../browser-check.cjs");
 const { chromium, webkit } = require("playwright");
 const assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -45,7 +46,7 @@ async function activate(button) {
   await button.press("Enter");
 }
 async function exercise(engine) {
-  const b = await engine.launch();
+  const b = await launchBrowser(engine);
   const label = engine.name();
   const file = (mode, ext) => path.join(out, label + "-" + mode + "." + ext);
   try {

@@ -1,9 +1,10 @@
+const launchBrowser = require("../browser-check.cjs");
 // Run separately from the app checks. Never correct a bad coordinate in the app.
 const { webkit, chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
   for (const engine of [webkit, chromium]) {
-    const b = await engine.launch();
+    const b = await launchBrowser(engine);
     try {
       for (const touch of [false, true]) {
         const page = await b.newPage({

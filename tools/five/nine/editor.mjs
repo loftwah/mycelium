@@ -38,6 +38,15 @@ patch(
   "function clearSearch() {",
   "function clearSearch() { cancelTimer(); matches.replaceChildren();",
 );
+patch(
+  "      offerRecovery();\n    } finally {",
+  `      if (music.status.textContent?.startsWith("Search didn’t come back.")) {
+        failedLookup={run,host:wiki?"www.wikidata.org":"itunes.apple.com",message:music.status.textContent};
+        explainRefusal();
+      }
+      offerRecovery();
+    } finally {`,
+);
 patch("wikiBooks = false) {", "wikiBooks = false) { cancelTimer();");
 patch(
   "target = Number(music.target.value);",

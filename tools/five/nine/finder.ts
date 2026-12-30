@@ -85,3 +85,45 @@ music.query.addEventListener("input", (event) => {
   else suggest();
 });
 automatic.addEventListener("change", suggest);
+
+// The policy event and the rejected fetch can arrive in either order. Only
+// replace the connection error for the current search in this document.
+const deniedCatalogues = new Set<string>();
+let failedLookup: { run: number; host: string; message: string } | undefined;
+function explainRefusal() {
+  if (
+    !failedLookup ||
+    failedLookup.run !== searchRun ||
+    !deniedCatalogues.has(failedLookup.host) ||
+    music.status.textContent !== failedLookup.message
+  )
+    return;
+  const provider =
+    failedLookup.host === "www.wikidata.org" ? "Wikidata" : "Apple";
+  note(
+    "This workspace blocks searches on " +
+      provider +
+      ". Choose Photos to add your own picture, or enter a title.",
+  );
+}
+document.addEventListener("securitypolicyviolation", (event) => {
+  if (
+    !event.isTrusted ||
+    event.disposition !== "enforce" ||
+    event.effectiveDirective !== "connect-src"
+  )
+    return;
+  let address: URL;
+  try {
+    address = new URL(event.blockedURI);
+  } catch {
+    return;
+  }
+  if (
+    address.origin !== "https://www.wikidata.org" &&
+    address.origin !== "https://itunes.apple.com"
+  )
+    return;
+  deniedCatalogues.add(address.hostname);
+  explainRefusal();
+});

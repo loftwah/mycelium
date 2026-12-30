@@ -32,7 +32,25 @@
   }
   async function upload(chunks, tell) {
     const save = (input) => window.drawingMethod("saveDrawing", input);
-    if (chunks.length === 1) return save({ version, data: chunks[0] });
+    // A lost reply can hide a successful write. Never advance the revision
+    // on a guess or replay a commit that could rotate the previous draft.
+    async function commit(input) {
+      try {
+        return await save(input);
+      } catch (error) {
+        const current = await read(false);
+        if (current?.status !== 200 || current.version === input.version)
+          throw error;
+        if (
+          current.version !== input.version + 1 ||
+          current.data !== chunks.join("") ||
+          current.pending
+        )
+          return { status: 409 };
+        return current;
+      }
+    }
+    if (chunks.length === 1) return commit({ version, data: chunks[0] });
     const args = {
       version,
       transfer: crypto.randomUUID(),
@@ -52,7 +70,7 @@
       if (result.status !== 200) return result;
       if (result.version !== args.version) throw Error();
     }
-    return save({ ...args, action: "commit" });
+    return commit({ ...args, action: "commit" });
   }
   // Check native objects in place. Reconstructing them loses arrow metadata.
   async function inspect(scene) {

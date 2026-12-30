@@ -45,8 +45,11 @@ Leave that terminal running. In a second terminal set S, WORK and OLD to the sam
 cd "$WORK"
 node "$S/profile-recovery.mjs" "$OLD" releases/Linkarooie &&
 node "$S/install-five.mjs" &&
-node "$S/saved-examples.mjs"
+node "$S/saved-examples.mjs" &&
+node "$S/drawing-confirm.mjs"
 ```
+
+Run the LDraw check only in this disposable account. It refuses to start with an existing draft or pending upload. Chromium and WebKit open a small drawing and a larger copy with extra data. The check interrupts the save and read, then drops a successful reply. It verifies the previous drawing, simulates another editor saving a different version, checks for a conflict and removes its test drafts.
 
 The first test saves a fictional profile and interrupts the client after one successful artifact upload, before admission. It reads the draft and published view from fresh browser contexts, upgrades, rolls back, reapplies the update and clears the fixture. It does not simulate power loss during database migration. The two releases share a backend.
 

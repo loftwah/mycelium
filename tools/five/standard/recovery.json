@@ -36,13 +36,13 @@
     "binary": 17
   },
   "LDraw": {
-    "projectCommit": "ab77eec07eb15da9ccafa1c8f04f0f5f5b9f8079",
-    "capturedRevision": "git:5a4b048f313ee57e9f26b91d6f55dfd60b720f7a",
+    "projectCommit": "a5c340631bc92ea7281b2c819e0aed492927394e",
+    "capturedRevision": "git:46218298bf2f53880763ef672e8a4b63e12522bf",
     "appId": "app_0zl0yab6f91rrr2ehloi5",
-    "digest": "sha256:14804a7245191a3bcd1db9be6e628ab9a00180a79ca7fcd0f28bf4a081f45e6f",
+    "digest": "sha256:e790e3958c06af49757862114280b113d63b21f8bcc4eb7db586fd0a4b186f38",
     "artifacts": 692,
-    "bytes": 27395149,
-    "sha256": "7cfb9f61137d944d3b0ad26df5effbc613767ff6a8c2b8f17cacaef304891205",
+    "bytes": 27395331,
+    "sha256": "bf782f4c72b1236b7cab936b45cead259a7dfbd55c86f045911a224484bfa9f0",
     "files": 704,
     "largest": 1820997,
     "binary": 499

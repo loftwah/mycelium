@@ -223,7 +223,10 @@ exports.spin = (s) => {
   s = patch(
     s,
     "  cancel.onclick=()=>review.close()",
-    read("receive.js") + "\n  cancel.onclick=()=>review.close()",
+    read("invite-artwork.js") +
+      "\n" +
+      read("receive.js") +
+      "\n  cancel.onclick=()=>review.close()",
   );
   // Member bookmarks carry only the references. A refused read leaves the draw usable.
   s = patch(
@@ -375,7 +378,7 @@ exports.replayEditor = (s) => {
     s,
     "    restoreDraft(v);",
     `    restoreDraft(v);
-    if(v.mode){previous.display=priorDisplay;appearance(v.mode);previous.appliedMode=JSON.stringify(appearance());address.value=""}`,
+    if(v.mode){previous.display=priorDisplay;appearance(v.mode);if(v.artwork)undo.dispatchEvent(new CustomEvent("invite-artwork",{detail:v.artwork}));previous.appliedMode=JSON.stringify(appearance());address.value=""}`,
   );
   s = patch(
     s,

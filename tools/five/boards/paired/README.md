@@ -14,9 +14,13 @@ The desktop owner can inspect **Permissions for Spin** and check that the operat
 
 ## Open a Spin invitation
 
-Go to **Edit wheel** or **Edit slots**, expand **Unfinished wheel** and paste the full spin.loftwah.com invitation into **Spin invitation**. Choose **Review invitation**. Check the question, choices, rounds, wheel or slots, play mode and theme. Choose **Replace draft** to load it or **Cancel** to keep your own. **Undo import** restores your previous draft and appearance before another edit.
+Go to **Edit wheel** or **Edit slots**, expand **Unfinished wheel** and paste the full spin.loftwah.com invitation or a Maestro Share board link into **Spin invitation**. Choose **Review invitation**. Check the question, choices, rounds, wheel or slots, play mode and theme. Choose **Replace draft** to load it or **Cancel** to keep your own. **Undo import** restores your previous draft and appearance before another edit.
 
-The editor reads preset links, mixes and custom wheel links locally. It keeps your area and preferences. Anyone with the link can read the choices. A live draw or an artwork board needs its own opening path. This field rejects both.
+The editor reads presets, mixes and custom wheel links locally. It keeps your area and preferences. Anyone with the link can read the choices. For a live draw use the spectator code.
+
+A public Share board opens as a wheel. A Spin invitation carrying that board keeps the sender’s game mode. Review two to four thumbnails, titles, credits and archive IDs before replacing the draft. If the order or choices differ from this archive, Spin leaves your draft alone. For thumbnails held in Maestro Share, Spin needs permission to read Board preview. A saved board file can carry those thumbnails instead.
+
+On a disposable local installation, run `node boards/paired/board-invite.cjs "$RECEIPT"` with SPIN_HOST and preview permission off. Use the dashboard argument and SHELL_HOST with Board preview enabled to test the actual return to Maestro Share. Restore the initial permission afterwards.
 
 For a disposable loopback installation with SPIN_HOST configured, run `node boards/paired/invite.cjs /path/to/spin/legacy/receipt.json`. It closes the sender before applying a link in another window and checks that the winner came from the sent choices.
 

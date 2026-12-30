@@ -93,3 +93,21 @@
   align-items: center;
   min-height: 44px;
 }
+dialog.artwork-study {
+  width: min(80rem, 96vw);
+  max-width: 96vw;
+  height: auto;
+  max-height: 94dvh;
+  padding: clamp(12px, 2vw, 28px);
+  color: inherit;
+  background: var(--color-background, Canvas);
+  overflow: auto;
+  border: 1px solid #8887;
+  border-radius: 14px;
+}
+dialog.artwork-study[open] {
+  display: block;
+}
+dialog.artwork-study::backdrop {
+  background: #000a;
+}

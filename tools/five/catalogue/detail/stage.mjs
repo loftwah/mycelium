@@ -1,3 +1,4 @@
+import { palette } from "./palette/stage.mjs";
 import { readFileSync } from "node:fs";
 import { buildSync } from "../../legacy/node_modules/esbuild/lib/main.js";
 import assert from "node:assert/strict";
@@ -35,6 +36,7 @@ export function detail(source) {
         "\nconst cropPanel=" +
         JSON.stringify(panel) +
         ";\n" +
+        palette() +
         read("images/controls.js") +
         "\n" +
         read("kit.js") +

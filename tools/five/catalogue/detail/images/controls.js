@@ -67,7 +67,7 @@ function mountImages(piece, x, canonical, signal) {
     return new Blob([bytes], { type });
   };
   function enable(selected) {
-    mountArtworkImageActions(piece, signal, async (request, opts) => {
+    const loadPreview = async (request, opts) => {
       if (request !== url) throw Error();
       opts.signal.throwIfAborted();
       let blob = selected;
@@ -81,7 +81,9 @@ function mountImages(piece, x, canonical, signal) {
       const verified = selected || (await check(blob));
       opts.signal.throwIfAborted();
       return new Response(verified);
-    });
+    };
+    mountArtworkImageActions(piece, signal, loadPreview);
+    mountPalette(piece, x, canonical, signal, (opts) => loadPreview(url, opts));
     // Keep the download inside the tap. A delayed canvas callback can outlive
     // user activation in the embedded frame. The largest preset is 1080×1920.
     const panel = controls.querySelector("[data-frame]");

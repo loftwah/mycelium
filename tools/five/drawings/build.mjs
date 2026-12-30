@@ -1,3 +1,4 @@
+import { mergeLibrary } from "./library-merge.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
@@ -107,6 +108,16 @@ for (const [mode, sdk] of [
     main,
     "Drawings stay in IndexedDB; presentation and exports stay in the browser.",
     "Oyster drafts are optional. Presentation and exports run in the browser.",
+  );
+  patch(
+    main,
+    "JB=(e,t)=>{let n=[];for(let r of t)qB(e,r)&&n.push(r);return[...n,...e]}",
+    "JB=(e,t)=>(" + mergeLibrary.toString() + ")(e,t,qB)",
+  );
+  patch(
+    main,
+    "children:Q(`labels.personalLib`)}),e&&",
+    "children:Q(`labels.personalLib`)}),(0,M.jsx)(`p`,{id:`library-storage-note`,style:{whiteSpace:`normal`,fontSize:`13px`,lineHeight:1.45,margin:`4px 0 10px`},children:`Personal items last until you reload. Choose Save to... in the library menu, then Open to restore them. A drawing draft does not include your library.`}),e&&",
   );
   // Excalidraw resolves relative font paths at the origin root. Resolve
   // against the installed release first so exported SVGs can embed fonts.

@@ -1,3 +1,4 @@
+import "./library-check.mjs";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { execute } from "./backend/database.mjs";

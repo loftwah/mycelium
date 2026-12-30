@@ -51,7 +51,7 @@ try{
   const stored=localStorage.getItem(themeKey)
   if(validTheme(stored))readingTheme=stored
 }catch{memberStorage=true}
-window.mountReader=(root,profile,openBook,dirty)=>{
+window.mountReader=(root,profile,openBook,dirty,{publishedSnapshot=false}={})=>{
   const {config}=profile
   const cards=published(profile.cards), tags=published(profile.tags), achievements=published(profile.achievements)
   const featured=cards.filter(c=>c.pinned).slice(0,8)
@@ -139,7 +139,7 @@ window.mountReader=(root,profile,openBook,dirty)=>{
     close(false)
     opener=origin
     const token=epoch
-    const target=origin.closest('h3')||origin
+    const target=origin.closest('h3')||origin.closest('.lkr-pair')||origin
     target.insertAdjacentElement('afterend',detail)
     detail.hidden=false
     heading(detail,title,'link')
@@ -169,20 +169,39 @@ window.mountReader=(root,profile,openBook,dirty)=>{
     copy.focus({preventScroll:true})
     detail.scrollIntoView({block:'nearest'})
   }
-  function link(parent,text,input,description){
-    const dest=address(input)
-    if(!dest)return
-    const b=button(parent,'',text,()=>inspect(b,dest,text,description))
+  // Only member-visible snapshots offer navigation. No requests on render.
+  function destination(parent,cls,text,dest,social=false){
+    const anchor=add(parent,'a',cls,text)
+    anchor.href=dest.href
+    anchor.target='_blank'
+    anchor.rel=(social?'me ':'')+'noopener noreferrer'
+    anchor.referrerPolicy='no-referrer'
+    anchor.dataset.readerOpen=''
+    return anchor
+  }
+  function previewButton(parent,text,dest,description,secondary){
+    const b=button(parent,secondary?'preview':'',secondary?'Preview':text,()=>inspect(b,dest,text,description))
     b.dataset.readerPreview=''
     b.setAttribute('aria-label','Preview '+text+' at '+dest.hostname)
-    glyph(b,'arrow')
+    if(!secondary)glyph(b,'arrow')
     return b
   }
-  for(const {key,label} of destinations)link(social,label,config[key])
+  function link(parent,text,input,description,kind){
+    const dest=address(input)
+    if(!dest)return
+    if(!publishedSnapshot||kind==='image')return previewButton(parent,text,dest,description,false)
+    const pair=add(parent,'span','pair')
+    const anchor=destination(pair,'visit',text,dest,kind==='social')
+    glyph(anchor,'arrow')
+    previewButton(pair,text,dest,description,true)
+    return anchor
+  }
+  for(const {key,label} of destinations)link(social,label,config[key],undefined,'social')
   const images=imageFields.filter(({key})=>address(config[key]))
-  for(const {key,label} of images)link(social,label+' address',config[key],'External images stay off in Oyster.')
+  for(const {key,label} of images)link(social,label+' address',config[key],'External images stay off in Oyster.','image')
   social.hidden=!social.children.length
   hint.textContent=images.length?'Preview and copy addresses here. External images stay off.':'Select a link to preview or copy its address.'
+  if(publishedSnapshot)hint.textContent='Links open in a new tab. Choose Preview to check or copy an address.'+(images.length?' Remote pictures stay off.':'')
   hint.hidden=social.hidden && !cards.length
   const bay=add(wrap,'div','bay')
   bay.hidden=!cards.length
@@ -288,8 +307,12 @@ window.mountReader=(root,profile,openBook,dirty)=>{
       const article=add(rows,'article')
       article.dataset.galleryId=card.id
       article.dataset.galleryItem=''
-      const row=dest?button(article,'row',undefined,()=>inspect(row,dest,card.title,card.description)):add(article,'div','row')
-      if(dest){
+      const outgoing=dest&&publishedSnapshot
+      const row=outgoing?destination(article,'row','',dest):dest?button(article,'row',undefined,()=>inspect(row,dest,card.title,card.description)):add(article,'div','row')
+      if(outgoing){
+        article.classList.add('lkr-card-link')
+        previewButton(article,card.title,dest,card.description,true)
+      }else if(dest){
         row.dataset.readerPreview=''
         row.setAttribute('aria-label','Preview '+card.title+' at '+dest.hostname)
       }

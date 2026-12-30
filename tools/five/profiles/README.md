@@ -105,3 +105,9 @@ Dark theme changes your view. Use profile theme restores the creator’s choice.
 Run browser-tests/navigation.cjs with the legacy receipt and LINKAROOIE_HOST in a disposable loopback installation. Use a fresh test member. The test changes and clears that member’s reading preference and checks it from a separate browser context. The standalone reader test also covers browser storage.
 
 Set ORIGINAL_GUESTBOOK to the absolute path of a trusted creator-hub-guestbook checkout at 8b87470 when running browser-tests/topic.cjs to include the original editor. This opens the downloaded draft in that editor with networking blocked, changes the caption and crop, downloads the result and reopens it in Oyster.
+
+## Following a link
+
+In this build, open a shared profile by handle and select a card, social link, citation, related link or achievement. The destination opens in a new tab. Choose **Preview** beside it to check or copy the full address first. Draft previews and external image addresses still offer preview and copy only.
+
+Run `node browser-tests/destinations.cjs /path/to/legacy/receipt.json` with LINKAROOIE_HOST pointing to the disposable loopback test helper and an empty test account. The test shows a fictional collection, intercepts example.org locally, then hides and clears the collection after checking its handle and revision. Repeat navigation checks in managed Fungi before accepting #40.

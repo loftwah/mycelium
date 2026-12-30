@@ -125,3 +125,18 @@
 .lk-reader .lkr-piece summary {padding-block:12px; font-weight:600}
 .lk-reader .lkr-piece :is(label,output,p) {display:block; margin-block:12px}
 .lk-reader .lkr-piece :is(select,textarea) {display:block; margin-top:6px; max-width:100%}
+
+/* Keep a separate preview target next to each published destination. */
+.lk-reader a[data-reader-open] {color:var(--lk-text);text-decoration:none;scroll-margin:90px;overflow-wrap:anywhere;white-space:normal}
+.lk-reader a[data-reader-open]:focus-visible {outline:3px solid var(--lk-orange);outline-offset:3px}
+.lk-reader .lkr-pair {display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:100%}
+.lk-reader .lkr-pair .lkr-visit {display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.lk-reader .lkr-visit svg {width:17px;flex:none;color:var(--lk-orange)}
+.lk-reader .lkr-visit:hover {color:var(--lk-orange)}
+.lk-reader .lkr-social .lkr-pair {border:1px solid var(--lk-line);border-radius:8px;padding-inline:12px 4px}
+.lk-reader .lkr-pair button.lkr-preview,.lk-reader article button.lkr-preview {font:600 14px/1.2 system-ui,sans-serif;color:var(--lk-dim);min-height:44px;border:0;margin:0;padding:8px}
+.lk-reader .lkr-pair button.lkr-preview:hover,.lk-reader article button.lkr-preview:hover {color:var(--lk-orange)}
+.lk-reader article.lkr-card-link {display:flex;flex-direction:column;align-items:start}
+.lk-reader article.lkr-card-link .lkr-row {flex:1;height:auto;line-height:1.35}
+.lk-reader article.lkr-card-link .lkr-preview {align-self:end}
+.lk-reader .lkr-detail {width:100%}

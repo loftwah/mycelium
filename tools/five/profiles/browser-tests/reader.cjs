@@ -29,14 +29,17 @@ for(const engine of [chromium,webkit]){
  await page.addScriptTag({content:require('../../legacy/node_modules/esbuild').buildSync({entryPoints:[path.join(__dirname,'../reader-src/reader.mjs')],bundle:true,write:false,loader:{'.css':'text'}}).outputFiles[0].text})
  await page.addScriptTag({content:axe.source})
  await page.evaluate(()=>{document.querySelector('#host').showModal();Object.defineProperty(navigator,'clipboard',{value:{writeText:async v=>{window.copied=v}},configurable:true})})
- const mount=()=>page.evaluate(p=>{window.dispose?.();window.dispose=window.mountReader(document.querySelector('#root'),p)},profile)
- const checkFit=async()=>assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#root,#root button,#root article,#root h1,#root section,#root .lkr-wrap,#root .lkr-context')).filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.clientWidth,e.scrollWidth]).slice(0,5)),[])
+ const mount=(publishedSnapshot=false)=>page.evaluate(([p,publishedSnapshot])=>{window.dispose?.();window.dispose=window.mountReader(document.querySelector('#root'),p,undefined,undefined,{publishedSnapshot})},[profile,publishedSnapshot])
+ const checkFit=async()=>assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#root,#root button,#root a,#root article,#root h1,#root section,#root .lkr-wrap,#root .lkr-context')).filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className,e.clientWidth,e.scrollWidth]).slice(0,5)),[])
  const l=s=>page.locator(s)
  for(const layout of ['profile','grid','editorial','compact']){
    profile.config.layout=layout
    for(const width of [1150,390,320]){
      await page.setViewportSize({width,height:850})
      profile.config.theme=width===390?'daylight':'midnight'
+     await mount(true)
+     await checkFit()
+     assert.equal(await l('[data-gallery-id] a').count(),8)
      await mount()
      await checkFit()
      assert.equal(await l('[data-reader-featured] article').count(),2)
@@ -105,6 +108,12 @@ for(const engine of [chromium,webkit]){
  await checkFit()
  assert.equal(await l('#root img,#root a,#root script').count(),0)
  assert.match(await l('#root').innerText(),/<img src=x/)
+ await mount(true)
+ await checkFit()
+ assert.equal(await l('#root img,#root script,#root a:not([href^="https://"]),#root a[href*="image.example.test"]').count(),0)
+ assert.equal(await l('[data-gallery-id] a').count(),6)
+ const publishedIssues=await page.evaluate(async()=> (await axe.run(document.querySelector('#root'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>[v.id,v.nodes[0].target,v.nodes[0].failureSummary]))
+ assert.deepEqual(publishedIssues,[])
  await page.evaluate(()=>window.dispose())
  assert.equal(await l('#root > *').count(),0)
  assert.deepEqual(errors,[])

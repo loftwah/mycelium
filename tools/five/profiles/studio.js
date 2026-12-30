@@ -171,7 +171,7 @@ find.onsubmit=e=>{
      root.dataset.dirty=String(dirty)
      reload.disabled=dirty
      reload.title=dirty?'Download or clear the note before refreshing.':''
-   }),item.profile)
+   },{publishedSnapshot:true}),item.profile)
    const book=element('button',{type:'button'},'Here / there · Postcards')
    book.onclick=()=>openBook('featured')
    ui.root.before(book)

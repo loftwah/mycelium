@@ -99,3 +99,11 @@ On the other device choose **Watch a draw → Scan QR** and take or choose a pho
 The paired build uses Maestro’s QR encoder and bundles jsQR 1.4.0 with its Apache 2.0 licence for local reading. The test passes a JPEG between two browser processes in memory. It checks a damaged photo, a comparison QR, manual entry, simulated page hiding and closing the dialog. It cannot verify a physical camera.
 
 On a disposable loopback installation, set SPIN_HOST to the test adapter and run `node paired/watch.cjs /absolute/path/to/paired/spin/legacy/receipt.json` from the adapter’s working directory with the script path resolved. This creates fictional saved draws. It tests lock, refresh, revocation, rejoining, playback and export in Chromium and WebKit under the same host account.
+
+## Open a link in Share
+
+Paste the complete Maestro artwork or board address into the empty gallery search box. You can also select the whole search before pasting. Share keeps the previous filter. For a second way in, open **Board**, paste into **Open a Maestro artwork or board** and choose **Review link**.
+
+An artwork opens in review without replacing your board. A link from the native share menu may carry a revision of the page details. Share checks the title, description and image address against its installed archive. A match cannot tell you whether the artwork is still published. Public board links show an ordered preview. Choose **Replace board** to accept that order. **Undo** brings the previous order back. The shortlist stays separate.
+
+For the isolated recipient test, run `node boards/paired/recipient.cjs /path/to/paired/share/local.log` with SHARE_HOST pointing to the loopback adapter. It uses fresh sender and recipient contexts, keyboard activation and simulated clipboard, paste and native share events. It does not test a physical share sheet or direct launch from a managed Team URL.

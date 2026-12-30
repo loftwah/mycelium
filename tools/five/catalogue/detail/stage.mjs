@@ -48,6 +48,9 @@ export function detail(source) {
         read("share-gallery.ts") +
         "\n" +
         read("detail.js") +
+        (source.includes("window.receiveShareBoard")
+          ? "\nwindow.archiveShareURL=(canonical,x)=>currentShareURL(canonical,composerPageTitle(x.title),x.alt,x.previewUrl);"
+          : "") +
         "\nObject.assign(window,{mountDetailRestore,mountArtworkDetail,disposeArtworkDetail:()=>releaseDetail?.()})",
       loader: "ts",
     },

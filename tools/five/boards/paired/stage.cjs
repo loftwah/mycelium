@@ -12,10 +12,23 @@ exports.gallery = (s) =>
     "window.shareArchiveReady=Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)",
   );
 exports.share = (s) => {
+  // A close event can be delivered after the next share has opened.
+  s = patch(
+    s,
+    "panel.onclose = () => {",
+    "panel.onclose = () => { if(panel.open)return;",
+  );
+  s = patch(
+    s,
+    "if (panel.open || working) return;",
+    'if (panel.open || working) return; get("link").value="";',
+  );
   s = patch(
     s,
     "  launcher.onclick = () => {",
     "  window.shareArchiveReady?.then(()=>{\n" +
+      read("recipient.js") +
+      "\n" +
       read("reopen.js") +
       "\n});\n  launcher.onclick = () => {",
   );

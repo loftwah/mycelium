@@ -1,6 +1,7 @@
+import { capacity } from "./capacity.mjs";
 import { fullPhoto } from "./full-photo.mjs";
 import assert from "node:assert/strict";
-export async function postcards(call, member, agent, armed, data) {
+export async function postcards(call, member, agent, armed, data, db) {
   const visitor = {
     ...member,
     role: "owner",
@@ -12,6 +13,7 @@ export async function postcards(call, member, agent, armed, data) {
   const invite = { handle: "fixture", version: 2, open: true };
   for (const who of [agent, armed])
     assert.equal((await call("guestPage", page, who)).status, 403);
+  assert.equal((await get()).state, "closed");
   assert.equal((await call("inviteGuests", invite, visitor)).status, 404);
   assert.equal((await call("inviteGuests", invite)).status, 200);
   const send = {
@@ -22,6 +24,7 @@ export async function postcards(call, member, agent, armed, data) {
     consent: true,
     png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==",
   };
+  await capacity(db, call, send, visitor, get, member);
   assert.equal(
     (
       await call(
@@ -80,6 +83,7 @@ export async function postcards(call, member, agent, armed, data) {
     200,
   );
   assert.equal((await call("submitPostcard", send, visitor)).status, 404);
+  assert.equal((await get()).state, "paused");
   assert.equal((await call("inviteGuests", invite)).status, 200);
   const stale = { ...send, invite: (await get()).invite };
   await fullPhoto(call, member, visitor, agent, stale);

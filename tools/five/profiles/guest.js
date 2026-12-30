@@ -50,7 +50,7 @@ export function guestbook(ui, handle, version) {
       note,
       button("Refresh", () => load()),
     );
-    const { mine, invite, item } = await call("guestPage", {
+    const { mine, invite, item, state } = await call("guestPage", {
       handle,
       review,
       before,
@@ -64,6 +64,7 @@ export function guestbook(ui, handle, version) {
     }
     const nav = el("nav");
     nav.append(button("Refresh", () => load()));
+    const accepting = state === "full" || Boolean(invite);
     if (mine) {
       nav.append(
         button(review ? "Featured" : "Review postcards", () => {
@@ -73,14 +74,17 @@ export function guestbook(ui, handle, version) {
         }),
       );
       nav.append(
-        button(invite ? "Pause submissions" : "Accept postcards", async () => {
-          await call("inviteGuests", { handle, version, open: !invite });
-          await load(
-            invite
-              ? "Submissions paused."
-              : "Members can send postcards until you pause or show a new profile version.",
-          );
-        }),
+        button(
+          accepting ? "Pause submissions" : "Accept postcards",
+          async () => {
+            await call("inviteGuests", { handle, version, open: !accepting });
+            await load(
+              accepting
+                ? "Submissions paused."
+                : "Members can send postcards until you pause or show a new profile version.",
+            );
+          },
+        ),
       );
     }
     root.replaceChildren(
@@ -88,7 +92,7 @@ export function guestbook(ui, handle, version) {
       nav,
       note,
     );
-    note.textContent = message;
+    note.textContent = state === "full" ? "" : message;
     if (item) {
       const card = el("article");
       if (item.png) {
@@ -154,6 +158,10 @@ export function guestbook(ui, handle, version) {
           return load();
         }),
       );
+    if (state === "full")
+      root.append(el("p", "This guestbook is full. Try again later."));
+    if (state === "paused")
+      root.append(el("p", "Postcard submissions are paused."));
     if (!invite || review) return;
     const form = el("form");
     const field = (text, type, max) => {

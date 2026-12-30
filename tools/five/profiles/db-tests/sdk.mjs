@@ -68,7 +68,7 @@ for (const dir of process.argv.slice(2)) {
       (await call("readProfile", { handle: "fixture" }, agent)).version,
       2,
     );
-    const recycled = await postcards(call, member, agent, armed, data);
+    const recycled = await postcards(call, member, agent, armed, data, db);
     assert.equal((await call("clearProfile", { version: 2 })).status, 409);
     assert.equal((await call("hideProfile", { version: 2 })).version, 3);
     assert.equal(

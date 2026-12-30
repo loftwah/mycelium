@@ -140,7 +140,12 @@ async function run(sql: any, caller: any, op: string, p: any) {
     if (p.version !== profile.shownVersion) return unavailable();
     init(sql);
     if (!p.open) {
-      sql.exec("DELETE FROM lk_invitations WHERE owner=?", me);
+      sql.exec(
+        "INSERT OR REPLACE INTO lk_invitations VALUES(?,?,?,NULL)",
+        me,
+        p.handle,
+        profile.shownVersion,
+      );
       return ok({});
     }
     sql.exec(
@@ -152,7 +157,7 @@ async function run(sql: any, caller: any, op: string, p: any) {
     );
     return ok({});
   }
-  const invite =
+  const invitation =
     exists(sql, "lk_invitations") &&
     first(
       sql,
@@ -160,22 +165,35 @@ async function run(sql: any, caller: any, op: string, p: any) {
       owner,
       p.handle,
       profile.shownVersion,
-    )?.invite;
+    );
+  const invite = invitation?.invite;
+  const counts =
+    invite &&
+    first(
+      sql,
+      "SELECT count(*) AS stored, sum(state='pending') AS pending FROM lk_postcards WHERE owner=? AND handle=? AND state!='deleted'",
+      owner,
+      p.handle,
+    );
+  const state = !invitation
+    ? "closed"
+    : !invite
+      ? "paused"
+      : counts.pending >= 16 || counts.stored >= 200
+        ? "full"
+        : "open";
   if (op === "send" || op === "finish" || op === "stage") {
-    if (op === "stage" && invite && invite === p.invite)
-      return store(sql, me, p);
+    if (!invite || invite !== p.invite) return unavailable();
+    if (state === "full") {
+      if (op === "finish") discard(sql, me, p.transfer);
+      return fail(
+        409,
+        "This guestbook is full. Keep your postcard and try again later.",
+      );
+    }
+    if (op === "stage") return store(sql, me, p);
     if (op === "finish" && assembled(sql, me, p) !== upload)
       return fail(409, "Upload cancelled or already submitted.");
-    if (!invite || invite !== p.invite) return unavailable();
-    if (
-      first(
-        sql,
-        "SELECT count(*) AS n FROM lk_postcards WHERE visitor=? AND owner=? AND state='pending'",
-        me,
-        owner,
-      ).n >= 5
-    )
-      return fail(429, "Wait for a review before sending another postcard.");
     const postcardId = crypto.randomUUID();
     sql.exec(
       "INSERT INTO lk_postcards(id,owner,visitor,handle,author,caption,png,state,revision,history) VALUES(?,?,?,?,?,?,?,'pending',1,?)",
@@ -192,7 +210,11 @@ async function run(sql: any, caller: any, op: string, p: any) {
     return ok({ id: postcardId, status: "pending" });
   }
   if (p.review && owner !== me) return unavailable();
-  const result: any = { mine: owner === me, invite: invite || "" };
+  const result: any = {
+    mine: owner === me,
+    state,
+    invite: state === "open" ? invite : "",
+  };
   if (exists(sql, "lk_postcards")) {
     const fields = p.review
       ? "seq,id,author,caption,png,state,revision,history"

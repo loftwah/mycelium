@@ -39,7 +39,16 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   copyFileSync(join(source,'package.json'),join(client,'package.json'))
   cpSync(join(source,'bundle'),ui,{recursive:true})
   if(edition==='sheets')cpSync(join(here,'../campaigns/originals'),join(ui,'campaign-originals'),{recursive:true})
-  if(spin){stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards')}
+  if(spin){
+   // Use the checked Share preview bytes. No network request or URL from an imported file.
+   const thumbs=data.filter(x=>x.thumb)
+   const dir=join(ui,'board-thumbs')
+   mkdirSync(dir)
+   for(const {assetId,thumb} of thumbs){
+     assert(/^[a-z0-9-]+$/.test(assetId)&&thumb.endsWith('.webp'))
+     copyFileSync(join(assets,'projects/share/bundle',thumb),join(dir,assetId+'.webp'))
+   }
+   stageCovers(ui);stage(ui);run('spin-build.cjs',ui,'boards')}
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)
@@ -48,7 +57,7 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   }
   const html=join(ui,'index.html')
   writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
-  writeFileSync(join(ui,'boards.js'),boardTools)
+  writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');')]):boardTools)
   if(edition==='sheets'){
    const file=join(client,'package.json'),pkg=JSON.parse(read(file))
    pkg.fungi.app.storage=[{key:'archive-view',scopes:['member'],maxBytes:4096}]

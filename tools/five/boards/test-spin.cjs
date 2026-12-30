@@ -30,6 +30,29 @@ const fill=async(p,f)=>{
  await p.setInputFiles('#board-file',{name:'picks.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(f))})
  await p.waitForFunction(()=>!document.querySelector('#copy-id').disabled)
 }
+async function checkArtwork(p,b,winner=-1){
+ const nav=p.locator('nav[data-board-choices]')
+ assert.equal(await nav.count(),1,'Missing original artwork choices')
+ assert(await nav.isVisible())
+ assert.equal(await nav.locator('a').first().getAttribute('href'),b.url)
+ const pieces=nav.locator('[data-board-piece]')
+ assert.equal(await pieces.count(),b.pieces.length)
+ for(const [index,record] of b.pieces.entries()){
+   const link=pieces.nth(index)
+   assert.equal(await link.getAttribute('href'),'https://composer.loftwah.com/share/artwork/'+record.id)
+   assert.equal(await link.getAttribute('aria-current'),index===winner?'true':null)
+   assert.equal(await link.getAttribute('aria-label'),'Open artwork '+(index+1)+', '+record.title)
+   const image=link.locator('img')
+   if(await image.count()){
+     await image.evaluate(img=>img.decode())
+     assert.equal(await image.getAttribute('alt'),record.alt)
+   }
+ }
+ const selected=nav.locator('[data-picked-piece]')
+ assert.equal(await selected.isVisible(),winner!==-1)
+ if(winner!==-1)assert.equal(await selected.getAttribute('href'),await pieces.nth(winner).getAttribute('href'))
+ assert(await nav.evaluate(n=>n.scrollWidth<=n.clientWidth+1))
+}
 const apply=async(p,b)=>{
  await fill(p,b.file)
  await p.waitForSelector('#board-review[open]')
@@ -37,6 +60,7 @@ const apply=async(p,b)=>{
  for(const x of b.pieces)assert(review.includes(x.credit))
  await p.click('#board-apply')
  await p.waitForSelector('#board-review',{state:'hidden'})
+ await checkArtwork(p,b)
  console.log('import',await p.innerText('#board-status'))
  assert.equal(await p.innerText('[data-spin-heading]'),b.question)
  assert.equal(await p.getAttribute('[data-spin]','data-display'),b.slots?'slots':'wheel')
@@ -53,6 +77,7 @@ const finish=async(p,b)=>{
  assert.deepEqual(record.config.entries,b.entries)
  assert.equal(record.config.question,b.question)
  assert.equal(record.rounds.length,1)
+ await checkArtwork(p,b,record.winner)
  const piece=b.pieces[record.winner]
  assert.equal(await p.getAttribute('#board-winner','data-artwork-id'),piece.id)
  assert((await p.innerText('#board-winner')).includes(piece.credit))
@@ -65,6 +90,17 @@ async function run(){
  server.listen(0,'127.0.0.1');await once(server,'listening');origin='http://127.0.0.1:'+server.address().port
  first=await chromium.launch();second=await webkit.launch()
  const p=await fresh(first)
+ const previews=await p.evaluate(async()=>{
+   for(const id of window.boardThumbs){
+     const image=new Image()
+     image.src='./board-thumbs/'+id+'.webp'
+     await image.decode()
+     if(!image.naturalWidth||!image.naturalHeight)throw Error(id)
+   }
+   return window.boardThumbs.size
+ })
+ assert.equal(previews,193)
+ console.log('PASS',previews,'archive previews decoded')
  const b=await board(p)
  fs.writeFileSync('valid-board.json',JSON.stringify(b.file))
  const initial=await p.innerText('[data-spin-heading]')
@@ -98,6 +134,24 @@ async function run(){
  await apply(q,reels)
  await snap(q,'applied-phone')
  await finish(q,reels)
+ for(const control of ['down','include']){
+   const page=await fresh(first)
+   await apply(page,reels)
+   await page.click('[data-edit-choices]')
+   if(control==='down'){
+     await page.getByText('Paste or reorder choices',{exact:true}).click()
+     await page.check('[data-show-order]')
+   }
+   await page.locator('[data-choices-list] [data-control='+control+']').first().click()
+   await page.click('[data-editor-done]')
+   assert(!await page.isVisible('nav[data-board-choices]'),control+' left stale artwork visible')
+   await page.click('[data-spin-now]')
+   await page.waitForSelector('#local-save:enabled')
+   assert(!await page.isVisible('#board-winner'))
+   assert(!await page.isVisible('[data-picked-piece]'))
+   await page.close()
+   console.log('PASS artwork detached after',control)
+ }
  const r=await fresh(first)
  await apply(r,b)
  await r.selectOption('select[name=bestOf]','3')
@@ -134,12 +188,19 @@ async function run(){
  await u.setInputFiles('#local-open',{name:'result.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(original))})
  await u.getByText(/Reopened a finished draw/).waitFor()
  assert(!await u.isVisible('#board-winner'))
+ assert.equal(await u.locator('nav[data-board-choices]').count(),0)
  assert(!/Selected artwork/.test(await u.innerText('#board-status')))
  await apply(u,a1)
  await apply(u,a2)
  await u.click('[data-undo-wheel]')
  await finish(u,a1)
  console.log('PASS identical titles, distinct boards, file restore and undo')
+ const missing=await fresh(first,390)
+ const fallback=await missing.evaluate(()=>window.makeMaestroBoard(['woodhouse-art-1326','woodhouse-art-1325']))
+ await apply(missing,fallback)
+ assert.equal(await missing.locator('[data-board-piece] img').count(),0)
+ assert.deepEqual(await missing.locator('[data-board-piece] small').allTextContents(),fallback.pieces.map(x=>x.title))
+ console.log('PASS missing previews show titles and exact links without a network request')
  const series=require('./series.cjs')
  for(const scenario of ['wheel','slots','edited','stale']){
   const source=await u.evaluate(({ids,slots})=>window.makeMaestroBoard(ids,slots),{ids:a1.pieces.map(p=>p.id),slots:scenario==='slots'})

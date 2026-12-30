@@ -93,6 +93,11 @@ esbuild.build({stdin:{contents:extra,resolveDir:browser,loader:'ts'},bundle:true
  .replace('      playing = false;','      playing = false; syncTransfer();')
  .replace('  if (example) {\n    showResult(',()=>actions.replace('let transferring=false',()=>member+'\nlet transferring=false')+'  if (example) {\n    showResult(')
  if(process.argv[3]==='boards'){
+  for(const key of ['board','boardLabels']){
+    const declaration='  const '+key+' = '
+    if(src.split(declaration).length!==2)throw Error('Review artwork choices: '+key)
+    src=src.replace(declaration,'  let '+key+' = ')
+  }
   const marker='if(session)location.assign(path);'
   if(src.split(marker).length!==2)throw Error('Review question navigation')
   src=src.replace(marker,'if(session)replaceQuestion(config);')

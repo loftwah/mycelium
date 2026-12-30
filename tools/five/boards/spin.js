@@ -65,6 +65,9 @@ function resetStage(){
   winner.setAttribute('aria-label','Selected artwork')
   panel.after(winner)
   node(document.head, 'style', `
+    .spin-artwork div a{min-width:0}
+    .spin-artwork div a small{padding:6px 5px 25px;overflow-wrap:anywhere;line-height:1.2;font-size:12px}
+    .spin-artwork a:focus-visible{outline:3px solid white;outline-offset:3px}
     #station #open-board{background:#baf764;color:#191c21}
     #board-status{overflow-wrap:anywhere;color:#d0fa9a}
     #board-status:empty{display:none}
@@ -89,6 +92,58 @@ function resetStage(){
     #board-winner[hidden],#board-review [hidden]{display:none!important}
   `)
   let pending, applied, previousWinner
+  // Reuse the original Spin renderer for preview, winning link and shared URLs.
+  // Create these controls only for a resolved board, never from entry text.
+  function applyArtwork(value) {
+    board?.remove()
+    board=null
+    boardLabels=[]
+    applied=value
+    if(!value)return
+    const ids=value.pieces.map(piece=>piece.id)
+    const result=window.makeMaestroBoard(ids,slots)
+    const nearby=get('nearby')
+    const scopes=nearby.getAttributeNames().filter(key=>key.startsWith('data-astro-cid-'))
+    const link=(parent,text,url)=>{
+      const a=node(parent,'a',text)
+      a.href=url
+      a.target='_blank'
+      a.rel='noopener noreferrer'
+      return a
+    }
+    board=document.createElement('nav')
+    board.className='spin-artwork'
+    board.setAttribute('aria-label','Artwork choices')
+    boardLabels=result.entries
+    board.dataset.boardChoices=JSON.stringify(boardLabels)
+    board.dataset.boardIds=ids.join(',')
+    link(board,'Compare artwork ↗',result.url)
+    const row=node(board,'div')
+    for(const [i,piece] of result.pieces.entries()){
+      const a=link(row,'','https://composer.loftwah.com/share/artwork/'+piece.id)
+      a.dataset.boardPiece=''
+      a.title=piece.title
+      a.setAttribute('aria-label','Open artwork '+(i+1)+', '+piece.title)
+      if(window.boardThumbs.has(piece.id)){
+        const img=node(a,'img')
+        img.width=90
+        img.height=62
+        img.alt=piece.alt
+        img.src='./board-thumbs/'+piece.id+'.webp'
+      }else{
+        node(a,'small',piece.title)
+      }
+      node(a,'span',String(i+1))
+    }
+    const selected=link(board,'Open winning artwork ↗',result.url)
+    selected.dataset.pickedPiece=''
+    selected.hidden=true
+    for(const el of [board,...board.querySelectorAll('*')]){
+      for(const key of scopes)el.setAttribute(key,'')
+    }
+    nearby.parentElement.after(board)
+    showChoices(boardLabels)
+  }
   function info(parent,piece) {
     node(parent,'span',piece.credit)
     const details=node(parent,'details')
@@ -133,7 +188,8 @@ function resetStage(){
   // from the titles of a restored file, member draw or library wheel.
   let previousEdit, previousBoard
   detachBoard=()=>{
-    applied=previousEdit=previousBoard=undefined
+    previousEdit=previousBoard=undefined
+    applyArtwork()
     updateWinner()
     status.textContent=''
   }
@@ -149,7 +205,7 @@ function resetStage(){
     try{
       const board=window.resolveMaestroBoard(saved.board)
       if(board.slots!==saved.slots||!matches(saved.session.config,board))throw Error()
-      applied={...saved.session.config,pieces:board.pieces}
+      applyArtwork({...saved.session.config,pieces:board.pieces})
       status.textContent='Share board restored · '+board.pieces.length+' artworks'
     }catch{
       status.textContent='Series restored. Artwork details could not be matched to this archive.'
@@ -158,7 +214,7 @@ function resetStage(){
   get('undo-wheel')?.addEventListener('board-replace',event=>{
     previousEdit=event.detail
     previousBoard=applied
-    applied=undefined
+    applyArtwork()
     updateWinner()
     status.textContent=''
   })
@@ -166,7 +222,7 @@ function resetStage(){
     const prior=event.detail===previousEdit&&previousBoard
     detachBoard()
     if(prior&&!session&&matches(draftConfig(),prior)){
-      applied=prior
+      applyArtwork(prior)
       status.textContent='Previous Share board restored.'
     }
   })
@@ -238,11 +294,11 @@ function resetStage(){
     launcher.dispatchEvent(new CustomEvent('wheelmix',{detail:config}))
     review.close()
     if(!matches(draftConfig(),config)){
-      applied=undefined;updateWinner()
+      applyArtwork();updateWinner()
       status.textContent='Spin could not apply this board. Check the current choices.'
       return
     }
-    applied={...config,pieces}
+    applyArtwork({...config,pieces})
     updateWinner()
     status.textContent='Board loaded. '+spinModeLabel(config.bestOf)+' · Review or edit the choices before spinning.'
     get('spin-now').focus()

@@ -35,3 +35,16 @@ Use the catalogue host settings and Playwright from the parent guide. Pass the o
 
     node sheets/browse.cjs /path/to/build desktop
     node sheets/browse.cjs /path/to/build phone
+
+## Reopen a shuffled page
+
+Choose Archive, Shuffle and Next. Pin a poster and open Archive view. Keep view replaces the previous view for your signed-in Oyster account. Reload the host to reopen it. A second window needs to reopen Share if its copy has fallen behind. Forget view clears the saved copy. The current page stays on screen.
+
+Save view file includes your search, scope, sort, paging, size and archive pins. Open view file previews it without changing account storage. Check your search before sharing. A different catalogue or a missing page must leave the current filters intact. Keep a shortlist separately for notes and decisions. Live uploads stay out of view files.
+
+The sheets build declares one 4096-byte member key named archive-view. It uses the host revision for each write or reset. The grid uses mountMasonry from src/browser/share-gallery.ts at App Composer 63098aa11c44a7efcf827f570114a760396b003e. The normal unfiltered landscape lead takes two columns. Compact view keeps equal widths.
+
+Use a clean test member with no saved view. Run these in order with SHARE_HOST pointing to catalogue/host.cjs and the same settings as the archive checks. The first test writes a fictional view and clears that test view. Wait for it to finish before checking the default layout.
+
+    node sheets/view-test.cjs BUILD local
+    node sheets/view-file.cjs BUILD local

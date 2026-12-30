@@ -124,6 +124,12 @@ node(here/'catalogue','test.mjs',out/'sheets/share/backend')
 for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     result=json.loads((out/'sheets/share'/mode/'receipt.json').read_bytes())
     base=json.loads((out/'reviews/share'/mode/'receipt.json').read_bytes())
+    base['bridge']=json.loads((here/'sheets/bridge.json').read_bytes())[mode]
+    dist=out/'sheets/share'/mode/'dist'
+    ref=json.loads((dist/'release.json').read_bytes())['artifact']['artifactRef']
+    declaration=json.loads((dist/'artifacts'/ref.split(':')[1]).read_bytes())['declaration']
+    if declaration.get('storage')!=[{'key':'archive-view','scopes':['member'],'maxBytes':4096}]:
+        raise ValueError('Share must declare only one member view key')
     # The campaign panel ships one verified original per campaign in addition to the previews.
     originals=json.loads((here/'campaigns/images.json').read_bytes())
     if len(originals)!=6:

@@ -7,6 +7,7 @@ if(density){
  density.onclick=()=>{
   const enabled=grid.toggleAttribute('data-sheet-view')
   density.setAttribute('aria-pressed',String(enabled))
+  layoutWall()
   density.textContent=enabled?'✓ Compact view':'Compact view'
  }
 }

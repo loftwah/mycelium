@@ -42,12 +42,18 @@ for(const edition of process.argv.length===4?['spin','share']:process.argv.slice
   else {
    const gallery=insert(js,'\n // The archive is immutable.', '\n;{\n'+(edition==='sheets'?sheets(board(read(join(here,'share.js')))):review?board(read(join(here,'share.js'))):read(join(here,'share.js')))+'\n}\n')
    writeFileSync(join(ui,'gallery.js'),edition==='sheets'?galleryFiles(galleryOriginals(privateWall(insert(gallery,'\n // The archive is immutable.',campaigns())),data,ui)):gallery)
+   execFileSync(process.execPath,['--check',join(ui,'gallery.js')])
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }
   const html=join(ui,'index.html')
   writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
   writeFileSync(join(ui,'boards.js'),boardTools)
-  run('make-bridge.mjs',sdk,join(ui,'bridge.js'),name)
+  if(edition==='sheets'){
+   const file=join(client,'package.json'),pkg=JSON.parse(read(file))
+   pkg.fungi.app.storage=[{key:'archive-view',scopes:['member'],maxBytes:4096}]
+   writeFileSync(file,JSON.stringify(pkg,null,2)+'\n')
+  }
+  run('make-bridge.mjs',sdk,join(ui,'bridge.js'),name,edition)
   run('pack.mjs',client,backend,join(out,mode),sdk)
  }
 }

@@ -52,6 +52,7 @@ assert.deepEqual(meta.app, {
   roles: [],
   handlers: [],
   capabilities: [],
+  ...(share && meta.app.storage ? {storage:[{key:"archive-view", scopes:["member"], maxBytes:4096}]} : {}),
 });
 assert.equal(meta.build.kind, "bundled-html");
 assert.equal(meta.build.entry, "bundle/index.html");
@@ -241,6 +242,7 @@ const api = Object.fromEntries(
 );
 assert(Object.keys(api).length > 0);
 assert.deepEqual(root.declaration.capabilities, []);
+assert.deepEqual(root.declaration.storage,meta.app.storage);
 assert.equal(git("status", "--porcelain"), "");
 const receipt = {
   oyster,

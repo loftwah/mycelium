@@ -10,6 +10,13 @@ const rid = JSON.parse(
 async function run(engine, width) {
   const browser = await engine.launch();
   try {
+    const touch = engine === webkit && process.env.SHARE_TOUCH;
+    const activate = async (target) => {
+      await target.page().bringToFront();
+      await target.scrollIntoViewIfNeeded();
+      if (touch) await target.tap();
+      else await target.click();
+    };
     const { page, f } = await require(process.env.SHARE_HOST).open(
       browser,
       rid,
@@ -23,7 +30,7 @@ async function run(engine, width) {
     await f.selectOption("#scope", "files");
     const maestro = process.env.APP_COMPOSER;
     const { buildSync } = require("../../../legacy/node_modules/esbuild");
-    const ref = await browser.newPage();
+    const ref = await browser.newPage({ hasTouch: !!touch });
     const script = buildSync({
       entryPoints: [maestro + "/src/browser/share-framing.ts"],
       bundle: true,
@@ -83,10 +90,8 @@ async function run(engine, width) {
       const search = f.locator(".gallery-controls [name=art]");
       await search.fill(id);
       await search.press("Enter");
-      await f
-        .locator("#artwork-" + id + " [data-artwork-open]")
-        .first()
-        .click();
+      const tile = f.locator("#artwork-" + id + " [data-artwork-open]").first();
+      await activate(tile);
       const d = f.locator("dialog[aria-label='Artwork review']");
       const file = x.full
         ? process.env.SRC + "/projects/share/bundle/" + x.full
@@ -97,7 +102,12 @@ async function run(engine, width) {
       const mimeType =
         "image/" + x.previewUrl.split(".").pop().replace("jpg", "jpeg");
       const input = d.locator("[data-preview-input]");
-      if (x.previewUrl !== x.original.url) {
+      if (
+        x.previewUrl !== x.original.url &&
+        id !== "it-kept-working" &&
+        !process.env.RESTORED_DETAILS
+      ) {
+        await input.waitFor({ state: "attached" });
         assert.equal(await input.count(), 1);
         await input.setInputFiles({
           name: "bad.jpg",
@@ -109,6 +119,8 @@ async function run(engine, width) {
         await input.setInputFiles({ name: "ok.jpg", mimeType, buffer: bytes });
         await input.waitFor({ state: "detached", timeout: 4500 });
       }
+      await d.locator("[data-frame]").waitFor({ state: "attached" });
+      assert.equal(await input.count(), 0);
       await ref.evaluate(
         ({ panel, base64, mimeType, id }) => {
           document.body.innerHTML =
@@ -125,7 +137,7 @@ async function run(engine, width) {
       const left = ref.locator("[data-frame]"),
         right = d.locator("[data-frame]");
       for (const root of [left, right]) {
-        await root.locator("summary").click();
+        await activate(root.locator("summary"));
         await root
           .locator("canvas")
           .waitFor({ state: "visible", timeout: 30000 });
@@ -159,7 +171,7 @@ async function run(engine, width) {
           .scrollIntoViewIfNeeded();
         await page.bringToFront();
         const pending = page.waitForEvent("download", { timeout: 15000 });
-        await right.getByText("Save PNG", { exact: true }).click();
+        await activate(right.getByText("Save PNG", { exact: true }));
         const dl = await pending;
         assert.equal(dl.suggestedFilename(), id + "-" + size + ".png");
         const png = fs.readFileSync(await dl.path());
@@ -172,20 +184,20 @@ async function run(engine, width) {
           "PNG mismatch " + id + " " + size,
         );
       }
-      await right.getByText("Reset crop").click();
+      await activate(right.getByText("Reset crop"));
       assert.deepEqual(
         await right
           .locator("input")
           .evaluateAll((els) => els.map((el) => el.value)),
         ["50", "50", "1"],
       );
-      await d.getByText("More sharing options", { exact: true }).click();
-      await d.locator("[data-gallery-native]").click();
+      await activate(d.getByText("More sharing options", { exact: true }));
+      await activate(d.locator("[data-gallery-native]"));
       assert.match(
         await f.evaluate(() => window.sharedUrl),
         new RegExp("/share/artwork/" + id + "[?]share=[a-f0-9]{16}$"),
       );
-      await d.locator("[data-gallery-share-image]").click();
+      await activate(d.locator("[data-gallery-share-image]"));
       await f.waitForFunction(
         (hash) => window.fileHash === hash,
         createHash("sha256").update(bytes).digest("hex"),
@@ -193,7 +205,7 @@ async function run(engine, width) {
       );
       if (await d.locator("[data-gallery-copy-image]").isVisible()) {
         await f.evaluate(() => (window.png = 0));
-        await d.locator("[data-gallery-copy-image]").click();
+        await activate(d.locator("[data-gallery-copy-image]"));
         await f.waitForFunction(() => window.png > 0, undefined, {
           timeout: 15000,
         });
@@ -205,7 +217,7 @@ async function run(engine, width) {
         sizes.length,
         "crops and image share",
       );
-      await d.locator("header button").first().click();
+      await activate(d.locator("header button").first());
     }
   } finally {
     await browser.close();

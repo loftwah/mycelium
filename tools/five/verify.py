@@ -140,10 +140,10 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     originals=json.loads((here/'campaigns/images.json').read_bytes())
     if len(originals)!=6:
         raise ValueError('Expected six original campaign images')
-    for method in ('readReactions','saveReaction','readCuration','saveCuration'):
+    for method in ('readDetailPart','installDetailPart','readReactions','saveReaction','readCuration','saveCuration'):
         if not declaration['api']['methods'][method].get('hidden'):
             raise ValueError('Private artwork reactions must stay hidden')
-    base['api'].update(readCuration='read',saveCuration='write',readReactions='read',saveReaction='write',archiveImages='read',archivePart='read',installArchivePart='write')
+    base['api'].update(readDetailPart='read',installDetailPart='write',readCuration='read',saveCuration='write',readReactions='read',saveReaction='write',archiveImages='read',archivePart='read',installArchivePart='write')
     base['backend']=json.loads((here/'catalogue/backend.json').read_bytes())[mode]
     base['assets']+=len(originals)+1  # Separate, revision-checked workshop preview
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(

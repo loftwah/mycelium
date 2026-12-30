@@ -58,6 +58,27 @@ export function installArchive(path, data) {
       ")",
   );
   copyFileSync(join(root, "archive.mjs"), join(path, "catalogue.mjs"));
+  const refs = JSON.parse(read(join(root, "detail/images/refs.json")));
+  const detailKeys = previews.map(({ id }) => {
+    const x = data.find((item) => item.assetId === id);
+    const url = new URL(x.previewUrl);
+    assert.equal(url.origin, "https://woodhouse.loftwah.com");
+    const ref = refs[id] ?? url.pathname.match(/-([a-f0-9]{16})\.\w+$/)?.[1];
+    if (Array.isArray(ref)) {
+      assert.match(ref[1], /^[a-f0-9]{40}$/);
+      assert(ref[0] > 0 && ref[0] <= 33554432);
+    } else assert.match(ref, /^[a-f0-9]{16}$/);
+    return [id, ref];
+  });
+  assert.equal(new Map(detailKeys).size, 3666);
+  writeFileSync(
+    join(path, "detail-keys.mjs"),
+    "export const detailKeys=new Map(" + JSON.stringify(detailKeys) + ")",
+  );
+  copyFileSync(
+    join(root, "detail/images/store.mjs"),
+    join(path, "detail-store.mjs"),
+  );
   const file = join(path, "methods.ts");
   writeFileSync(
     file,
@@ -67,6 +88,9 @@ export function installArchive(path, data) {
         "export const appBackend =",
         `
  import {archive} from './catalogue.mjs'
+ import {detailPart} from './detail-store.mjs'
+ const detailAddress={id,index:z.number().int().min(0).max(745)}
+ const detailSize=z.number().int().min(1).max(33554432)
  const sourcePart={digest,index}
  const archiveBytes=z.string().min(4).max(60000)
  const archiveMethod=(name:string,description:string,effect:"read"|"write",input:z.ZodType,output:z.ZodType)=>defineAppMethod({
@@ -77,6 +101,8 @@ export function installArchive(path, data) {
       ),
       "    loadShelf: method(",
       `
+    readDetailPart:defineAppMethod({description:"Read an installed public artwork preview.",effect:"read",hidden:true,requires:[],input:z.strictObject(detailAddress),output:z.strictObject({...reply,bytes:archiveBytes.optional(),digest:digest.optional(),size:detailSize.optional()}),handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,false,data)}),
+    installDetailPart:defineAppMethod({description:"Restore a verified public artwork preview as owner.",effect:"write",hidden:true,requires:[],input:z.strictObject({...detailAddress,bytes:archiveBytes,digest,size:detailSize}),output:status,handler:(data,context:any,caller)=>detailPart(context.ctx.storage.sql,caller,true,data)}),
     archiveImages:archiveMethod("archiveImages","List installed public archive image checksums.","read",empty,z.strictObject({...reply,ready:z.array(digest).max(279).optional(),previews:z.string().max(3666).optional()})),
     archivePart:archiveMethod("archivePart","Read a checked part of a complete public archive image.","read",z.strictObject(sourcePart),z.strictObject({...reply,bytes:archiveBytes.optional()})),
     installArchivePart:archiveMethod("installArchivePart","Restore an exact version of a published archive image as owner.","write",z.strictObject({...sourcePart,bytes:archiveBytes}),status),
@@ -103,6 +129,7 @@ export function galleryFiles(source) {
     wall +
       "\n" +
       read(join(root, "preview-import.js")) +
+      "\nconst detailRestore=window.mountDetailRestore(nav,data);" +
       "\nfunction render(){\n clearPreviews()",
   );
   source = patch(
@@ -118,7 +145,7 @@ export function galleryFiles(source) {
   source = patch(
     source,
     "   upload.hidden=!owner",
-    "   upload.hidden=!owner\n   previewPanel.hidden=!owner",
+    "   upload.hidden=!owner\n   previewPanel.hidden=!owner\n   detailRestore.hidden=!owner",
   );
   const files = manifest.map(({ id, sha, size, ext }) => [
     id,

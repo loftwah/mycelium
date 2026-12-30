@@ -19,16 +19,17 @@ async function fileMatches(url, bytes, expected, ref) {
   if (suffix) return (await sha256Hex(bytes)).startsWith(suffix[1]);
 
   if (!ref || ref[0] !== bytes.length) return false;
+  return (await gitObject(bytes)) === ref[1];
+}
+async function gitObject(bytes) {
   const header = new TextEncoder().encode("blob " + bytes.length + "\0");
   const object = new Uint8Array(header.length + bytes.length);
   object.set(header);
   object.set(bytes, header.length);
   const digest = await crypto.subtle.digest("SHA-1", object);
-  return (
-    Array.from(new Uint8Array(digest), (b) =>
-      b.toString(16).padStart(2, "0"),
-    ).join("") === ref[1]
-  );
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 function mountKit(piece, x, canonical, signal) {

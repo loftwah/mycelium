@@ -37,6 +37,8 @@ export function detail(source) {
         JSON.stringify(panel) +
         ";\n" +
         palette() +
+        read("images/restore.js") +
+        "\n" +
         read("images/controls.js") +
         "\n" +
         read("kit.js") +
@@ -46,7 +48,7 @@ export function detail(source) {
         read("share-gallery.ts") +
         "\n" +
         read("detail.js") +
-        "\nObject.assign(window,{mountArtworkDetail,disposeArtworkDetail:()=>releaseDetail?.()})",
+        "\nObject.assign(window,{mountDetailRestore,mountArtworkDetail,disposeArtworkDetail:()=>releaseDetail?.()})",
       loader: "ts",
     },
     write: false,

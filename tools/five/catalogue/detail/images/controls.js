@@ -2,7 +2,7 @@ import refs from "./images/refs.json";
 import { currentShareURL } from "./images/page-share-url.mjs";
 import { composerPageTitle } from "./images/title.mjs";
 
-function mountImages(piece, x, canonical, signal) {
+async function mountImages(piece, x, canonical, signal) {
   const more = node(piece, "details");
   more.innerHTML = `<summary>More sharing options</summary>
  <div class="piece-actions" data-gallery-image>
@@ -125,6 +125,35 @@ function mountImages(piece, x, canonical, signal) {
     enable();
     return;
   }
+  const notice = node(source, "p", "Checking the installed preview…");
+  notice.setAttribute("role", "status");
+  try {
+    let blob;
+    if (
+      x.sheetPreview === "./workshop-preview.jpg" &&
+      x.assetId === "it-kept-working"
+    ) {
+      const r = await fetch(x.sheetPreview, {
+        signal,
+        credentials: "same-origin",
+      });
+      if (!r.ok) throw Error();
+      blob = await r.blob();
+    } else if (!same && !x.live)
+      blob = await restoredPreview(x.assetId, signal);
+    if (blob) {
+      const verified = await check(blob);
+      if (signal.aborted) return;
+      enable(verified);
+      source.remove();
+      return;
+    }
+    notice.remove();
+  } catch {
+    notice.textContent =
+      "Could not verify the installed preview. Reopen the artwork to retry or choose the exact file.";
+  }
+  if (signal.aborted) return;
   const a = node(source, "a", "Download preview for cropping and sharing");
   Object.assign(a, { href: url, rel: "noopener noreferrer", target: "_blank" });
   const input = node(

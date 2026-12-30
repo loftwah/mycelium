@@ -1,3 +1,4 @@
+import { verifyDetails } from "./detail/images/test.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
@@ -87,6 +88,7 @@ assert.equal((await thumbnail()).status, 404);
 assert.equal((await list(member)).previews, "0".repeat(previewCount));
 assert.equal((await get()).status, 404);
 assert.equal((await put(1)).status, 404);
+await verifyDetails(process.argv[2],sql,owner,member);
 db.close();
 console.log(
   "PASS roles, invalid chunks, partial, repeat, corruption, recovery",

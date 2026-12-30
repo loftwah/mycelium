@@ -10,6 +10,13 @@ const rid = JSON.parse(
 async function run(engine, width) {
   const browser = await engine.launch();
   try {
+    const touch = engine === webkit && process.env.SHARE_TOUCH;
+    const activate = async (target) => {
+      await target.page().bringToFront();
+      await target.scrollIntoViewIfNeeded();
+      if (touch) await target.tap();
+      else await target.click();
+    };
     const { page, f } = await require(process.env.SHARE_HOST).open(
       browser,
       rid,
@@ -23,7 +30,7 @@ async function run(engine, width) {
     await f.selectOption("#scope", "files");
     const maestro = process.env.APP_COMPOSER;
     const { buildSync } = require("../../../legacy/node_modules/esbuild");
-    const ref = await browser.newPage();
+    const ref = await browser.newPage({ hasTouch: !!touch });
     const script = buildSync({
       entryPoints: [maestro + "/src/browser/colour-study.ts"],
       bundle: true,
@@ -89,17 +96,16 @@ async function run(engine, width) {
       const search = f.locator(".gallery-controls [name=art]");
       await search.fill(id);
       await search.press("Enter");
-      await f
-        .locator("#artwork-" + id + " [data-artwork-open]")
-        .first()
-        .click();
+      const tile = f.locator("#artwork-" + id + " [data-artwork-open]").first();
+      await activate(tile);
       const d = f.locator("dialog[aria-label='Artwork review']");
-      if (!x.full)
+      if (!x.full && !process.env.RESTORED_DETAILS)
         await d
           .locator("[data-preview-input]")
           .setInputFiles({ name: "preview", mimeType, buffer: bytes });
       const open = d.locator("[data-colours]");
-      await open.click();
+      await activate(open);
+      assert.equal(await d.locator("[data-preview-input]").count(), 0);
       const picker = dialog.locator("[data-picker]");
       await picker.waitFor({ state: "visible" });
       const revision = await dialog
@@ -128,7 +134,7 @@ async function run(engine, width) {
         "dialog overflow",
       );
       for (const root of [ref, dialog]) {
-        await root.locator("[data-swatch]").nth(3).click();
+        await activate(root.locator("[data-swatch]").nth(3));
         const c = root.locator("[data-picker]");
         await c.evaluate((el) => {
           const r = el.getBoundingClientRect();
@@ -142,7 +148,7 @@ async function run(engine, width) {
       }
       // Restore exactly the app's coordinates in the source page to remove rounding differences between layouts.
       const link = async () => {
-        await dialog.locator("[data-share-palette]").click();
+        await activate(dialog.locator("[data-share-palette]"));
         return f.evaluate(() => window.last);
       };
       const first = await link();
@@ -157,15 +163,15 @@ async function run(engine, width) {
         await upstream.startColourStudy(desk);
       }, first);
       for (const root of [ref, dialog]) {
-        await root.locator("[data-swatch]").nth(3).click();
+        await activate(root.locator("[data-swatch]").nth(3));
         const c = root.locator("[data-picker]");
         await c.press("ArrowRight");
         await c.press("Shift+ArrowUp");
-        await root.locator(".brief summary").click();
+        await activate(root.locator(".brief summary"));
         await root.locator("[data-goal]").fill("a poster for the weekend");
       }
       await match();
-      await dialog.locator("[data-copy]").click();
+      await activate(dialog.locator("[data-copy]"));
       assert.equal(
         await f.evaluate(() => window.last),
         await ref.locator("[data-brief]").inputValue(),
@@ -173,12 +179,12 @@ async function run(engine, width) {
       const edited = await link();
       assert.notEqual(first, edited);
       await f.evaluate(() => (window.reject = true));
-      await dialog.locator("[data-share-palette]").click();
+      await activate(dialog.locator("[data-share-palette]"));
       assert.equal(
         await dialog.locator("[data-link-fallback]").inputValue(),
         edited,
       );
-      await dialog.locator("[data-copy]").click();
+      await activate(dialog.locator("[data-copy]"));
       assert.equal(
         await dialog.locator("[data-copy-status]").textContent(),
         "Copy the selected brief.",
@@ -191,7 +197,7 @@ async function run(engine, width) {
         const download = async (p, root) => {
           await p.bringToFront();
           const pending = p.waitForEvent("download");
-          await root.locator(selector).click();
+          await activate(root.locator(selector));
           const file = await pending;
           assert.equal(file.suggestedFilename(), id + "-palette." + ext);
           return fs.readFileSync(await file.path());
@@ -201,9 +207,9 @@ async function run(engine, width) {
         assert(result.equals(expect), "different " + ext + " for " + id);
       }
       const restore = async (href) => {
-        await dialog.locator("[data-restore] summary").click();
+        await activate(dialog.locator("[data-restore] summary"));
         await dialog.locator("[data-restore-link]").fill(href);
-        await dialog.locator("[data-apply]").click();
+        await activate(dialog.locator("[data-apply]"));
         await picker.waitFor({ state: "visible" });
       };
       await restore(edited);
@@ -217,9 +223,9 @@ async function run(engine, width) {
         await dialog.locator("[data-status]").textContent(),
         /no longer matches/,
       );
-      await dialog.locator(".back").click();
+      await activate(dialog.locator(".back"));
       await dialog.waitFor({ state: "hidden" });
-      await d.locator("header button").first().click();
+      await activate(d.locator("header button").first());
       console.log(
         "PASS",
         engine.name(),

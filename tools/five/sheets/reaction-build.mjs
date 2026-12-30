@@ -2,6 +2,10 @@ import { join } from "node:path";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 export function buildReactions(backend, data) {
+  copyFileSync(
+    join(import.meta.dirname, "curation.mjs"),
+    join(backend, "curation.mjs"),
+  );
   const pairs = data
     .filter(
       (x) => !x.live && !x.hiddenFromGallery && !x.assetId.startsWith("live-"),
@@ -35,7 +39,7 @@ export function buildReactions(backend, data) {
       )
       .replace(
         "    loadShelf: method(",
-        "    readReactions:reactionMethod(false),\n    saveReaction:reactionMethod(true),\n    loadShelf: method(",
+        "    readCuration:curationMethod(false),\n    saveCuration:curationMethod(true),\n    readReactions:reactionMethod(false),\n    saveReaction:reactionMethod(true),\n    loadShelf: method(",
       ),
   );
 }

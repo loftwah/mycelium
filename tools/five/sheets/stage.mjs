@@ -105,18 +105,18 @@ export function sheets(source) {
 export function privateWall(source) {
   source = patch(source, "function reset(){after=", "function reset(){clearTimeout(timer);timer=null;after=");
   source = patch(source, " const page=galleryPage(rows,[],filters)", ` if(scope.value==='liked'&&!shelf)filters.liked=true
- const page=galleryPage(rows,[],filters,new Set([...votes].filter(([,v])=>v.liked).map(([id])=>id)))`);
+ const page=galleryPage(rows,teamEdits,filters,new Set([...votes].filter(([,v])=>v.liked).map(([id])=>id)))`);
   source = patch(source, " grid.append(tile)", " reactionRow(tile,x)\n grid.append(tile)");
   source = patch(source, " readout.textContent=page.total?", " voteControls()\n readout.textContent=filters.liked&&!page.total&&!filters.query?'No matches. Like a piece in the archive or clear your filters.':page.total?");
   source=patch(source,' function open(x){',' function open(x,expandFeedback=false){')
-  source=patch(source,'  show(review,x)\n  dlg.showModal();dlg.scrollTop=0','  show(review,x)\n  dlg.showModal();dlg.scrollTop=0\n  mountFeedback(review,x,expandFeedback)')
+  source=patch(source,'  show(review,x)\n  dlg.showModal();dlg.scrollTop=0','  show(review,x)\n  dlg.showModal();dlg.scrollTop=0\n  mountFeedback(review,x,expandFeedback);mountCuration(review,x)')
   const masonry = buildSync({stdin:{contents:read("upstream/masonry.ts"),loader:"ts"},write:false,target:"es2022"}).outputFiles[0].text;
   source = patch(source, "tile.removeAttribute('data-lead');", `tile.toggleAttribute('data-lead',!grid.childElementCount && !after && !shelf && !filters.liked && !filters.related && scope.value!=='live'
    && !q.value.trim() && !filters.project && !filters.category && filters.orientation==='any' && !filters.tag
    && ['featured','newest','random'].includes(filters.sort) && x.thumb && x.thumbnailSize?.width>x.thumbnailSize?.height);`);
   source = patch(source, " find('next').disabled", " renderEmpty(page,filters)\n layoutWall()\n updateView()\n find('next').disabled");
   source = patch(source, "   live.ready()", "   live.ready().then(readView)\n   loadVotes()");
-  source = patch(source, "function render(){", masonry+feedbackPanel()+read("reaction-controls.js")+read("view.js")+read("browse.js") + "function render(){");
+  source = patch(source, "function render(){", masonry+feedbackPanel()+read("reaction-controls.js")+read("curation.js")+read("view.js")+read("browse.js") + "function render(){");
   source = patch(source, " params.set('after',after)\n", " params.set('after',after)\n setRelated(params)\n if(shuffleSeed)params.set('seed',shuffleSeed)\n");
   source = patch(source, " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n", " const filters=artworkFilters(params),words=filters.query.toLowerCase().split(/\\s+/)\n shuffleSeed=filters.seed\n");
   source = patch(source, " form.onsubmit=e=>{e.preventDefault();reset()}\n", " form.onsubmit=e=>{\n  e.preventDefault()\n  clearTimeout(timer)\n  form.querySelector('.gallery-filter-menu')?.removeAttribute('open')\n  reset()\n }\n");

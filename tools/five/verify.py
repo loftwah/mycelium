@@ -122,6 +122,7 @@ for mode,digest in json.loads((reviews/'pins.json').read_bytes()).items():
 node(here/'boards','build.mjs',src,out/'sheets','sheets')
 node(here/'catalogue','test.mjs',out/'sheets/share/backend')
 node(here/'sheets','reaction-test.mjs',out/'sheets/share/backend')
+node(here/'sheets','curation-test.mjs',out/'sheets/share/backend')
 for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     result=json.loads((out/'sheets/share'/mode/'receipt.json').read_bytes())
     base=json.loads((out/'reviews/share'/mode/'receipt.json').read_bytes())
@@ -135,10 +136,10 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
     originals=json.loads((here/'campaigns/images.json').read_bytes())
     if len(originals)!=6:
         raise ValueError('Expected six original campaign images')
-    for method in ('readReactions','saveReaction'):
+    for method in ('readReactions','saveReaction','readCuration','saveCuration'):
         if not declaration['api']['methods'][method].get('hidden'):
             raise ValueError('Private artwork reactions must stay hidden')
-    base['api'].update(readReactions='read',saveReaction='write',archiveImages='read',archivePart='read',installArchivePart='write')
+    base['api'].update(readCuration='read',saveCuration='write',readReactions='read',saveReaction='write',archiveImages='read',archivePart='read',installArchivePart='write')
     base['backend']=json.loads((here/'catalogue/backend.json').read_bytes())[mode]
     base['assets']+=len(originals)+1  # Separate, revision-checked workshop preview
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(

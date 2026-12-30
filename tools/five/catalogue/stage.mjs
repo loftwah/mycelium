@@ -95,7 +95,7 @@ export function galleryFiles(source) {
     "const response=await fetch(source,{cache:'no-store',redirect:'error'})",
     "if(x.archiveFile)return archiveBlob(x);const response=await fetch(source,{cache:'no-store',redirect:'error'})",
   );
-  source = patch(source, "live.ready().then(readView)", "Promise.all([live.ready(),refreshArchive()]).then(readView)");
+  source = patch(source, "live.ready().then(readView)", "Promise.all([live.ready(),refreshArchive(),readTeam()]).then(readView)");
   const picker = read(join(root, "picker.js")).replace("/*variants*/", () =>
     JSON.stringify(
       variants.map(({ id, slot, sha, size, ext }) => ({

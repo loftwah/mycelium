@@ -1,3 +1,4 @@
+import { fullPhoto } from "./full-photo.mjs";
 import assert from "node:assert/strict";
 export async function postcards(call, member, agent, armed, data) {
   const visitor = {
@@ -21,6 +22,16 @@ export async function postcards(call, member, agent, armed, data) {
     consent: true,
     png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==",
   };
+  assert.equal(
+    (
+      await call(
+        "submitPostcard",
+        { ...send, author: "bad\u0000alias" },
+        visitor,
+      )
+    ).status,
+    400,
+  );
   await assert.rejects(
     call("submitPostcard", { ...send, consent: false }, visitor),
   );
@@ -71,6 +82,7 @@ export async function postcards(call, member, agent, armed, data) {
   assert.equal((await call("submitPostcard", send, visitor)).status, 404);
   assert.equal((await call("inviteGuests", invite)).status, 200);
   const stale = { ...send, invite: (await get()).invite };
+  await fullPhoto(call, member, visitor, agent, stale);
   return async () => {
     assert.equal((await call("guestPage", page)).status, 404);
     assert.equal((await call("saveProfile", data, visitor)).version, 1);

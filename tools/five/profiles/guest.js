@@ -1,3 +1,5 @@
+import { compose } from "./here-there/mount.js";
+import { upload, download } from "./postcard-client.mjs";
 import css from "./guest.css";
 const style = document.createElement("style");
 style.textContent = css;
@@ -37,10 +39,13 @@ export function guestbook(ui, handle, version) {
   }
   async function call(method, input) {
     const r = await window.profileMethod(method, input);
-    if (r.status !== 200) throw { friendly: r.error };
+    if (r.status !== 200) throw { friendly: r.error, status: r.status };
     return JSON.parse(r.data);
   }
+  let editor;
+  ui.panel.addEventListener("close", () => editor?.abort(), { once: true });
   async function load(message = "") {
+    editor?.abort();
     root.replaceChildren(
       note,
       button("Refresh", () => load()),
@@ -50,6 +55,13 @@ export function guestbook(ui, handle, version) {
       review,
       before,
     });
+    if (item?.photo) {
+      item.png = await download(call, item.photo, review, (i, total) => {
+        if (!ui.panel.open) throw { friendly: "Closed." };
+        note.textContent =
+          "Opening picture " + Math.floor((i * 100) / total) + "%";
+      });
+    }
     const nav = el("nav");
     nav.append(button("Refresh", () => load()));
     if (mine) {
@@ -157,7 +169,7 @@ export function guestbook(ui, handle, version) {
     const author = field("Display name (optional)", "text", 60);
     const caption = field("Message or photo description", "text", 160);
     caption.required = true;
-    const photo = field("Optional PNG · up to 9,000 bytes", "file");
+    const photo = field("Optional PNG · up to 1 MiB", "file");
     photo.accept = "image/png";
     const consent = field(
       "I have permission to share this with the profile owner and other members.",
@@ -172,34 +184,61 @@ export function guestbook(ui, handle, version) {
       ),
       send,
     );
+    const stop = el("button", "Cancel upload");
+    stop.type = "button";
+    stop.hidden = true;
+    form.append(stop);
     form.onsubmit = (e) => {
       e.preventDefault();
       run(async () => {
         const file = photo.files[0];
-        if (file && (!file.size || file.size > 9000))
-          throw { friendly: "Choose a PNG up to 9,000 bytes." };
         const payload = {
           author: author.value.trim(),
           caption: caption.value.trim(),
           handle,
           invite,
           consent: consent.checked,
-          png: "",
         };
         if (!payload.caption)
           throw { friendly: "Add a message or photo description." };
-        if (file)
-          payload.png = btoa(
-            String.fromCharCode(...new Uint8Array(await file.arrayBuffer())),
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        ui.panel.addEventListener("close", abort, { once: true });
+        stop.onclick = abort;
+        const controls = [author, caption, photo, consent, send];
+        controls.forEach((c) => (c.disabled = true));
+        try {
+          await upload(
+            call,
+            payload,
+            file,
+            controller.signal,
+            (n, total) => {
+              stop.hidden = false;
+              note.textContent =
+                "Sending picture " + Math.floor((n * 100) / total) + "%";
+            },
+            () => {
+              stop.hidden = true;
+              note.textContent = "Checking your postcard…";
+            },
           );
-        await call("submitPostcard", payload);
+        } finally {
+          ui.panel.removeEventListener("close", abort);
+          stop.hidden = true;
+          controls.forEach((c) => (c.disabled = false));
+        }
         form.reset();
         note.textContent =
           "Sent for review. Only the owner can feature your postcard.";
         note.scrollIntoView({ block: "nearest" });
       });
     };
-    root.append(form);
+    editor = new AbortController();
+    compose(root, call, handle, invite, editor.signal);
+    const extra = el("details");
+    extra.append(el("summary", "Send a finished PNG or a plain message"), form);
+    root.append(extra);
   }
   run(() => load());
 }

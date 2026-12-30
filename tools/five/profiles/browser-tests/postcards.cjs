@@ -85,11 +85,12 @@ const see = (p, text) =>
   await click(a, "Accept postcards");
   await see(a, "Members can send");
   const b = await open(webkit, "two", 390);
+  await b.getByText("Send a finished PNG or a plain message").click();
   await b.getByLabel("Display name (optional)", { exact: true }).fill("Rae");
   await b
     .getByLabel("Message or photo description")
     .fill("First light on the bay");
-  await b.locator(".lk-guest input[type=file]").setInputFiles({
+  await b.locator(".lk-guest details form input[type=file]").setInputFiles({
     name: "bay.png",
     mimeType: "image/png",
     buffer: Buffer.from(
@@ -115,11 +116,8 @@ const see = (p, text) =>
       "base64",
     ),
   });
-  await b.locator(".lk-guest input[type=checkbox]").check();
-  await b
-    .locator(".lk-guest button[type=submit],.lk-guest form button")
-    .first()
-    .click();
+  await b.locator(".lk-guest details form input[type=checkbox]").check();
+  await b.getByRole("button", { name: "Send for review" }).first().click();
   await see(b, "Sent for review");
   await click(a, "Review postcards");
   await click(a, "Approve");
@@ -129,7 +127,7 @@ const see = (p, text) =>
   await see(a, "featured ·");
   await click(b, "Refresh");
   await see(b, "First light on the bay");
-  await b.locator(".lk-guest img").evaluate((img) => img.decode());
+  await b.locator(".lk-guest article img").evaluate((img) => img.decode());
   for (const [p, n] of [
     [a, "review"],
     [b, "visitor"],
@@ -148,7 +146,7 @@ const see = (p, text) =>
   await see(a, "withdrawn ·");
   await click(b, "Refresh");
   await see(b, "No featured");
-  assert.equal(await b.locator(".lk-guest img").count(), 0);
+  assert.equal(await b.locator(".lk-guest article img").count(), 0);
   assert.deepEqual(errors, []);
   console.log("PASS withdrawn postcard gone after refresh, no browser errors");
 })()

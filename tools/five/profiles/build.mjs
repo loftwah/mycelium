@@ -20,6 +20,7 @@ for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(
  assert.equal(markup.split(anchor).length,2)
  writeFileSync(html,markup.replace(anchor,anchor+'<script type="module" src="./studio.js"></script>'))
  writeFileSync(join(bundle,'studio.js'),studio)
+ for(const file of ['herethere-art-v4-480.webp','space-latin-20261018.woff2','lucide-license.txt']) copyFileSync(join(here,'here-there',file),join(bundle,'brand',file))
  copyFileSync(join(here,'LICENSE'),join(bundle,'linkarooie-license.txt'))
  copyFileSync(join(here,'../../../launch-kit/brand/OFL-Space-Grotesk.txt'),join(bundle,'OFL-Space-Grotesk.txt'))
  copyFileSync(join(here,'../../../launch-kit/LICENSE'),join(bundle,'launch-kit-license.txt'))

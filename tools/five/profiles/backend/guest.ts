@@ -1,3 +1,13 @@
+import { encode, stride } from "./postcard-parts.mjs";
+import {
+  stage,
+  cancel,
+  read,
+  store,
+  photo,
+  assembled,
+  discard,
+} from "./postcard-transfer";
 // Member postcards belong to the profile owner, never to a reusable handle.
 // png.ts is the MIT Guestbook validator at a332a106a8193a1b7381c8c871d0c165e21f3199.
 import { sanitisePNG } from "./png.ts";
@@ -86,15 +96,33 @@ async function run(sql: any, caller: any, op: string, p: any) {
     );
     return ok({ state });
   }
+  if (op === "cancel") return discard(sql, me, p.transfer);
+  if (op === "photo") {
+    const chunk = photo(sql, me, p);
+    return chunk ? ok({ chunk }) : unavailable();
+  }
+  const upload = op === "finish" ? assembled(sql, me, p) : null;
+  if (op === "finish" && !upload)
+    return fail(
+      409,
+      "Upload incomplete or expired. Try sending the picture again.",
+    );
+  if (
+    (op === "finish" || op === "send") &&
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(p.caption + p.author)
+  )
+    return fail(400, "Write a short message using ordinary text.");
   let png = "";
-  if (op === "send" && p.png) {
+  if (upload || (op === "send" && p.png)) {
     try {
-      const bytes = Uint8Array.from(atob(p.png), (c) => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(upload ?? p.png), (c) =>
+        c.charCodeAt(0),
+      );
       const clean = await sanitisePNG(bytes);
-      png = btoa(String.fromCharCode(...clean.bytes));
-      if (png.length > 12000) throw Error();
+      png = encode(clean.bytes);
     } catch {
-      return fail(400, "Choose a valid PNG up to 9,000 bytes.");
+      if (upload) discard(sql, me, p.transfer);
+      return fail(400, "Choose a valid PNG up to 1 MiB.");
     }
   }
   // Resolve visibility after decoding. No asynchronous work between lookup and write.
@@ -133,7 +161,11 @@ async function run(sql: any, caller: any, op: string, p: any) {
       p.handle,
       profile.shownVersion,
     )?.invite;
-  if (op === "send") {
+  if (op === "send" || op === "finish" || op === "stage") {
+    if (op === "stage" && invite && invite === p.invite)
+      return store(sql, me, p);
+    if (op === "finish" && assembled(sql, me, p) !== upload)
+      return fail(409, "Upload cancelled or already submitted.");
     if (!invite || invite !== p.invite) return unavailable();
     if (
       first(
@@ -144,9 +176,10 @@ async function run(sql: any, caller: any, op: string, p: any) {
       ).n >= 5
     )
       return fail(429, "Wait for a review before sending another postcard.");
+    const postcardId = crypto.randomUUID();
     sql.exec(
       "INSERT INTO lk_postcards(id,owner,visitor,handle,author,caption,png,state,revision,history) VALUES(?,?,?,?,?,?,?,'pending',1,?)",
-      crypto.randomUUID(),
+      postcardId,
       owner,
       me,
       p.handle,
@@ -155,7 +188,8 @@ async function run(sql: any, caller: any, op: string, p: any) {
       png,
       JSON.stringify([["pending", now()]]),
     );
-    return ok({});
+    if (upload) discard(sql, me, p.transfer);
+    return ok({ id: postcardId, status: "pending" });
   }
   if (p.review && owner !== me) return unavailable();
   const result: any = { mine: owner === me, invite: invite || "" };
@@ -174,7 +208,24 @@ async function run(sql: any, caller: any, op: string, p: any) {
       p.handle,
       p.before,
     );
-    if (item) result.item = item;
+    if (item) {
+      if (item.png.length > stride) {
+        const ref = p.review
+          ? item
+          : first(
+              sql,
+              "SELECT id,revision FROM lk_postcards WHERE seq=?",
+              item.seq,
+            );
+        item.photo = {
+          id: ref.id,
+          revision: ref.revision,
+          total: Math.ceil(item.png.length / stride),
+        };
+        item.png = "";
+      }
+      result.item = item;
+    }
   }
   return ok(result);
 }
@@ -182,7 +233,7 @@ const method = (op: string, input: z.ZodType, description: string) =>
   defineAppMethod({
     description,
     hidden: true,
-    effect: op === "list" ? "read" : "write",
+    effect: op === "list" || op === "photo" ? "read" : "write",
     requires: [],
     input,
     output: z.strictObject({
@@ -194,6 +245,26 @@ const method = (op: string, input: z.ZodType, description: string) =>
       run(context.ctx.storage.sql, caller, op, input.parse(p)),
   });
 export const guestMethods = {
+  stagePostcard: method(
+    "stage",
+    stage.extend({ handle }),
+    "Transfer part of a member postcard.",
+  ),
+  cancelPostcard: method(
+    "cancel",
+    cancel,
+    "Remove your unfinished picture transfer.",
+  ),
+  finishPostcard: method(
+    "finish",
+    send.omit({ png: true }).extend({ transfer: id }),
+    "Check and submit a complete PNG for review.",
+  ),
+  postcardPhoto: method(
+    "photo",
+    read,
+    "Read a permitted part of a postcard image.",
+  ),
   guestPage: method(
     "list",
     list,

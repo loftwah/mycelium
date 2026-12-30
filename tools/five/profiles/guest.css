@@ -1,5 +1,5 @@
 .lk-guest {
-  max-width: 640px;
+  max-width: 1120px;
   margin: auto;
   padding: 20px;
   background: #f3f4f5;
@@ -104,3 +104,9 @@
   outline: 3px solid #ff6833;
   outline-offset: -3px;
 }
+
+.lk-guest button[hidden] {
+  display: none;
+}
+
+.lk-guest details summary {cursor:pointer; padding:16px 0;}

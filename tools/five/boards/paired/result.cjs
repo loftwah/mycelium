@@ -6,6 +6,11 @@ function change(source, before, after, count = 1) {
   return source.replaceAll(before, () => after);
 }
 exports.html = (s) => {
+  s = change(
+    s,
+    "<dialog data-share-dialog ",
+    '<dialog id="spin-share-dialog" data-share-dialog ',
+  );
   // The embedded page is an opaque origin. Following a download link
   // navigates the app frame instead of asking Oyster to save the JPEG.
   const anchor = s.match(/<a data-pack-save download[^>]*>.*?<\/a>/s)?.[0];
@@ -32,6 +37,28 @@ exports.html = (s) => {
   );
 };
 exports.sheet = (s) => {
+  s = change(
+    s,
+    "button.toggleAttribute('data-finished',session?.status==='completed')",
+    "button.toggleAttribute('data-finished',session?.status==='completed'||session?.status==='abandoned')",
+  );
+  s = change(
+    s,
+    "else button.setAttribute('aria-controls',sheet.id)",
+    "else button.setAttribute('aria-controls',session.status==='abandoned'?get('share-dialog').id:sheet.id)",
+  );
+  s = change(
+    s,
+    "if(playing||transferring||session?.status!=='completed')return",
+    `if(playing||transferring)return
+    if(session?.status==='abandoned'){
+      button.focus({preventScroll:true})
+      sharing.open({session,link:{slots,code:session.commitment},isDraft:false,
+        question:session.config.question,entries:session.config.entries})
+      return
+    }
+    if(session?.status!=='completed')return`,
+  );
   s = change(
     s,
     "<section><small>02 &nbsp; KEEP OR REVISIT</small>",
@@ -79,13 +106,13 @@ exports.dialog = (s) => {
   s = change(
     s,
     "const slots = new URL(link).searchParams.get('display') === 'slots';",
-    `const slots = completed ? link.slots : new URL(link).searchParams.get('display') === 'slots';
-    get('discord').hidden=completed;
-    get('copy-link').hidden=completed;
-    get('copy-link').disabled=completed;
+    `const slots = !isDraft ? link.slots : new URL(link).searchParams.get('display') === 'slots';
+    get('discord').hidden=!isDraft;
+    get('copy-link').hidden=!isDraft;
+    get('copy-link').disabled=!isDraft;
     get('share-caption').value='';
     alt='';
-    if(completed){
+    if(!isDraft){
       for(const name of ['facebook','x']){
         get(name).hidden=true;
         get(name).removeAttribute('href');
@@ -96,9 +123,24 @@ exports.dialog = (s) => {
   s = change(
     s,
     "get('native-share').hidden = typeof navigator.share !== 'function';",
-    "get('native-share').hidden = completed || typeof navigator.share !== 'function';",
+    "get('native-share').hidden = !isDraft || typeof navigator.share !== 'function';",
   );
-  s = change(s, "url.value = link;", "url.value = completed ? '' : link;");
+  s = change(s, "url.value = link;", "url.value = isDraft ? link : '';");
+  s = change(
+    s,
+    "'Friends can return to this link to see each recorded result.'",
+    "'This draw stopped without a winner. The record includes every choice, the seed and any recorded spins. Send the file to someone who can open it in Spin. The QR only shows the draw code.'",
+  );
+  s = change(
+    s,
+    "'Scan to see this draw.'",
+    "'Scan to compare the draw code with the saved record.'",
+  );
+  s = change(
+    s,
+    "'Can’t make a QR code for this link. Copy the link to send all the choices.'",
+    "current.isDraft ? 'Can’t make a QR code for this link. Copy the link to send all the choices.' : 'Couldn’t make the QR code. Download the draw record instead.'",
+  );
   s = change(s, "const pack=lookupPack(", "const pack=isDraft && lookupPack(");
   s = change(
     s,

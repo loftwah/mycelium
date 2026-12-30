@@ -50,6 +50,127 @@ async function run() {
         value: { writeText: async (t) => (window.copied = t) },
       }),
     );
+    if (["stop", "stop-round", "reopen-stop"].includes(operation)) {
+      const reopen = operation === "reopen-stop";
+      let code, previous;
+      if (reopen) {
+        previous = JSON.parse(fs.readFileSync(prefix + "-stopped.json"));
+        code = previous.commitment;
+        await f.setInputFiles("#local-open", prefix + "-stopped.json");
+      } else {
+        await click("quick-preset=game");
+        await f.selectOption("[name=bestOf]", "3");
+        await click("share");
+        await click("lock-wheel");
+        await f.waitForSelector("[data-draw]:visible:enabled");
+        code = await f.textContent("[data-commitment]");
+        if (operation === "stop-round") {
+          await click("draw");
+          await f.waitForSelector("[data-draw]:visible:enabled");
+        }
+        if (!(await f.isVisible("[data-abandon]")))
+          await click("session-heading");
+        for (const accept of [false, true]) {
+          const prompt = page.waitForEvent("dialog").then(async (d) => {
+            const message = d.message();
+            if (accept) await d.accept();
+            else await d.dismiss();
+            return message;
+          });
+          await click("abandon");
+          assert.match(await prompt, /Abandon this session/);
+          if (!accept) {
+            assert(await f.isVisible("[data-draw]"));
+            assert.equal(await f.textContent("[data-commitment]"), code);
+          }
+        }
+      }
+      await f.waitForFunction(
+        () =>
+          document.querySelector("[data-result]").textContent.trim() ===
+          "This spin was stopped",
+      );
+      assert.equal(await f.textContent("[data-commitment]"), code);
+      assert.equal(
+        await f.getAttribute("[data-share]", "aria-controls"),
+        "spin-share-dialog",
+      );
+      assert(!(await f.isVisible("[data-draw]")));
+      await click("share");
+      await f.waitForSelector("[data-share-dialog][open]");
+      assert.equal(await f.innerText("[data-share-title]"), "Share draw");
+      assert.match(
+        await f.innerText("[data-share-description]"),
+        /without a winner/,
+      );
+      for (const key of [
+        "copy-link",
+        "native-share",
+        "x",
+        "facebook",
+        "discord",
+        "story",
+        "share-more",
+        "replay-video",
+        "share-url",
+        "share-social",
+        "pack-save",
+        "challenge",
+      ]) {
+        assert(!(await f.isVisible("[data-" + key + "]")), key);
+      }
+      assert.equal(await f.inputValue("[data-share-url]"), "");
+      await click("show-qr");
+      assert.match(
+        await f.innerText("[data-room-instruction]"),
+        /compare the draw code/,
+      );
+      const png = PNG.sync.read(fs.readFileSync(await download("save-qr")));
+      assert.equal(
+        jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,
+        code,
+      );
+      await click("show-qr");
+      const result = JSON.parse(
+        fs.readFileSync(
+          await download(
+            "abandoned-receipt",
+            reopen ? "-reopened.json" : "-stopped.json",
+          ),
+        ),
+      );
+      assert.equal(result.status, "abandoned");
+      assert.equal(result.commitment, code);
+      assert.equal(result.config.bestOf, 3);
+      assert(!("owner" in result));
+      assert(
+        await (
+          await import("../../spin/upstream/src/lib/spin-protocol.mjs")
+        ).verifySpin(result),
+      );
+      const { inspectRecord } = await import(
+        process.env.APP_COMPOSER + "/src/lib/spin-record.mjs"
+      );
+      const checked = await inspectRecord(
+        new Blob([JSON.stringify(result)]),
+        code,
+      );
+      assert.equal(checked.state, "matched");
+      assert.deepEqual(checked.record, result);
+      if (reopen) assert.deepEqual(result, previous);
+      else assert.equal(result.rounds.length, operation === "stop" ? 0 : 1);
+      await page.keyboard.press("Escape");
+      await f.waitForSelector("[data-share-dialog]", { state: "hidden" });
+      assert(!(await f.isVisible("[data-draw]")));
+      console.log(
+        "PASS",
+        engine,
+        operation,
+        result.rounds.length,
+        "rounds, verified stopped record and QR",
+      );
+      return;
+    }
     if (operation === "covers") {
       const { createHash } = require("node:crypto");
       const pins = require("./invitations.json");

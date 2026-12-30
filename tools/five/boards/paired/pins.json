@@ -1,7 +1,7 @@
 {
   "spin": {
-    "legacy": "sha256:df4af1ad013f904db2f6abfb0f1f5bbf8bc8ae3cacb54f8a657cda5a6f10a482",
-    "modern": "sha256:d283adec71b2d58719c8b69efedd45a339b750b904d64dbf43d3610fb3c26f99"
+    "legacy": "sha256:61fb9d47164af5e746a68617f8ecf7aee939edcbf797d7f4c61fe3bd1498d335",
+    "modern": "sha256:e9508bf8b15ecc10083fed007f7df917c0e3b423890d951bc34ff7b5e251c88a"
   },
   "share": {
     "legacy": "sha256:104d581a1e3b3ff9433e9b8f8019715865fc9b926c440662659f9a2c75188ec7",

@@ -44,6 +44,10 @@ node boards/paired/covers.cjs "$RECEIPT"
 
 The tests check an edited invitation in a fresh public browser session, read the QR pixels from the dialog and PNG, and exercise the clipboard fallback. Only fictional inputs are used. Native sharing, physical camera scans, live result links and managed Team behaviour remain open in [#36](https://github.com/loftwah/mycelium/issues/36).
 
+## Stopped draws
+
+After **Abandon session**, choose **Share draw** and **Download draw record**. The record includes the seed, every choice and the history up to the stop. To check it, choose **Open result** in Spin. Compare the saved code with the code from before the draw. The stopped draw has no winner and cannot continue. A QR scan shows the code only.
+
 ## Finished results
 
 The first sheet shares only the winner. **Posters, video and captions** opens the Maestro media controls. Check the names before sending a poster or a video. They can show every choice. The draw record contains the entire play history.
@@ -62,8 +66,12 @@ do
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine"
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-clip" video
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-invite" covers
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-empty" stop
+  node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-partial" stop-round
   node boards/paired/result-test.cjs "$RECEIPT" "$engine" "$OUTPUT/$engine-motion" motion
 done
+node boards/paired/result-test.cjs "$RECEIPT" chromium "$OUTPUT/webkit-partial" reopen-stop
+node boards/paired/result-test.cjs "$RECEIPT" webkit "$OUTPUT/chromium-empty" reopen-stop
 node boards/paired/result-test.cjs "$RECEIPT" chromium "$OUTPUT/webkit" receive
 node boards/paired/result-test.cjs "$RECEIPT" webkit "$OUTPUT/chromium" receive
 ```

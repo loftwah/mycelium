@@ -6,12 +6,18 @@ import {
 import objects from "./objects.json";
 
 async function originalMatches(x, bytes) {
-  if (x.original.sha256) return (await sha256Hex(bytes)) === x.original.sha256;
-  const suffix = new URL(x.original.url).pathname.match(
-    /-([0-9a-f]{16})\.\w+$/,
+  return fileMatches(
+    x.original.url,
+    bytes,
+    x.original.sha256,
+    objects[x.assetId],
   );
+}
+async function fileMatches(url, bytes, expected, ref) {
+  if (expected) return (await sha256Hex(bytes)) === expected;
+  const suffix = new URL(url).pathname.match(/-([0-9a-f]{16})\.\w+$/);
   if (suffix) return (await sha256Hex(bytes)).startsWith(suffix[1]);
-  const ref = objects[x.assetId];
+
   if (!ref || ref[0] !== bytes.length) return false;
   const header = new TextEncoder().encode("blob " + bytes.length + "\0");
   const object = new Uint8Array(header.length + bytes.length);
@@ -102,7 +108,8 @@ function mountKit(piece, x, canonical, signal) {
       if (!res.ok) throw Error();
       blob = await res.blob();
     }
-    if (!blob && x.archiveFile) blob = await window.readInstalledArtwork(x, signal);
+    if (!blob && x.archiveFile)
+      blob = await window.readInstalledArtwork(x, signal);
     if (!blob || !blob.size || blob.size > 7 * 1024 * 1024)
       throw new KitProblem("Choose an original file up to 7 MiB.");
     const bytes = new Uint8Array(await blob.arrayBuffer());

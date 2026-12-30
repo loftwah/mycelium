@@ -96,7 +96,7 @@ async function run(engine, width) {
       const external = !x.original.sha256;
       assert.equal(await button.isDisabled(), external);
       if (external) {
-        const picker = d.locator("input[type=file]");
+        const picker = d.locator("input[type=file]:not([data-preview-input])");
         await picker.setInputFiles({
           name: "wrong.png",
           mimeType: "image/png",

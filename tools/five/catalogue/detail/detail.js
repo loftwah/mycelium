@@ -111,6 +111,7 @@ function mountArtworkDetail(x) {
   sync();
   const controller = new AbortController();
   mountKit(piece, x, canonical, controller.signal);
+  mountImages(piece, x, canonical, controller.signal);
   mountCopyActions(piece);
   mountShareFocus(piece);
   // Isolate the original focus styles from the review dialog's compact controls.

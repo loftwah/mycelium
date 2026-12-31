@@ -1,5 +1,11 @@
 # Mycelium
 
+## Inkcap saved-file limit
+
+[Download Inkcap-review.zip](https://raw.githubusercontent.com/loftwah/mycelium/main/Inkcap-review.zip) · [Read the patch](inkcap-review/inkcap.patch) · [Run the tests](inkcap-review/README.md) · [SHA-256](Inkcap-review.zip.sha256)
+
+Inkcap refused a 129th saved file even after earlier files had synced to Git. This proposed patch lets a member explicitly free one saved slot after checking the file still matches Git. The limit stays at 128. The tests use a local editor, SQLite and simulated Git and member sessions. The patch has not been applied to the hosted Team.
+
 [What must ship](tools/coverage/README.md) · [Full product issues](https://github.com/loftwah/mycelium/issues/5) · [Missing app check](https://github.com/loftwah/mycelium/issues/43) · [Managed Team demonstration](https://github.com/loftwah/mycelium/issues/41)
 
 Private working source for [the independent Maestro programme](https://github.com/loftwah/app-composer/issues/997). Open Spin Draw for a speaking order or try Cut Clock to see whether three cuts land on the beat.

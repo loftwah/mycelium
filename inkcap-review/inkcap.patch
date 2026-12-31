@@ -1,0 +1,324 @@
+diff --git a/src/InkcapRepositoryApp.tsx b/src/InkcapRepositoryApp.tsx
+index 70078f6..36a444f 100644
+--- a/src/InkcapRepositoryApp.tsx
++++ b/src/InkcapRepositoryApp.tsx
+@@ -70,6 +70,12 @@ export function InkcapRepositoryApp({
+   onReady?: (handle: InkcapEditorHandle) => void;
+ }) {
+   const client = useQueryClient();
++  const [slot, setSlot] = useState<{
++    tab: number;
++    path: string;
++    revision: number;
++  }>();
++  const [slotNote, setSlotNote] = useState("");
+   const [historyOpen, setHistoryOpen] = useState(false);
+   const [rebuilding, setRebuilding] = useState(0);
+   const [states, setStates] = useState(new Map<string, FileSaveResult>());
+@@ -224,6 +230,42 @@ export function InkcapRepositoryApp({
+           : state?.kind === "failed"
+             ? `Sync failed · ${needsNewSave(state) ? "Save again" : "Retry"}`
+             : undefined;
++  async function releaseSlot() {
++    setSlot(undefined);
++    if (
++      !slot ||
++      !active ||
++      active.connection !== selected ||
++      active.tabKey !== slot.tab ||
++      active.path !== slot.path ||
++      state?.kind !== "synced" ||
++      state.revision !== slot.revision
++    )
++      return;
++    const clean = () =>
++      !active.target.dirty &&
++      !active.target.saving &&
++      !active.target.closed &&
++      active.path === slot.path;
++    try {
++      const result = await selected.source.releaseSlot(
++        slot.path,
++        slot.revision,
++        lifetime.current.signal,
++        clean,
++      );
++      setSlotNote(
++        result === "discarded"
++          ? "Freed one saved slot. Your file stays in Git."
++          : "This saved slot was already free.",
++      );
++    } catch {
++      if (!lifetime.current.signal.aborted)
++        setSlotNote(
++          "Could not confirm a free slot. Reopen the file and check sync.",
++        );
++    }
++  }
+   async function retrySync() {
+     if (!active?.connection?.source) return;
+     const provider = sources.current.get(
+@@ -289,6 +331,25 @@ export function InkcapRepositoryApp({
+         <span className="inkcap-repository-name">
+           <GitBranch aria-hidden="true" /> {repository} · {initialBranch}
+         </span>
++        {active &&
++          active.connection === selected &&
++          state?.kind === "synced" && (
++            <Button
++              size="sm"
++              variant="outline"
++              disabled={active.target.dirty || active.target.saving}
++              onClick={() => {
++                setSlotNote("");
++                setSlot({
++                  tab: active.tabKey,
++                  path: active.path,
++                  revision: state.revision,
++                });
++              }}
++            >
++              Free saved slot…
++            </Button>
++          )}
+         <Button
+           size="sm"
+           variant="outline"
+@@ -303,6 +364,30 @@ export function InkcapRepositoryApp({
+           History
+         </Button>
+       </div>
++      {slotNote && <div role="status">{slotNote}</div>}
++      <Dialog
++        open={
++          !!slot && slot.tab === active?.tabKey && slot.path === active?.path
++        }
++        onOpenChange={(open) => {
++          if (!open) setSlot(undefined);
++        }}
++      >
++        <DialogContent>
++          <DialogHeader>
++            <DialogTitle>Free one saved slot?</DialogTitle>
++            <DialogDescription style={{ overflowWrap: "anywhere" }}>
++              Remove your saved copy of {slot?.path} from Bonsai only if its
++              text matches Git. The file stays on {repository} · {initialBranch}
++              .
++            </DialogDescription>
++          </DialogHeader>
++          <Button variant="outline" onClick={() => setSlot(undefined)}>
++            Cancel
++          </Button>
++          <Button onClick={() => void releaseSlot()}>Free saved slot</Button>
++        </DialogContent>
++      </Dialog>
+       {snapshot.data?.truncated && (
+         <Alert tone="info" title="Only the indexed files are shown" />
+       )}
+diff --git a/src/bonsai-file-source.ts b/src/bonsai-file-source.ts
+index 1217d64..703c262 100644
+--- a/src/bonsai-file-source.ts
++++ b/src/bonsai-file-source.ts
+@@ -89,6 +89,12 @@ export function bonsaiFileSource({
+   onSaved: () => void;
+   onSaveState: (path: string, result: FileSaveResult | null) => void;
+ }): InkcapFileSource & {
++  releaseSlot(
++    path: string,
++    revision: number,
++    signal: AbortSignal,
++    clean: () => boolean,
++  ): Promise<"discarded" | "not_found">;
+   retry(path: string, signal: AbortSignal): Promise<void>;
+   refreshPending(signal: AbortSignal): Promise<void>;
+   readCommitted(path: string, signal: AbortSignal): Promise<CurrentText>;
+@@ -294,7 +300,18 @@ export function bonsaiFileSource({
+       text,
+       revision: baseline.version,
+     });
+-    const result = fileSaveResult.parse(await request("files.save", input));
++    const result = fileSaveResult.parse(
++      await request("files.save", input).catch((cause: unknown) => {
++        // Bonsai currently uses the generic invalid refusal for this limit.
++        // Never display raw transport text or relabel other invalid requests.
++        if (
++          cause instanceof Error &&
++          cause.message === "Discard a saved file before adding another."
++        )
++          throw new FileSaveRefused("slots-full");
++        throw cause;
++      }),
++    );
+     if (result.kind === "refused") throw new FileSaveRefused(result.reason);
+     // Someone else's new file is not a conflict in a file this person has open.
+     if (result.kind === "conflict" && creating) return "conflict";
+@@ -345,6 +362,42 @@ export function bonsaiFileSource({
+       const saved = await saveOver(asBaseline(file), path, text, signal, true);
+       return saved === "conflict" ? "exists" : "created";
+     },
++    // Only an explicit action on a clean, committed file may release its slot.
++    // Keep the private revision baseline so a subsequent edit still uses CAS.
++    async releaseSlot(path, revision, signal, clean) {
++      const baseline = baselines.get(path);
++      if (!baseline || baseline.version !== revision || !clean())
++        throw new Error("Reopen this file and check its saved revision.");
++      const file = await read(path, signal);
++      if (
++        file.version !== revision ||
++        file.pending ||
++        file.blob === null ||
++        file.path !== path ||
++        file.text !== baseline.contents ||
++        baselines.get(path) !== baseline ||
++        !clean()
++      )
++        throw new Error("The file changed or still needs to sync.");
++      const input = fileDiscardInput.parse({
++        repo: repository,
++        branch,
++        path,
++        revision,
++      });
++      const result = fileDiscardResult.parse(
++        await request("files.discard", input),
++      );
++      signal.throwIfAborted();
++      if (result.kind === "conflict")
++        throw new Error("A newer save is using this slot.");
++      if (baselines.get(path) === baseline && clean()) {
++        pendingSyncs.delete(path);
++        syncAttempts.delete(path);
++        onSaveState(path, null);
++      }
++      return result.kind;
++    },
+     retry: sync,
+     async refreshPending(signal) {
+       // The existing repository refresh also observes private saves. A Git head
+diff --git a/src/file-source.ts b/src/file-source.ts
+index e52118e..baf7f52 100644
+--- a/src/file-source.ts
++++ b/src/file-source.ts
+@@ -7,6 +7,8 @@ import type { OpenTarget } from "./read-for-open.js";
+ export const repositoryFileLimitLabel = `${String(repositoryFileByteLimit / 1024)} KB`;
+ 
+ const fileSaveRefusals = {
++  "slots-full":
++    "Your saved slots are full. Open a synced file and choose Free saved slot, then try saving again.",
+   "not-source-writer": "You need write access to this repository.",
+   "background-unavailable": "Bonsai can't save files here right now.",
+   "too-large": `Bonsai saves files up to ${repositoryFileLimitLabel} from the editor, and this one is larger. Shorten it, or choose More, then Download a copy.`,
+diff --git a/test/release-slot.test.ts b/test/release-slot.test.ts
+new file mode 100644
+index 0000000..4e8b517
+--- /dev/null
++++ b/test/release-slot.test.ts
+@@ -0,0 +1,108 @@
++import { expect, test } from "vitest";
++import {
++  bonsaiFileSource,
++  type BonsaiTransport,
++} from "../src/bonsai-file-source.js";
++
++const fixture = {
++  path: "poster.txt",
++  ref: "main",
++  blob: "a".repeat(40),
++  commit: "b".repeat(40),
++  text: "poster",
++  size: 6,
++  binary: false,
++  version: 7,
++};
++const signal = new AbortController().signal;
++const clean = () => true;
++async function setup(request: BonsaiTransport) {
++  const source = bonsaiFileSource({
++    request,
++    repository: "example",
++    branch: "main",
++    onSaved() {},
++    onSaveState() {},
++  });
++  await source.read(fixture.path, signal);
++  return source;
++}
++
++test.each(["discarded", "not_found"] as const)(
++  "explicit release returns %s",
++  async (kind) => {
++    const calls: string[] = [];
++    const source = await setup(async (method, input) => {
++      calls.push(method);
++      if (method === "files.read") return fixture;
++      expect(input).toEqual({
++        repo: "example",
++        branch: "main",
++        path: fixture.path,
++        revision: 7,
++      });
++      return { kind };
++    });
++    expect(calls).toEqual(["files.read"]);
++    expect(await source.releaseSlot(fixture.path, 7, signal, clean)).toBe(kind);
++    expect(calls).toEqual(["files.read", "files.read", "files.discard"]);
++  },
++);
++
++test.each([
++  { version: 8 },
++  { path: "other" },
++  { text: "new" },
++  { blob: null },
++  { binary: true },
++  { text: null },
++  { version: null },
++  ...["pending", "failed", "conflict"].map((state) => ({
++    pending: { revision: 7, text: fixture.text, state },
++  })),
++])("no discard when Git or saved state differs %o", async (change) => {
++  const calls: string[] = [];
++  const source = await setup(async (method) => {
++    calls.push(method);
++    return calls.length === 1 ? fixture : { ...fixture, ...change };
++  });
++  await expect(
++    source.releaseSlot(fixture.path, 7, signal, clean),
++  ).rejects.toThrow();
++  expect(calls).toEqual(["files.read", "files.read"]);
++});
++
++test("do not release if editing starts during the read", async () => {
++  let reads = 0;
++  const source = await setup(async (method) => {
++    expect(method).toBe("files.read");
++    reads++;
++    return fixture;
++  });
++  await expect(
++    source.releaseSlot(fixture.path, 7, signal, () => reads < 2),
++  ).rejects.toThrow();
++  expect(reads).toBe(2);
++});
++
++test("a newer private revision wins a race", async () => {
++  const source = await setup(async (method) =>
++    method === "files.read" ? fixture : { kind: "conflict", revision: 8 },
++  );
++  await expect(
++    source.releaseSlot(fixture.path, 7, signal, clean),
++  ).rejects.toThrow(/newer save/);
++});
++
++test.each([
++  ["Discard a saved file before adding another.", "Your saved slots are full."],
++  ["Invalid path", "Invalid path"],
++])("only translate the known quota refusal %s", async (message, expected) => {
++  const source = await setup(async (method) => {
++    if (method === "files.save") throw new Error(message);
++    return fixture;
++  });
++  await expect(
++    source.replace(fixture.path, "changed", fixture.text, signal),
++  ).rejects.toThrow(expected);
++});

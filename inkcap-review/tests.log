@@ -1,0 +1,25 @@
+
+ RUN  v4.1.11 local fixture
+
+ ✓ test/release-slot.test.ts > explicit release returns discarded 2ms
+ ✓ test/release-slot.test.ts > explicit release returns not_found 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { version: 8 } 1ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { path: 'other' } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { text: 'new' } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { blob: null } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { binary: true } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { text: null } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { version: null } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { pending: { revision: 7, text: 'poster', state: 'pending' } } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { pending: { revision: 7, text: 'poster', state: 'failed' } } 0ms
+ ✓ test/release-slot.test.ts > no discard when Git or saved state differs { pending: { revision: 7, text: 'poster', state: 'conflict' } } 0ms
+ ✓ test/release-slot.test.ts > do not release if editing starts during the read 0ms
+ ✓ test/release-slot.test.ts > a newer private revision wins a race 0ms
+ ✓ test/release-slot.test.ts > only translate the known quota refusal Discard a saved file before adding another. 0ms
+ ✓ test/release-slot.test.ts > only translate the known quota refusal Invalid path 0ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  23:00:42
+   Duration  124ms (transform 19ms, setup 0ms, import 56ms, tests 5ms, environment 0ms)
+

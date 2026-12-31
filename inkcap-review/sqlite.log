@@ -1,0 +1,13 @@
+
+ RUN  v4.1.11 local fixture
+
+stdout | integration.test.ts > 128 committed files, blocked save, explicit release and successful retry
+128 synced rows blocked 129. Released one copy and retried 129. Revision retained. 130 blocked. Other member unchanged.
+
+ ✓ integration.test.ts > 128 committed files, blocked save, explicit release and successful retry 64ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  23:00:42
+   Duration  241ms (transform 24ms, setup 0ms, import 120ms, tests 64ms, environment 0ms)
+

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Weekend releases · Local rehearsal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:clamp(1rem,4vw,3rem);max-width:62rem;color:#182c27;background:#f5f3ea;font:1rem/1.5 system-ui}
+header{border-top:5px solid #12624c}
+h1{font: bold clamp(2rem,5vw,3.6rem)/1.1 Georgia;margin:.3em 0}
+h2,p{margin:.5rem 0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.8rem;align-items:end;margin:1.5rem 0}
+input,select,button{font:inherit;min-height:48px;color:inherit;padding:.6rem;border:1px solid #51635d;border-radius:5px;background:white}
+input,select{width:100%;display:block}
+button{color:white;background:#135841;cursor:pointer}
+:focus-visible{outline:3px solid #9e3800;outline-offset:3px}
+ul{padding:0;list-style:none}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;justify-content:space-between;padding:1rem 0;border-top:1px solid #a7b6aa}
+strong{display:block;font-size:1.2rem}
+aside{background:#fce2b0;padding:1rem;margin:1.2rem 0}
+</style>
+<header><p>Local rehearsal · Fictional releases</p><h1>Find a release</h1>
+<p>Seven releases share the title Draw 1. Two makers use the name Finch. Check the maker number and version before opening a copy.</p></header>
+<main>
+<form id="filters">
+<label>Exact title<input name="title" value="Draw 1" type="search"></label>
+<label>Maker number<input name="maker" inputmode="numeric" pattern="[0-9]*"></label>
+<label>Category<select name="tag"><option value="">All categories</option><option>games</option><option>studio</option><option>education</option><option>music</option><option>writing</option></select></label>
+<label>Reader version<select name="reader"><option value="2">2</option><option value="1">1</option></select></label>
+<label>Compatibility<select name="compat"><option value="">Show all</option><option value="yes">Compatible only</option></select></label>
+<button>Search</button>
+</form>
+<p role="status" id="count"></p>
+<aside id="notice" hidden tabindex="-1"><h2 id="decision"></h2><p id="detail"></p>
+<button type="button" id="retry">Retry with reader 2</button></aside>
+<ul id="list" aria-label="Matching releases"></ul>
+<button type="button" id="more">More releases</button>
+</main>
+<script>
+const rows = /*RELEASES*/[]
+const el = id => document.getElementById(id)
+const form = el('filters')
+const maker = id => [1,66].includes(id) ? 'Finch #' + id : 'Maker #' + id
+let selected, matches, offset
+function openCopy(row) {
+  selected = row
+  const [id,title,author,tag,v] = row
+  const denied = Number(form.elements.reader.value) < v
+  el('decision').textContent = denied ? 'Reader update needed' : 'Copy opened'
+  el('detail').textContent = title + ' · ' + maker(author) + ' · v' + v + ' · release ' + id +
+    (denied ? ' needs reader 2. Your existing copy is safe.' : ' is open in this rehearsal. Nothing was installed.')
+  el('retry').hidden = !denied
+  el('notice').hidden = false
+  el('notice').focus()
+}
+el('retry').onclick = () => {
+  form.elements.reader.value = '2'
+  openCopy(selected)
+}
+function showPage() {
+  let first
+  for (const row of matches.slice(offset,offset+25)) {
+    const [id,title,author,tag,v,parent,origin] = row
+    const item = document.createElement('li')
+    const info = document.createElement('div')
+    const heading = document.createElement('strong')
+    heading.textContent = title + ' · ' + maker(author)
+    info.append(heading, 'v' + v + ' · ' + tag + ' · release ' + id + (parent ? ' · from #' + parent + ' v' + origin : ''))
+    const action = document.createElement('button')
+    action.textContent = 'Open copy'
+    action.setAttribute('aria-label', 'Open copy of ' + title + ' by ' + maker(author) + ' v' + v)
+    action.onclick = () => openCopy(row)
+    first ??= action
+    item.append(info, action)
+    el('list').append(item)
+  }
+  if (offset) first?.focus()
+  offset = el('list').childElementCount
+  el('more').hidden = offset >= matches.length
+  el('count').textContent = matches.length ? offset + ' of ' + matches.length + ' matches' : 'No matches. Clear a filter and search again.'
+}
+function search() {
+  const data = new FormData(form)
+  const title = data.get('title').trim().toLowerCase()
+  matches = rows.filter(([id,t,a,g,v]) => (!title || t.toLowerCase() === title) &&
+    (!data.get("compat") || v <= Number(data.get("reader"))) &&
+    (!data.get('maker') || String(a) === data.get('maker')) && (!data.get('tag') || g === data.get('tag')))
+  el('list').replaceChildren()
+  el('notice').hidden = true
+  offset = 0
+  showPage()
+}
+el('more').onclick = showPage
+form.onsubmit = e => { e.preventDefault(); search() }
+search()
+</script>
+</html>

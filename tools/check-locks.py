@@ -25,6 +25,15 @@ def check(path, legacy=False):
                     if key.split('node_modules/')[-1] == name}
         if versions != {version}:
             raise ValueError(f'{path} needs review for {name}: {versions}')
+    # Lockfiles record the resolved tree but omit npm's override policy.
+    # Check both so a removed override cannot silently change the next install.
+    if not legacy:
+        manifest = read(Path(path).with_name('package.json'))
+        overrides = manifest.get('overrides', {})
+        if (manifest['dependencies'].get('zod') != expected['zod']
+                or overrides.get('zod') != '$zod'
+                or overrides.get('postcss-selector-parser') != expected['postcss-selector-parser']):
+            raise ValueError(f'{path} needs review of the SDK overrides')
     if 'htmlparser2' in packages['']['dependencies']:
         for name, data in read('package-lock.json')['packages'].items():
             if name and packages[name]['integrity'] != data['integrity']:

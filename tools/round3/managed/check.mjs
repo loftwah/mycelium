@@ -33,6 +33,23 @@ assert.ok(text("link-check.txt").trimEnd().endsWith(
   ["No markup warnings", ...compareChecks(inspect(before), fixed)].join("\n")
 ));
 
+// The current public title, description and path are visible in both outputs.
+// The comparison must not copy old values or reveal hidden image details.
+const replacement = inspect([
+  "<title>Public event</title>",
+  '<meta name="description" content="Public description">',
+  '<meta property="og:image" content="https://example.org/public.png?hidden-query#hidden-fragment">',
+  '<meta name="twitter:image" content="https://example.org/poster.png&#35;hidden-fragment">',
+].join(""));
+assert.equal(replacement.page, "Public event");
+assert.equal(replacement.description, "Public description");
+assert.equal(replacement.image, "https://example.org/public.png");
+assert.equal(replacement.alternate, "https://example.org/poster.png");
+const changes = compareChecks(fixed, replacement).join("\n");
+assert.match(changes, /image address/);
+assert.doesNotMatch(changes, /Night Swim|Public event|pool\.example|example\.org/);
+assert.doesNotMatch(JSON.stringify(replacement), /hidden-query|hidden-fragment/);
+
 const board = json("top-nine.json");
 const live = themes["Live set"];
 const swapped = [...live.items];

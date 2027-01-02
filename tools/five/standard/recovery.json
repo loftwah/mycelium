@@ -48,13 +48,13 @@
     "binary": 499
   },
   "Paperwork": {
-    "projectCommit": "1e874a8207ca1424f96ac842e89401eddf499161",
-    "capturedRevision": "git:ac76d7600ded56ec40fd217482389d5396b2ceef",
+    "projectCommit": "88c9afb89f971cbed11ec180e451eabc26059183",
+    "capturedRevision": "git:e57164dd98aa76a5582e3dcdd0e2cb4b0e76370d",
     "appId": "app_o9kyaq0g0zwjl1yu6c6y6",
-    "digest": "sha256:70d51c1c3de18b2ead2df2fefa664a641ffbb7426f3d394e165cf8ba46042edb",
+    "digest": "sha256:8f8e0e167ee0ba17aabe1b452ce5e989f2beccc84fd127dadbd9a87cd7997814",
     "artifacts": 55,
-    "bytes": 12746654,
-    "sha256": "f1d1c2037e605454c4a78db4830b3c7e2aca6d0d7ccfcc59503b0acf926e422c",
+    "bytes": 12748613,
+    "sha256": "559671c0fe0bd2283e5bf151e162430475faf44cfeab633e0363a7dcbfa43a11",
     "files": 58,
     "largest": 8706648,
     "binary": 32

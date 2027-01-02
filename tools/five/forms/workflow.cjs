@@ -9,6 +9,8 @@ module.exports = async function testPaperwork({
   fixtureDirectory,
   output,
   releaseId,
+  original = false,
+  reconnectOriginal = false,
 }) {
   const fixture = path.resolve(fixtureDirectory) + path.sep;
   const json = (file) => JSON.parse(fs.readFileSync(file));
@@ -36,14 +38,19 @@ module.exports = async function testPaperwork({
       file,
     );
   }
-  const origin = new URL(page.url()).origin,
-    r = { releaseId };
+  const origin = new URL(page.url()).origin;
   assert.equal(new URL(f.url()).origin, origin);
-  assert(
-    new URL(f.url()).pathname.startsWith(
-      "/ui/maestro-paperwork/" + releaseId + "/",
-    ),
-  );
+  const assetPath = "/ui/maestro-paperwork/" + releaseId + "/";
+  if (original) {
+    assert.equal(f, page.mainFrame());
+    assert.equal(new URL(f.url()).hostname, "127.0.0.1");
+    assert.equal(new URL(f.url()).pathname, "/");
+    const build = await page.evaluate(() => fetch("/build.json").then((r) => r.json()));
+    assert.equal(build.app, "paperwork");
+    assert.equal(build.sha, releaseId);
+  } else {
+    assert(new URL(f.url()).pathname.startsWith(assetPath));
+  }
   assert.equal(await f.locator("[data-field]").count(), 0);
   fs.mkdirSync(output, { recursive: false });
   const el = (s) => f.locator(s);
@@ -70,7 +77,9 @@ module.exports = async function testPaperwork({
     const allow =
       req.method() === "GET" &&
       url.origin === origin &&
-      url.pathname.startsWith("/ui/maestro-paperwork/" + r.releaseId + "/") &&
+      (original
+        ? /^\/(?:assets|fonts|pdf-assets|brand|artwork)\//.test(url.pathname)
+        : url.pathname.startsWith(assetPath)) &&
       !url.search;
     traffic.push([req.method(), allow]);
     return allow ? route.continue() : route.abort();
@@ -130,6 +139,10 @@ module.exports = async function testPaperwork({
     await field("case_note").press("Tab");
     await require("./actions.cjs")({ page, f, fixture, shot, go });
     const pdf = await download(el("#save"), "mixed.pdf");
+    if (original && reconnectOriginal) {
+      console.log("Original only · reconnect before loading the PDF worker");
+      await page.context().setOffline(false);
+    }
     await pick.setInputFiles(pdf);
     await f.waitForFunction(
       (value) =>

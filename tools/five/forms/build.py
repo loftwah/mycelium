@@ -1,5 +1,6 @@
 """Embed the release's own static fonts for repeated in-tab PDF opens."""
 from delivery import adapt
+from launcher import restore_launcher
 import base64, hashlib, json, shutil, subprocess, sys
 from pathlib import Path
 
@@ -92,5 +93,7 @@ for name in ['garden-boxes.png', 'garden-stamp.png', 'paper-bench-motion-2026111
     body = body.replace('/artwork/' + name, 'data:image/' + path.suffix[1:] + ';base64,' + encoded)
 prefix += 'const paperworkGuide=' + json.dumps({'html':body,'css':style}) + ';\n'
 entry.write_text(prefix + (folder / 'guide.js').read_text() + '\n' + adapt(code) + '\nmountPaperworkGuide();\n')
-(project / 'changed.sha256').write_text(f'{digest(entry)}  bundle/assets/{entry.name}\n')
+changes = [entry, *restore_launcher(root, original)]
+(project / 'changed.sha256').write_text(''.join(
+    f'{digest(path)}  {path.relative_to(project).as_posix()}\n' for path in changes))
 subprocess.run(['node',here/'rebuild.mjs','paperwork',project,out,here/'legacy',here.parents[1]/'spin-draw'],check=True)

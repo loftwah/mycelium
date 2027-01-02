@@ -54,3 +54,14 @@ connected
     }
   })
   .catch(() => {});
+
+import { appStorage } from "@fungi.computer/agar/storage";
+window.playerSettings = async (action, basedOn, value) => {
+  const client = (await connected).capabilities.require(appStorage);
+  const key = "player-settings", scope = "member";
+  if (action === "read") return (await client.read(key)).member;
+  if (action === "write") return client.write({ key, scope, basedOn, value });
+  if (action === "reset") return client.reset({ key, scope, basedOn });
+  throw Error("Unknown settings action");
+};
+window.dispatchEvent(new Event("player-settings-ready"));

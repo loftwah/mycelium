@@ -273,7 +273,7 @@ exports.spin = (s) => {
       }
       applyArtwork({...saved.session.config`,
   );
-  return s;
+  return s + "\n" + read("station.js");
 };
 exports.pictures = (s) =>
   patch(
@@ -311,6 +311,7 @@ exports.declaration = (name) =>
     ? { capabilities: ["apps.open"] }
     : {
         capabilities: ["apps.call", "apps.open"],
+        storage: [{ key: "player-settings", scopes: ["member"], maxBytes: 1024 }],
         calls: [
           { appId: "app_fxsvb3ot0qo5x9kxw42gx", methods: ["boardPreview"] },
         ],
@@ -318,8 +319,22 @@ exports.declaration = (name) =>
 
 // Only a draft is portable as an ordinary Maestro link. An Oyster draw ID
 // has no counterpart on the public site, even if the user is signed in.
-exports.draftHtml = (html) =>
-  patch(
+exports.draftHtml = (html) => {
+  const station = html.match(/<nav id="station"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  if (!station) throw Error("Review Spin storage controls");
+  const files = patch(
+    station,
+    '<nav id="station" aria-label="Draw files and storage">',
+    `<nav id="station" aria-labelledby="draw-heading" tabindex="-1">
+<div class="draw-heading">
+<h2 id="draw-heading">Files &amp; draws</h2>
+<button id="back-to-spin" type="button">Back to Spin ↑</button>
+</div>`,
+  );
+  const presets = '<div class="preset-quick"';
+  html = patch(html, station, read("station.html"));
+  html = patch(html, presets, files + "\n" + presets);
+  return patch(
     patch(
       html,
       "[data-share],[data-copy-link],",
@@ -328,6 +343,7 @@ exports.draftHtml = (html) =>
     "[data-fast-copy]{display:none!important}",
     "[data-fast-copy]:not([data-draft]){display:none!important}",
   );
+};
 exports.draftResult = (s) => {
   s = patch(
     s,

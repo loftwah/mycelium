@@ -89,7 +89,7 @@ esbuild.build({...(roomBanner?{banner:{js:roomBanner}}:{}),stdin:{contents:extra
     .replace("'url(/sp16/skin-' + index + '.webp)'", "'url(' + new URL('./sp16/skin-' + index + '.webp', document.baseURI).href + ')'")
     .replaceAll("'/spin-brand/", "'./spin-brand/")
   if(!fixed.includes("document.baseURI")||!fixed.includes("./spin-brand/sounds/"))throw Error('Recheck instrument paths')
-  return {contents:fixed,loader:'js'}
+  return {contents:pairedDraft?require('../../instruments/kit-deck.cjs')(fixed):fixed,loader:'js'}
  })
  build.onLoad({filter:/\/spin-art\.mjs$/},({path})=>{
   const src=fs.readFileSync(path,'utf8')
@@ -123,7 +123,14 @@ esbuild.build({...(roomBanner?{banner:{js:roomBanner}}:{}),stdin:{contents:extra
    .replace("get('fresh-play').href=templateLink(next.config);","get('fresh-play').href='#';")
    .replace(/get\('eliminate'\)\.href=templateLink.*;/,"get('eliminate').href='#';")
  }
- if(pairedDraft)src=resultMedia.lock(pairedDraft.replay(pairedDraft.draftLinks(src)))
+ if(pairedDraft){
+  src=resultMedia.lock(pairedDraft.replay(pairedDraft.draftLinks(src)))
+  const start='if (root) mount(root);'
+  if(src.split(start).length!==2)throw Error('Review Spin settings startup')
+  src="import {preferences,restorePreferences} from '../../../../instruments/preferences.mjs';\n"+
+   src.replace(start,"if (root) { await restorePreferences(); mount(root); }")
+      .replaceAll(/localStorage\.(getItem|setItem)\('(composer-spin-sound|spin-skin)'/g,"preferences.$1('$2'")
+ }
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.
  const replay=src.indexOf("get('spin-again').addEventListener('click'")
  const redirect=src.indexOf('if(slots && !quick){',replay)

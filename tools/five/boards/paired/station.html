@@ -1,0 +1,41 @@
+<style>
+#draw-jump,#station {
+  box-sizing:border-box;
+  width:min(calc(100% - 12px),1120px);
+  margin-inline:auto;
+  color:#fff;
+  background:#130b2c;
+  border:2px solid #503580;
+  border-radius:16px;
+  font:700 14px/1.25 var(--composer-text,system-ui);
+}
+#draw-jump {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 14px;
+  min-height:44px;
+  gap:8px;
+  cursor:pointer;
+}
+#draw-jump:hover {border-color:#af86ff}
+#draw-jump:focus-visible,#station:focus-visible {outline:3px solid #9260ff;outline-offset:1px}
+#draw-jump span:first-child {color:#68fffc}
+#draw-jump span:last-child {color:#c6ff41;text-align:right}
+#draw-jump:has(#draw-mode[data-account]) {border-color:#ff96de}
+#draw-jump #draw-mode[data-account] {color:#ff96de}
+#station {padding:12px;scroll-margin-block-start:64px;gap:10px}
+#station h2 {font:800 18px/1.2 var(--composer-text,system-ui);margin:0 auto 0 0;color:#fff}
+#station .draw-heading {display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+#station button {border-radius:12px;box-shadow:inset 0 -3px #12092433}
+#station #back-to-spin {background:#68fffc;color:#130b2c}
+#station #local-hint {flex-basis:100%;text-align:center;color:#ddd3ff}
+#station #member-draw {border-color:#503580}
+#station #member-draw label {line-height:1.45}
+#station :is(button,input,label,span) {max-width:100%;overflow-wrap:anywhere}
+#station #member-status:empty {display:none}
+</style>
+<button type="button" id="draw-jump" aria-controls="station">
+  <span>Files &amp; draws <span aria-hidden="true">↓</span></span>
+  <span id="draw-mode">Local only</span>
+</button>

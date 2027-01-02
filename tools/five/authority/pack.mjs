@@ -56,6 +56,7 @@ assert.deepEqual(meta.app, {
   roles: [],
   handlers: [],
   ...expectedRoute,
+  ...(paired && !share ? {storage:[{key:"player-settings", scopes:["member"], maxBytes:1024}]} : {}),
   ...(profile && meta.app.storage ? {storage:[{key:"reader-theme", scopes:["member"], maxBytes:64}]} : {}),
   ...(share && meta.app.storage ? {storage:[{key:"archive-view", scopes:["member"], maxBytes:4096}]} : {}),
 });

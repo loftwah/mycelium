@@ -69,6 +69,11 @@ for (const [mode, sdk] of [
   );
   patch(
     main,
+    "else{ge(lZ);let n=[];",
+    "else{a(`Drawing in memory · download to keep`),ge(lZ);let n=[];",
+  );
+  patch(
+    main,
     "Recovered previous local save",
     "Recovered previous Oyster draft",
   );
@@ -126,20 +131,41 @@ for (const [mode, sdk] of [
     "'./excalidraw-assets/'",
     "new URL('./excalidraw-assets/', document.currentScript.src).href",
   );
-  // Keep all seven Excalifont subsets available when the connection drops.
-  const fonts = join(bundle, "excalidraw-assets/fonts/Excalifont");
-  const subsets = readdirSync(fonts)
-    .filter((name) => name.endsWith(".woff2"))
-    .sort();
-  assert.equal(subsets.length, 7);
-  for (const name of subsets) {
-    const bytes = readFileSync(join(fonts, name));
-    assert.equal(bytes.toString("ascii", 0, 4), "wOF2");
-    patch(
-      main,
-      "./fonts/Excalifont/" + name,
-      "data:font/woff2;base64," + bytes.toString("base64"),
-    );
+  // Excalidraw can still return an SVG when offline font requests fail.
+  // Use the reviewed drawing fonts directly, for both canvas and SVG output.
+  // Keep the 209 Xiaolai fallback subsets on demand for CJK text.
+  const hashes = JSON.parse(
+    readFileSync(join(here, "../input/input.json")),
+  ).files;
+  for (const [family, count] of Object.entries({
+    Cascadia: 1,
+    ComicShanns: 4,
+    Excalifont: 7,
+    Liberation: 1,
+    Lilita: 2,
+    Nunito: 5,
+    Virgil: 1,
+  })) {
+    const fonts = join(bundle, "excalidraw-assets/fonts", family);
+    const subsets = readdirSync(fonts)
+      .filter((name) => name.endsWith(".woff2"))
+      .sort();
+    assert.equal(subsets.length, count, family);
+    for (const name of subsets) {
+      const bytes = readFileSync(join(fonts, name));
+      assert.equal(bytes.toString("ascii", 0, 4), "wOF2");
+      const asset = "fonts/" + family + "/" + name;
+      assert.equal(
+        createHash("sha256").update(bytes).digest("hex"),
+        hashes["projects/ldraw/bundle/excalidraw-assets/" + asset],
+        "Review LDraw font " + asset,
+      );
+      patch(
+        main,
+        "./" + asset,
+        "data:font/woff2;base64," + bytes.toString("base64"),
+      );
+    }
   }
   patch(
     main,

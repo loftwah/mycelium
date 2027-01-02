@@ -156,6 +156,10 @@
     pending = !!state.pending;
     unfinished = state.unfinished ?? null;
     exists = !!state.data || state.status === 422;
+    // Returning no scene activates the original Creator journey starter.
+    // Never replace a partial upload, a saved scene or an explicit removal.
+    if (!exists && version === 0 && !pending && !prior)
+      return { scene: null, revision: version, recovered: false };
     if (!exists)
       throw Error(
         "Save editable for a local file, or choose Draft for a private Oyster copy.",

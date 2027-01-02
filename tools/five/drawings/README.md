@@ -2,6 +2,8 @@
 
 Open [LDraw](https://oyster-media.loftwah.workers.dev/apps/maestro-ldraw/). Choose **Save editable** to keep a file on your device. On smaller screens open More first. Refreshing loses unsaved edits.
 
+A new account opens the Creator journey example. You can edit it immediately. LDraw saves it to your account only when you ask. Removing a draft leaves a blank canvas on the next visit.
+
 **Draft → Save to Oyster** stores the whole drawing, including embedded images, in your signed-in member account. Wait for the saved version number before closing. LDraw opens that version automatically next time. Save again after editing. An editable drawing can be up to 20 MiB before compression. Keep LDraw open while it sends the parts. An interrupted upload leaves the last complete drawing in place.
 
 To clear only the partial upload, choose **Draft → Discard unfinished upload** and confirm with **Discard upload**. Both saved versions stay available. Your open drawing stays on the canvas. If another window has started a different upload, LDraw refuses to discard it. Save an editable copy before reloading to see the latest draft.
@@ -25,7 +27,7 @@ The parent recovery command rebuilds both SDK packages in drawings. The original
 
 Open the bound example and disconnect after the canvas loads. Add a rectangle and save an editable file. Try a damaged import, cancel a valid replacement and reopen the saved edit. Move the Init box down. The two arrows should follow. Use Undo while the object is selected. The editor recalculates arrow endpoints. For this example check both binding IDs and measure the difference from the original endpoints at 100% zoom.
 
-Export PNG and SVG from the whole drawing. Check Downloads before closing. If a save fails, leave the drawing open and retry. The toolbar reports the host response. The preview reports its own response below the controls. This release includes all seven Excalifont subsets in the client. Other fonts can still require a connection. Confirm the font and image in the exported example using the command below.
+Export PNG and SVG from the whole drawing. Check Downloads before closing. If a save fails, leave the drawing open and retry. The toolbar reports the host response. The preview reports its own response below the controls. After the editor loads, you can export drawings offline with Cascadia, Comic Shanns, Excalifont, Liberation Sans, Lilita One, Nunito and Virgil. SVG files include the font subsets they use. This can increase the file size. Xiaolai fallback characters can require a connection. System fonts and emoji depend on the device. Confirm the font and image in the exported example using the command below.
 
     python3 tools/five/drawings/check-exports.py OUTPUT/local-*.svg
     python3 tools/five/check-drawing.py OUTPUT/local-*.excalidraw
@@ -36,6 +38,17 @@ For the browser tests use Playwright with an empty test account at 1300 × 950 a
     node tools/five/drawings/offline.cjs chromium OUTPUT local
 
 Use local only on a disposable installation. This mode rejects the first editable, PNG and SVG downloads in the frame and restores the host function for retries. Use remote on the private deployment to skip refusal injection. Both tests compare the draft before and after. The file check covers the bound example at the default 2× PNG scale.
+
+## Compare the same drawing in both editors
+
+Use a new disposable member on a loopback installation. Serve the original on 127.0.0.1 too. Open each editor in a fresh browser profile at the same viewport. Pass the original page and its main frame first, then the test page and its installed frame. Use a fresh pair of output directories per engine.
+
+    const check = require("./tools/five/drawings/font-check.cjs");
+    await check({ page: original, frame: original.mainFrame(), output: "reference", offline: false });
+    await check({ page, frame: f, output: "installed" });
+    check.compare("reference", "installed");
+
+The check starts on Creator journey and replaces it with the bound example using seven font families. It rejects a stale edit and downloads three files through the toolbar. It checks the installed SVG against the reviewed fonts, compares the 45 elements, files and state apart from the source URL, and checks the PNG bytes. Keep the browser version and machine the same for both runs.
 
 ## Compare browser recovery
 

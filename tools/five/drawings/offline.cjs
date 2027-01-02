@@ -207,7 +207,12 @@ fs.mkdirSync(dir, { recursive: true });
     console.log("position", x, y, await canvas.boundingBox(), rect.x, rect.y);
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 14, y + 62, { steps: 14 });
+    // A rapid burst of synthetic moves can be coalesced before pointerup.
+    // Give the editor a frame at each step and keep the same drag distance.
+    for (let step = 1; step <= 14; step++) {
+      await page.mouse.move(x + step, y + (62 * step) / 14);
+      await f.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
     await page.mouse.up();
     await wait(680);
     await page.screenshot({ path: dir + "moved.jpg" });

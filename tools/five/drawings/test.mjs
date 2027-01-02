@@ -154,6 +154,19 @@ const deleted = {
 };
 assert.equal(await inspect(deleted), deleted);
 const reopen = () => window.drawingDraft.start(JSON.parse);
+const memberMethod = window.drawingMethod;
+const fresh = user("first-open");
+window.drawingMethod = (name, args) => {
+  assert.equal(name, "openDrawing");
+  return execute(sql, fresh, name, args);
+};
+assert.deepEqual(await reopen(), { scene: null, revision: 0, recovered: false });
+assert.equal(read(fresh).version, 0);
+window.drawingMethod = async () => ({ status: 200, version: 0, pending: true });
+await assert.rejects(reopen(), /Save editable/);
+window.drawingMethod = async () => ({ status: 403 });
+await assert.rejects(reopen(), /Could not open/);
+window.drawingMethod = memberMethod;
 const current = await reopen();
 assert.deepEqual(current.scene, payload);
 assert.equal(current.recovered, false);
@@ -167,6 +180,7 @@ for (const i of [1, 0]) {
   assert.deepEqual(fallback.scene, JSON.parse(legacy));
 }
 assert.equal(clear(large, 6).version, 7);
+await assert.rejects(reopen(), /Save editable/);
 delete globalThis.window;
 console.log(
   "PASS reader retained previous snapshot after missing first or middle part",

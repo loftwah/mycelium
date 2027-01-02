@@ -24,6 +24,8 @@ Editing the labels breaks the winner association. The standard Spin receipt prov
 
 The [rebuild](../README.md) creates boards/spin and boards/share for each pinned Oyster generation. Both versions must retain their respective backend, app ID, bridge, methods and grants. The upstream board and display functions were copied from App Composer commit 63098aa11c44a7efcf827f570114a760396b003e. Both clients derive the same index from the verified catalogue input.
 
+Spin packs 126 small board thumbnails and all choice icons into `spin-packed-assets.js` and loads its modules through external `start.js` after first paint. This keeps the boot manifest under Hub's lease limit and avoids the inline-script and query-string boot blockers. Keep the raw artwork files for the remaining thumbnails; the packed map is a lookup fallback in `wheel.js` and the app module.
+
 Run these commands from a disposable output directory with Playwright, Chromium and WebKit installed. Set FIVE to the absolute tools/five directory and OUT to the recovered output. Set NODE_PATH to the directory containing Playwright if it is outside the project. Tests write local screenshots and sample files.
 
 ```sh

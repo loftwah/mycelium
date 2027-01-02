@@ -15,6 +15,7 @@ import {resolve,join} from 'node:path'
 import {mkdirSync,copyFileSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {bundle} from './tools.mjs'
+import {compactSpinUi} from './spin-compact.mjs'
 import routes from './paired/stage.cjs'
 const paired=process.argv[4]==='paired'
 const here=import.meta.dirname,authority=join(here,'../authority')
@@ -74,6 +75,7 @@ for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','s
   writeFileSync(html,page)
   const pictures=read(join(here,'pictures.js')).replace('/*pictureIndex*/ []',()=>JSON.stringify(previews.map(({id,size,sha,ext})=>[id,[size,sha,ext]])))
   writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');'),Buffer.from(paired?routes.pictures(pictures):pictures)]):boardTools)
+  if(spin)compactSpinUi(ui)
   if(edition==='sheets'){
    const file=join(client,'package.json'),pkg=JSON.parse(read(file))
    pkg.fungi.app.storage=[{key:'archive-view',scopes:['member'],maxBytes:4096}]

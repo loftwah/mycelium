@@ -55,11 +55,15 @@ The first test saves a fictional profile and interrupts the client after one suc
 
 The second test verifies the five releases, installs missing apps and checks the approved operations. The third opens each named app directly in Chromium and compares the saved examples with their expected results. Keep the checks directory and test output private. Stop the worker with Control-C in the first terminal. A passing run covers these five examples on a single host. Managed Team navigation, other users and physical devices need separate checks.
 
+## Reopen an account wheel
+
+Run `node "$S/wheel-picker.mjs"` from WORK on the disposable host with room for one fictional wheel. Chromium saves a private copy from Saved wheels. This shortcut always leaves out area and preferences, even if both options are checked in My Oyster wheels. WebKit previews the copy, replaces a draft and undoes the replacement. Chromium removes the test copy. WebKit must refuse the stale selection and keep the draft intact.
+
 ## Interrupt the first SP-16 account save
 
 Run `node "$S/beat-copy.mjs"` from WORK after installing the five apps on a disposable host. Use an account with no previous SP-16 writes. The test requires a zero library revision. It keeps two fictional named beats in this test account. To repeat the test, start with a fresh recovery directory.
 
-Chromium saves two named beats to the tab and starts the account copy. The test interrupts writes after the first record and prevents the cleanup request from reaching the host. WebKit opens the same account to check that saving is off and the first beat is absent. Chromium retries from the unchanged tab. A fresh WebKit session must list both names. The two browsers share one account. The test cannot prove device storage or independent member access.
+Chromium saves two named beats to the tab and starts the account copy. The test interrupts writes after the first record and prevents the cleanup request from reaching the host. WebKit opens the same account to check that saving is off and the first beat is absent. Chromium retries from the unchanged tab, changes the bar count and waits for confirmation from Save current project now. A fresh WebKit session must list both names and restore the new bar count. The two browsers share one account. The test cannot prove device storage or independent member access.
 
 Run `node "$S/../instruments/library.test.mjs"` for the separate SQLite checks, including interrupted sample parts, lost confirmation, a concurrent save, paused records, cleanup, different members and the 32 MiB limit.
 

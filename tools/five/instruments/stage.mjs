@@ -1,3 +1,4 @@
+import { checkpointSession, checkpointStudio } from "./checkpoint.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, readdirSync, cpSync } from "node:fs";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import assert from "node:assert/strict";
 
 // The installed entry point is nested behind the release ID. All resources
 // stay within the host-provided UI path, including dynamic imports.
-export function stage(ui) {
+export function stage(ui, paired = false) {
   const src = join(import.meta.dirname, "public");
   const hashes = JSON.parse(
     readFileSync(join(import.meta.dirname, "assets.json")),
@@ -73,11 +74,8 @@ export function stage(ui) {
       "async function databaseStore(",
     );
     assert.notEqual(native, source);
-    return (
-      native +
-      "\n" +
-      readFileSync(join(import.meta.dirname, "session.js"), "utf8")
-    );
+    const session = readFileSync(join(import.meta.dirname, "session.js"), "utf8");
+    return native + "\n" + (paired ? checkpointSession(session) : session);
   });
   edit("studio.js", (source) =>
     source
@@ -90,6 +88,7 @@ export function stage(ui) {
         'msg((root.dataset.sessionOnly ? "Kept in this tab · " : "Saved ") + ',
       ),
   );
+  if (paired) edit("studio.js", checkpointStudio);
   edit("share.js", (source) =>
     source.replace(
       /const url = new URL\([\s\S]*?\n    \);/,

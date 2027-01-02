@@ -93,10 +93,20 @@ try {
   await enable();
   await a.panel.getByText("Pause saving").waitFor();
   assert.equal((await a.state()).enabled, true);
+  await a.press(a.root.locator("[data-view=pads]"));
+  const bars = a.root.locator("#sp-length");
+  const changed = (await bars.inputValue()) === "4" ? "2" : "4";
+  await bars.selectOption(changed);
+  await a.press(a.root.locator("[data-view=beats]"));
+  await a.button("Save current project now");
+  await a.panel.getByText("Current project saved to your account.").waitFor();
   await a.page.close();
   const receiver = await launch(webkit);
   for (const title of titles) await receiver.saved(title);
-  console.log("PASS retry restored both named beats in WebKit");
+  assert.equal(await receiver.root.locator("#sp-length").inputValue(), changed);
+  console.log(
+    "PASS retry restored both named beats and current bar count in WebKit",
+  );
 } finally {
   await Promise.all(browsers.map((b) => b.close()));
 }

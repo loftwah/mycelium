@@ -440,6 +440,20 @@ exports.replay = (s) => {
 exports.replayEditor = (s) => {
   s = patch(
     s,
+    "Saved wheels stay in this window. Choose Save this wheel, then download the list before leaving.",
+    "Save this wheel keeps it in this tab. Download your list before leaving, or save a separate account copy below.",
+  );
+  const hook = "function renderCopies(id) {";
+  s = patch(s, hook, read("wheel-picker.js") + "\n" + hook + "\n  renderAccountOptions();");
+  s = patch(s, "'Open a saved wheel');", "'Open a saved wheel');\n    refreshAccountPicker?.();");
+  s = patch(s, "let recovery;", "let refreshAccountPicker, recovery;");
+  s = patch(s, "selectCopy.disabled = busy || !items.length;",
+    "selectCopy.disabled = busy || !items.length;\n  savePrivate.disabled = busy;");
+  s = patch(s, "busy = false;\n    controls();",
+    "busy = false;\n    controls();\n    outcome.textContent = info.textContent;");
+
+  s = patch(
+    s,
     "  function update(remember = true,",
     `  let pendingPresetAddress;
   function update(remember = true,`,

@@ -43,6 +43,13 @@ class Omissions(unittest.TestCase):
         self.reg["discovery"]=copy.deepcopy(self.source)
         self.assertTrue(self.check())
 
+    def test_studio_browser(self):
+        self.source["private-sources"][0] += "changed"
+        self.assertTrue(self.check())
+        self.source["routes"].remove(audit.STUDIO_BROWSER)
+        self.reg["discovery"]=copy.deepcopy(self.source)
+        self.assertTrue(any("#37" in err and "#56" in err for err in self.check()))
+
     def test_repository(self):
         self.assertTrue(audit.check(self.reg,self.source,self.keys,self.reg["repos"]+["app-composer-next"]))
 

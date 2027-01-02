@@ -20,3 +20,9 @@ The CI check runs on Mycelium pushes, pull requests and manual dispatch. A chang
 [register.json](register.json) separates the original eleven under issues 44–54, Stage Relay under 55, the five full products under 36–40 and seven additional projects under 56–62. These are responsibilities. They do not imply 24 installed apps. The two shared delivery tasks cover managed proof and reproducible builds. Issue numbers 6, 7 and 9–12 concern separate proposals.
 
 The project map combines portfolio and reference entries with hosted minis and the catalogue. Play, Share, hosted routes and games overlap those records. Keep an explicit record of the overlap when assigning features. Wider portfolio, retired projects and product proposals do not become shipping commitments automatically.
+
+### Private Studio files in Share
+
+Open **My Studio files** in the Share media library. [Share #37](https://github.com/loftwah/mycelium/issues/37) owns navigation, the image, audio and video filters, and theme changes. [Media Studio #56](https://github.com/loftwah/mycelium/issues/56) owns access to the files and their projects. Compare an authorised visitor with a signed-out visitor using fictional files. Check the project link and download before and after revoking test access. Keep private file names, searches and previews out of public results, referrers and shared caches.
+
+The inventory checks the page at the original Git revision, including changes that leave its path intact. It cannot verify a visitor’s permissions. Record both roles in the managed comparison.

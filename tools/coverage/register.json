@@ -1,5 +1,5 @@
 {
-  "revision": "63098aa11c44a7efcf827f570114a760396b003e",
+  "revision": "159d1ec8b5b1f26c8510115cea3b0a3e75c5ff72",
   "owners": {
     "spin": 36,
     "share": 37,
@@ -374,6 +374,7 @@
       "src/pages/share/library.astro",
       "src/pages/share/library/coverage.astro",
       "src/pages/share/library/kit/[slug]/[edition].ts",
+      "src/pages/share/library/studio.astro",
       "src/pages/share/library/visual/[id].astro",
       "src/pages/share/maestro-tour.astro",
       "src/pages/share/noticeboard-release.astro",
@@ -427,6 +428,9 @@
       "src/pages/widgets/take-it-with-you-v2-install-kit.zip.ts",
       "src/pages/widgets/take-it-with-you-v2.json.ts",
       "src/pages/wordpress-plugins.astro"
+    ],
+    "private-sources": [
+      "src/pages/share/library/studio.astro 78b3533e916253409517c78e2f0618e18082c53ca0c3ec4db792a9da53f6973c"
     ]
   },
   "repos": [

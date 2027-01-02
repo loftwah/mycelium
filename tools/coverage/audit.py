@@ -19,6 +19,8 @@ TASKS["stage-relay"] = 55
 EXTRA = {"media-studio":56,"guestbook":57,"questions":58,"state":59,"player":60,"hello":61,"ready-example":62}
 ALIASES = {"linkcheck":"link-check","linkarooie":"showcase","carry-forward":"state","composer-media-studio":"media-studio"}
 OWNERS = ORIGINALS | TASKS | EXTRA
+# The source browser belongs to Share. Studio checks the visitor's access.
+STUDIO_BROWSER = "src/pages/share/library/studio.astro"
 
 
 def git(folder,*args):
@@ -43,7 +45,10 @@ def snapshot(base):
     # Existing controls can change without adding a new page.
     protected=["src/lib/apps.ts","src/lib/project-map-inventory.ts","src/pages/games.astro",
                "src/pages/play.astro","src/lib/share-experiences.ts","config/host-apps.json"]
+    # CI uses a sparse checkout. Read the tracked page from HEAD as data.
+    studio = git(base, "show", "HEAD:"+STUDIO_BROWSER) if STUDIO_BROWSER in files else ""
     data = {
+        "private-sources":[STUDIO_BROWSER+" "+hashlib.sha256(studio.encode()).hexdigest()],
         "navigation":[path+" "+hashlib.sha256((base/path).read_bytes()).hexdigest() for path in protected],
         "catalogue":catalogue,
         "mounted":[a["id"] for a in json.loads(read("composition.lock.json"))["apps"]],
@@ -79,6 +84,8 @@ def check(reg,discovered,keys,local=None):
     def compare(label, a, b):
         if sorted(a)!=sorted(b):
             errors.append(label+"\n"+"\n".join(difflib.unified_diff(sorted(a),sorted(b),n=0,lineterm="")))
+    if STUDIO_BROWSER not in discovered["routes"]:
+        errors.append("Review the Studio file browser with Share #37 and Media Studio #56")
     compare("launcher",TASKS,keys)
     compare("register",OWNERS,reg["owners"])
     for slug,num in OWNERS.items():

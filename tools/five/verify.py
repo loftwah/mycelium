@@ -145,7 +145,7 @@ for mode,digest in json.loads((here/'sheets/pins.json').read_bytes()).items():
             raise ValueError('Private artwork reactions must stay hidden')
     base['api'].update(readDetailPart='read',installDetailPart='write',readCuration='read',saveCuration='write',readReactions='read',saveReaction='write',archiveImages='read',archivePart='read',installArchivePart='write')
     base['backend']=json.loads((here/'catalogue/backend.json').read_bytes())[mode]
-    base['assets']+=len(originals)+1  # Separate, revision-checked workshop preview
+    base['assets']+=len(originals)+2  # Separate workshop preview and external first-paint loader
     if result['releaseDigest']!=digest or set(result)!=set(base) or any(
             result[k]!=base[k] for k in base if k not in ('releaseId','releaseDigest','sourceRevision')):
         raise ValueError(f'Share archive sheet mismatch for {mode}')

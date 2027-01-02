@@ -4,6 +4,10 @@ Open Share → Archive. Select Originals and shortlist one to four posters. Open
 
 If any preview is missing, the whole export stays disabled. Copy the board link to try all the picks together on Maestro. Private uploads and named list details stay out of the ZIP.
 
+## Hosted package bounds
+
+The sheets build packs the generated archive Map data into `archive-data.packed.mjs` (gzip + base64) and uses the lazy runtime in `compact/`. This keeps the backend artifact under Hub's candidate size limit (about 0.9 MB instead of 2.8–3.0 MB) while preserving the same API declaration and archive/reaction/curation tests. Allowed part verification compares 16-byte SHA-256 prefixes. The build also removes the `?v=2` cache query and loads `gallery.js` from an external `start.js` after first paint, because Hub's boot route rejects query strings and installed Apps block inline scripts.
+
 ## Reproduce the check
 
 The four files in upstream are unchanged from app-composer 63098aa11c44a7efcf827f570114a760396b003e under src/browser, src/lib and lib/launch-kit. The sheets build uses the original renderer, bounded reader and ZIP writer. It replaces the web request with a check of the installed revision and SHA-256 for every full preview. A thumbnail cannot stand in for the requested file. The manifest adds the archive digest. A saved copy cannot establish live permission or subsequent withdrawal.

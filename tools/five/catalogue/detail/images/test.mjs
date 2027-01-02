@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 export async function verifyDetails(path, sql, owner, member) {
-  const { detailKeys } = await import(resolve(path, "detail-keys.mjs"));
+  let detailKeys;
+  try {
+    const { data, ensureData } = await import(resolve(path, "archive-data.mjs"));
+    await ensureData();
+    ({ detailKeys } = data);
+  } catch (error) {
+    if (error?.code !== "ERR_MODULE_NOT_FOUND") throw error;
+    ({ detailKeys } = await import(resolve(path, "detail-keys.mjs")));
+  }
   const { detailPart } = await import(resolve(path, "detail-store.mjs"));
   assert.equal(detailKeys.size, 7332);
   const originals = [...detailKeys].filter(([id]) =>

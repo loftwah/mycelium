@@ -4,9 +4,19 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const { archive } = await import(resolve(process.argv[2], "catalogue.mjs"));
-const { sources, previewCount } = await import(
-  resolve(process.argv[2], "allowed.mjs")
-);
+let sources, previewCount;
+try {
+  const { data, ensureData } = await import(
+    resolve(process.argv[2], "archive-data.mjs")
+  );
+  await ensureData();
+  ({ sources, previewCount } = data);
+} catch (error) {
+  if (error?.code !== "ERR_MODULE_NOT_FOUND") throw error;
+  ({ sources, previewCount } = await import(
+    resolve(process.argv[2], "allowed.mjs")
+  ));
+}
 assert.equal([...sources.values()].filter((x) => !x.previewSlots).length, 279);
 const slots = [...sources.values()]
   .flatMap((x) => x.previewSlots ?? [])

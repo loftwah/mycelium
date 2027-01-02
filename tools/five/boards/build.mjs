@@ -1,6 +1,7 @@
 import {invitations} from "./paired/invitations.mjs"
 import {detail} from "../catalogue/detail/stage.mjs"
 import {buildReactions} from '../sheets/reaction-build.mjs'
+import {compactShareBackend} from '../sheets/compact.mjs'
 import {stageCovers} from "../explorer/stage.mjs"
 import {previews} from '../catalogue/preview-stage.mjs'
 import {installArchive,galleryFiles} from '../catalogue/stage.mjs'
@@ -37,7 +38,7 @@ for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','s
  const backend=spin||review?join(out,'backend'):join(here,'../live/backend')
  if(spin){run('prepare.mjs',backend);stageKeeps(backend)}
  if(review)prepare(backend,data)
- if(edition==='sheets'){installArchive(backend,data);buildReactions(backend,data);if(paired)routes.backend(backend)}
+ if(edition==='sheets'){installArchive(backend,data);buildReactions(backend,data);if(paired)routes.backend(backend);await compactShareBackend(backend,{paired})}
  for(const [mode,sdk] of [['legacy',resolve(here,'../legacy')],['modern',resolve(here,'../../../spin-draw')]]){
   const client=join(out,mode+'-client'),ui=join(client,'bundle')
   mkdirSync(client)
@@ -62,7 +63,15 @@ for(const edition of paired?['spin','sheets']:process.argv.length===4?['spin','s
    copyFileSync(join(here,'../live/connect.js'),join(ui,'connect.js'))
   }
   const html=join(ui,'index.html')
-  writeFileSync(html,insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>'))
+  let page=insert(read(html),'<script src="./connect.js">','<script src="./boards.js"></script>')
+  if(edition==='sheets'){
+   page=page.replaceAll('./brand/theme-bootstrap.js?v=2','./brand/theme-bootstrap.js')
+   const marker='<script defer src="./gallery.js"></script>'
+   assert.equal(page.split(marker).length,2,'Share gallery script changed')
+   page=page.replace(marker,'<script src="./start.js"></script>')
+   writeFileSync(join(ui,'start.js'),'(function(){var base=(document.currentScript&&document.currentScript.src)||location.href;addEventListener("load",function(){setTimeout(function(){import(new URL("./gallery.js",base).href).catch(function(error){console.error(error)})},900)})})();\n')
+  }
+  writeFileSync(html,page)
   const pictures=read(join(here,'pictures.js')).replace('/*pictureIndex*/ []',()=>JSON.stringify(previews.map(({id,size,sha,ext})=>[id,[size,sha,ext]])))
   writeFileSync(join(ui,'boards.js'),spin?Buffer.concat([boardTools,Buffer.from(';window.boardThumbs=new Set('+JSON.stringify(data.filter(x=>x.thumb).map(x=>x.assetId))+');'),Buffer.from(paired?routes.pictures(pictures):pictures)]):boardTools)
   if(edition==='sheets'){

@@ -23,6 +23,8 @@ Expect 45 elements, four bound arrows and the embedded PNG in both files. The da
 
 The parent recovery command rebuilds both SDK packages in drawings. The original application remains in ldraw for comparison. The new release uses three hidden member methods and asks for no additional capabilities. Automatic local IndexedDB recovery still depends on the host frame allowing storage. Managed Team, physical devices and independent users remain open in [#38](https://github.com/loftwah/mycelium/issues/38).
 
+The hosted bundle resolves its font base, architecture and composition previews, film and guide paths relative to the release instead of the origin root, so the app's path-scoped CSP allows every asset. The private archive lists the 18 architecture and 3 composition scene hashes but omits the scene files; the builder checks and packs the reviewed scenes from `restore/` as `.json`, because hosted bundled-HTML uploads reject `.excalidraw`. A local static server using the hosted CSP path mounts the editor, loads the library previews and inserts an architecture scene without refused requests.
+
 ## Check files without a connection
 
 Open the bound example and disconnect after the canvas loads. Add a rectangle and save an editable file. Try a damaged import, cancel a valid replacement and reopen the saved edit. Move the Init box down. The two arrows should follow. Use Undo while the object is selected. The editor recalculates arrow endpoints. For this example check both binding IDs and measure the difference from the original endpoints at 100% zoom.

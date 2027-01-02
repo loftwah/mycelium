@@ -39,6 +39,48 @@ for (const [mode, sdk] of [
   copyFileSync(join(source, "package.json"), join(client, "package.json"));
   const bundle = join(client, "bundle");
   cpSync(join(source, "bundle"), bundle, { recursive: true });
+  // The private archive lists the reviewed architecture and composition scenes
+  // with their SHA-256 values but omits the .excalidraw files themselves.
+  // Restore the reviewed files so library insertion works, checking each
+  // against the pinned manifest or composition digest before packaging.
+  const restore = join(here, "restore");
+  const architecture = JSON.parse(
+    readFileSync(join(bundle, "architecture/manifest.json"), "utf8"),
+  );
+  for (const entry of architecture.entries) {
+    const relative = entry.scene.replace(/^\//, "");
+    const bytes = readFileSync(join(restore, relative));
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      entry.sceneSha256,
+      "Reviewed LDraw scene " + relative,
+    );
+    // Hosted bundled-HTML uploads accept .json but not .excalidraw files.
+    copyFileSync(
+      join(restore, relative),
+      join(bundle, relative.replace(/\.excalidraw$/, ".json")),
+    );
+  }
+  const compositionHashes = {
+    stage: "4ff26c2f7ccdf44110763c968e34f8a88ce5cd41916362071bd8f86b8ee6125d",
+    intro:
+      "581ca747117f8d89241b0ba08a0310585d93c15b744380d5199c7593b744b5b3",
+    walkthrough:
+      "39560f7ff87684192ac8a48ca5d8913a2a316f2b574c0bf63f29fa77b519d400",
+  };
+  for (const [name, hash] of Object.entries(compositionHashes)) {
+    const relative = "compositions/" + name + ".excalidraw";
+    const bytes = readFileSync(join(restore, relative));
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      hash,
+      "Reviewed LDraw composition " + relative,
+    );
+    copyFileSync(
+      join(restore, relative),
+      join(bundle, relative.replace(/\.excalidraw$/, ".json")),
+    );
+  }
   function patch(path, from, to) {
     const file = join(bundle, path),
       s = readFileSync(file, "utf8");
@@ -139,6 +181,46 @@ for (const [mode, sdk] of [
     "'./excalidraw-assets/'",
     "new URL('./excalidraw-assets/', document.currentScript.src).href",
   );
+  // Excalidraw also keeps an origin-root fallback even when the asset path is
+  // set. Hosted releases are served below /surfaces/<app>/releases/<id>/, so
+  // that fallback escapes the Content-Security-Policy path allowlist. Resolve
+  // the fallback inside the same release path instead of the origin root.
+  patch(
+    main,
+    "x(Fh,`ASSETS_FALLBACK_URL`,new URL(`./excalidraw-assets/`,window.location.origin).href)",
+    "x(Fh,`ASSETS_FALLBACK_URL`,new URL(`./excalidraw-assets/`,typeof window.EXCALIDRAW_ASSET_PATH===`string`?window.EXCALIDRAW_ASSET_PATH:document.baseURI).href)",
+  );
+  // The bundle's architecture previews, composition previews, film and guide
+  // link are root-relative in the standalone site. Hosted releases live below
+  // /surfaces/<app>/releases/<id>/, so keep them relative to the release.
+  {
+    const file = join(bundle, main);
+    let code = readFileSync(file, "utf8");
+    for (const [dir, count] of [
+      ["architecture", 36],
+      ["compositions", 6],
+      ["films", 2],
+      ["guide", 1],
+    ]) {
+      const from = "`/" + dir + "/";
+      assert.equal(code.split(from).length - 1, count, from);
+      code = code.replaceAll(from, "`./" + dir + "/");
+    }
+    for (const entry of architecture.entries) {
+      const relative = entry.scene.replace(/^\//, "");
+      const from = "`./" + relative + "`";
+      const to = "`./" + relative.replace(/\.excalidraw$/, ".json") + "`";
+      assert.equal(code.split(from).length - 1, 1, from);
+      code = code.replaceAll(from, to);
+    }
+    for (const name of Object.keys(compositionHashes)) {
+      const from = "`./compositions/" + name + ".excalidraw`";
+      const to = "`./compositions/" + name + ".json`";
+      assert.equal(code.split(from).length - 1, 1, from);
+      code = code.replaceAll(from, to);
+    }
+    writeFileSync(file, code);
+  }
   // Excalidraw can still return an SVG when offline font requests fail.
   // Use the reviewed drawing fonts directly, for both canvas and SVG output.
   // Keep the 209 Xiaolai fallback subsets on demand for CJK text.

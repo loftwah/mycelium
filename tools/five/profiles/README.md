@@ -14,6 +14,16 @@ Choose My collection → Pictures. For each slot, choose Fill from centre or Fit
 
 Use Preview and expand Social preview to check all three. Save draft keeps the pictures private until you confirm Show in Oyster. Members can keep a copy. A scoped agent receives the published text and links without the attached image data. Hide from Oyster stops fresh reads. Choosing a new picture or removing one leaves the current reader snapshot alone until you show the profile again. Undo and Redo work on picture changes.
 
+## Review a suggested card order
+
+In **My collection → Cards**, choose **Review suggested order** on a profile you have shown in Oyster. Paste the proposed JSON and choose **Compare order**. Check the card names, destinations and position changes. **Apply to draft** changes only your open editor. Undo restores the previous order. Preview before saving. Readers see the new order only after a separate **Show in Oyster** confirmation.
+
+A caller with read access can use `readProfile` to get the shown revision and published card IDs. Pass the handle, that version and the complete list of published IDs in the desired order to `suggestCardOrder`. Return the `proposal` string to the creator. The method makes no writes. Its move numbers refer to the shown cards. The editor shows positions in the complete collection, leaving hidden and draft cards in place. Pinned cards and groups retain their presentation rules.
+
+An order requires the revision currently shown to readers. A changed draft, withdrawal or newer revision invalidates the review. Resolve your edits before starting again. No profile changes are needed to dismiss a suggestion.
+
+Run `db-tests/sdk.mjs` with the two SDK directories to check caller permissions. On a disposable loopback installation with an empty profile, set `LINKAROOIE_HOST` as for the comparison checks and run `node browser-tests/order.cjs /path/to/release.json` for desktop and touch review.
+
 ## Recover edits
 
 **Files** exports a Linkarooie collection (version 2 with pictures, version 1 without), including private drafts and hidden entries. Keep it private. Settings files use the narrower original linkarooie.profile-settings format. Import requires a review and changes only the local editor until you save. An older app cannot read a collection with embedded pictures. Before downgrading, export the full collection, then remove pictures and save the text-only draft. Hide any visible picture snapshot before downgrading. A stale save refuses to overwrite a newer revision. Export your edits before reloading.

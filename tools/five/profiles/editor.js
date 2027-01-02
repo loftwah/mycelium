@@ -1,3 +1,4 @@
+import {reviewOrder} from './backend/order.mjs'
 import {compareDraft,describe} from './compare.mjs'
 import {imageSource} from './media.js'
 import {picturePanel} from './picture-panel.js'
@@ -75,6 +76,7 @@ window.mountEditor = function mountEditor(root, initialState) {
 .lk-editor .entry>div:first-child{flex:1 1 160px}
 .lk-editor .entry button{min-width:44px;padding:8px}
 .lk-editor .entry .keys{gap:6px}
+.lk-editor #lk-order-input{font:16px/1.4 monospace;overflow-wrap:anywhere}
 .lk-editor .changes{max-height:36dvh;overflow:auto}
 .lk-editor dialog{color:var(--ink);background:#f6f8f8;padding:clamp(16px,3vw,28px);border:1px solid #9aabad;border-radius:16px;width:min(590px,calc(100% - 24px));max-height:92dvh;margin:auto;box-shadow:0 18px 80px #0d141960}
 .lk-editor .lk-comparison{margin:0;min-width:0;padding:12px;border:1px solid #899699;border-radius:10px;overflow-wrap:anywhere}
@@ -309,12 +311,78 @@ window.mountEditor = function mountEditor(root, initialState) {
     const rows=pane.querySelectorAll('[data-item-id]');
     (rows[i]?.querySelector('button')||$('add-'+tab)).focus();
   }
+  function orderReview(){
+    const section=modal('Review a suggested card order');
+    const label=make('label','Card order JSON');
+    const text=make('textarea');
+    text.id='lk-order-input';
+    text.maxLength=4096;
+    text.spellcheck=false;
+    label.append(text);
+    const note=make('p','','alert'), changes=make('ul',undefined,'stack');
+    note.setAttribute('role','status');
+    let reviewed='';
+    const clear=()=>{
+      reviewed='';
+      note.className='alert';
+      changes.replaceChildren();
+      note.textContent='';
+      apply.disabled=true;
+    };
+    const preview=button('Compare order',()=>{
+      clear();
+      try {
+        if(dirty()||conflict)throw Error('Save or resolve your edits before comparing an order.');
+        const {moves}=reviewOrder(text.value,state);
+        for(const move of moves){
+          const item=make('li');
+          item.append(make('strong',move.title+' · '+move.from+' → '+move.to),make('p',move.url,'hint'));
+          changes.append(item);
+        }
+        reviewed=text.value;
+        apply.disabled=false;
+        note.className='hint';
+        note.textContent=moves.length+' cards move in your draft.';
+      }catch(e){note.textContent=e.message}
+    },'order-preview');
+    const apply=button('Apply to draft',async()=>{
+      if(!reviewed || reviewed!==text.value || busy)return;
+      const expected=reviewed;
+      const baseline=state;
+      const fail=message=>{clear();note.textContent=message};
+      apply.disabled=preview.disabled=text.disabled=true;
+      try{
+        const latest=await kit.api('loadProfile',{});
+        if(disposed || !dialog.open || !section.isConnected)return;
+        if(latest.status!==200 || latest.version!==baseline.version ||
+           !equal(latest.profile,baseline.profile) || dirty() || conflict ||
+           state!==baseline || text.value!==expected){
+          fail('The draft changed. Reload it and review the current order.');
+          return;
+        }
+        const {cards}=reviewOrder(expected,latest);
+        close();
+        update({...draft,cards},'Applied to your draft. Preview before saving. The reader copy is unchanged.');
+        $('review-order').focus();
+      }catch{fail('Could not confirm the latest draft. Compare again when connected.')}
+      finally{preview.disabled=text.disabled=false}
+    },'order-apply','primary');
+    text.oninput=clear;
+    clear();
+    const keys=make('div',undefined,'keys');
+    keys.append(button('Cancel',close,'order-cancel'),preview,apply);
+    section.append(make('p','Use an order for the current reader copy. Only published cards move. Draft and hidden cards stay in place. Pins and groups still control the reader layout.','hint'),label,note,changes,keys);
+    dialog.showModal();
+    text.focus();
+  }
   function collection(){
     const key=tab, items=draft[key], singular=key.slice(0,-1);
     const bar=make('div',undefined,'row'), list=make('ol',undefined,'stack');
     const add=button('Add '+singular,()=>edit(items.length),'add-'+key,'dark');
     add.disabled=items.length>=limits[key];
     bar.append(make('h2',names[key]),add);
+    if(key==='cards' && state.shownHandle)
+      bar.append(button('Review suggested order',orderReview,'review-order'));
     pane.append(bar,make('p',items.length+' of '+limits[key]+(key==='cards'?' cards · '+items.filter(i=>i.pinned).length+' of 8 pinned. Featured cards appear first.':' '+key+'.'),'hint'),list);
     if(!items.length)pane.append(make('p','Add '+(key==='achievements'?'an ':'a ')+singular+' to start your list.','rule'));
     items.forEach((item,i)=>{

@@ -1,3 +1,4 @@
+import { suggestOrder } from "./order.mjs";
 import {
   validate,
   snapshot,
@@ -34,6 +35,7 @@ const methodInputs = {
   commitProfile: ["version", "transfer"],
   profilePart: ["version", "index", "handle", "token"],
   readProfile: ["handle"],
+  suggestCardOrder: ["handle", "version", "order"],
 };
 function privateState(sql, member) {
   const row =
@@ -274,7 +276,8 @@ export function execute(sql, caller, method, input, clock = Date.now) {
     actor.memberId.trim().length > 0;
   if (
     !member &&
-    !(method === "readProfile" && ["agent", "team-key"].includes(actor?.kind))
+    !(method === "readProfile" && ["agent", "team-key"].includes(actor?.kind)) &&
+    !(method === "suggestCardOrder" && actor?.kind === "agent")
   )
     return denied();
   const keys = methodInputs[method];
@@ -286,6 +289,11 @@ export function execute(sql, caller, method, input, clock = Date.now) {
     keys.some((k) => !Object.hasOwn(input, k))
   )
     return bad();
+  if (method === "suggestCardOrder") {
+    if (!input.handle || !validVersion(input.version)) return bad();
+    // Apply the same size and media restrictions as an agent reading a profile.
+    return suggestOrder(deliver(sql, null, input.handle, false), input);
+  }
   if (method === "readProfile")
     return input.handle ? deliver(sql, null, input.handle, member) : absent();
   if (method === "profilePart") {

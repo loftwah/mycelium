@@ -6,7 +6,7 @@ If any preview is missing, the whole export stays disabled. Copy the board link 
 
 ## Hosted package bounds
 
-The sheets build packs the generated archive Map data into `archive-data.packed.mjs` (gzip + base64) and uses the lazy runtime in `compact/`. This keeps the backend artifact under Hub's candidate size limit (about 0.9 MB instead of 2.8–3.0 MB) while preserving the same API declaration and archive/reaction/curation tests. Allowed part verification compares 16-byte SHA-256 prefixes. The build also removes the `?v=2` cache query and loads `gallery.js` from an external `start.js` after first paint, because Hub's boot route rejects query strings and installed Apps block inline scripts.
+The sheets build packs the generated archive Map data into `archive-data.packed.mjs` (gzip + base64) and uses the lazy runtime in `compact/`. This keeps the backend artifact under Hub's candidate size limit (about 0.9 MB instead of 2.8–3.0 MB) while preserving the same API declaration and archive/reaction/curation tests. Allowed part verification compares 16-byte SHA-256 prefixes. The gzip header's OS byte is fixed to 255 so macOS and Linux produce the same backend bytes and release digest. The build also removes the `?v=2` cache query and loads `gallery.js` from an external `start.js` after first paint, because Hub's boot route rejects query strings and installed Apps block inline scripts.
 
 ## Reproduce the check
 

@@ -125,7 +125,10 @@ export async function compactShareBackend(backend, {paired = false} = {}) {
   }
 
   const blob = Buffer.concat(parts);
+  // zlib writes the build OS into the gzip header (macOS 0x13, Linux 0x03).
+  // Fix it to "unknown" so every host builds the same backend bytes and digest.
   const gzip = zlib.gzipSync(blob, {level: 9});
+  gzip[9] = 0xff;
   const base64 = gzip.toString("base64");
   writeFileSync(
     join(backend, "archive-data.packed.mjs"),

@@ -1,10 +1,10 @@
 {
   "legacy": {
-    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-c48d2701341ad41d2fce35d2868a8d174ccfae57266df40f1b5dfc90b743694e.backend",
-    "digest": "sha256:c48d2701341ad41d2fce35d2868a8d174ccfae57266df40f1b5dfc90b743694e"
+    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-a542c9bba0e612de21fe003bdeb0128dce322a6dc2f5cc89f8ff466b83365f2a.backend",
+    "digest": "sha256:a542c9bba0e612de21fe003bdeb0128dce322a6dc2f5cc89f8ff466b83365f2a"
   },
   "modern": {
-    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-c48d2701341ad41d2fce35d2868a8d174ccfae57266df40f1b5dfc90b743694e.backend",
-    "digest": "sha256:c48d2701341ad41d2fce35d2868a8d174ccfae57266df40f1b5dfc90b743694e"
+    "artifactRef": "artifact:o3b6042ffdd94a74de5ca67d84b182e61-sha256-a542c9bba0e612de21fe003bdeb0128dce322a6dc2f5cc89f8ff466b83365f2a.backend",
+    "digest": "sha256:a542c9bba0e612de21fe003bdeb0128dce322a6dc2f5cc89f8ff466b83365f2a"
   }
 }

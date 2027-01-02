@@ -101,3 +101,35 @@ export async function checkDeck(page, frame, touch) {
   await exportKit(replacement);
   assert.deepEqual(errors, []);
 }
+
+// Hold the real host bridge for one paint. A round selection made during
+// startup must wait for the editor instead of silently changing back to one.
+export async function checkEarlyRounds(page) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let held = false;
+  const delay = async route => {
+    held = true;
+    await gate;
+    await route.fallback();
+  };
+  await page.route("**/bridge.js", delay);
+  try {
+    await page.reload({waitUntil:"domcontentloaded"});
+    const frame = await (await page.locator("iframe#oyster-app").elementHandle()).contentFrame();
+    await frame.locator("main[inert]").waitFor({state:"attached"});
+    const rounds = frame.locator('[name="bestOf"]');
+    assert.equal(await rounds.isDisabled(), true);
+    const select = rounds.selectOption("3");
+    await frame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    assert(held);
+    release();
+    await select;
+    await frame.locator("[data-spin-now]:enabled").waitFor();
+    assert.equal(await rounds.inputValue(), "3");
+    assert.equal(await frame.locator("main").getAttribute("inert"), null);
+  } finally {
+    release();
+    await page.unroute("**/bridge.js", delay);
+  }
+}

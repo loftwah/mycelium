@@ -128,7 +128,22 @@ esbuild.build({...(roomBanner?{banner:{js:roomBanner}}:{}),stdin:{contents:extra
   const start='if (root) mount(root);'
   if(src.split(start).length!==2)throw Error('Review Spin settings startup')
   src="import {preferences,restorePreferences} from '../../../../instruments/preferences.mjs';\n"+
-   src.replace(start,"if (root) { await restorePreferences(); mount(root); }")
+   src.replace(start,`if (root) {
+     const shell = root.closest('main');
+     const jump = document.getElementById('draw-jump');
+     try {
+       await restorePreferences();
+       root.querySelector('[name="bestOf"]').disabled = false;
+       mount(root);
+       shell.inert = false;
+       jump.disabled = false;
+     } catch (error) {
+       document.getElementById('draw-mode').textContent = 'Could not open Spin. Reload to retry.';
+       throw error;
+     } finally {
+       shell.removeAttribute('aria-busy');
+     }
+   }`)
       .replaceAll(/localStorage\.(getItem|setItem)\('(composer-spin-sound|spin-skin)'/g,"preferences.$1('$2'")
  }
  // A website reload would leave the Oyster app. Use the same new draw path as the wheel.

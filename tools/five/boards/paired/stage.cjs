@@ -320,6 +320,10 @@ exports.declaration = (name) =>
 // Only a draft is portable as an ordinary Maestro link. An Oyster draw ID
 // has no counterpart on the public site, even if the user is signed in.
 exports.draftHtml = (html) => {
+  // The preference bridge can resolve after the first paint. No input may
+  // appear to accept choices that mount() will subsequently initialize.
+  html = patch(html, '<main data-private-local', '<main inert aria-busy="true" data-private-local');
+  html = patch(html, '<select name="bestOf"', '<select disabled name="bestOf"');
   const station = html.match(/<nav id="station"[^>]*>[\s\S]*?<\/nav>/)?.[0];
   if (!station) throw Error("Review Spin storage controls");
   const files = patch(

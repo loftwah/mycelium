@@ -43,3 +43,4 @@ node tools/round3/managed/check.mjs
 
 node tools/five/instruments/pulse.test.cjs
 node tools/five/instruments/library.test.mjs
+node --test tools/five/instruments/kit-store.test.mjs

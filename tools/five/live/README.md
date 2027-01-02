@@ -17,3 +17,11 @@ Only lookupArtwork is advertised to scoped agents. It returns approved metadata 
 Follow [the parent recovery instructions](../README.md). The same archive supplies the original and live builds. Compare library/legacy and library/modern against [the pinned digests](pins.json). The SQL suite checks a fresh store, owner controls, isolation, conflicting saves, expiry, withdrawal and the archived image fixtures. The browser fixture uses Playwright with ORIGINALS pointing at the rebuilt input after replacing its Share gallery.js in a disposable copy with library/legacy-client/bundle/gallery.js. Run node test-live.cjs from a disposable working directory using the absolute script path. It writes screenshots.
 
 [Product acceptance](https://github.com/loftwah/mycelium/issues/37) still includes current Maestro catalogue ingestion, public boards, campaigns, feedback, identity and distribution. A successful private file test covers only the installation described here.
+
+## Check an interrupted upload
+
+If paired Share loses the reply after you choose **Add to live library**, keep the tab open. Choose **Check upload**. Share checks the same artwork ID, file digest, credit, description and rights. If the transfer never finished, Share can discard its unfinished parts. If the artwork is already live, it opens the live library without uploading another copy. If someone withdrew it, Share leaves it withdrawn.
+
+The check belongs to this tab. After closing it, inspect the live library before starting another upload. If you lose owner access, refresh the library after access is restored.
+
+On the [disposable trial host](../standard/RECOVERY.md#test-the-saved-examples-on-a-clean-host), run `node "$S/share-transfer.mjs"` from WORK after installing the paired release. Chromium and WebKit upload a generated PNG, simulate lost replies, compare the downloaded bytes and withdraw the chart. A second window tries to save the old preview. The test also simulates denied writes and reads. Both windows use one local owner account. Separate members and managed access require their own checks.

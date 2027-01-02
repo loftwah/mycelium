@@ -140,6 +140,21 @@ exports.gallery = (s) => {
     "     catch{block()}",
     "     catch(error){block(undefined,error)}",
   );
+  // Keep the original offline and archive-only packages reproducible.
+  const oldUpload = s.match(/  confirm\.onclick=async\(\)=>\{[\s\S]*?(?=  find\('see-library'\)\.onclick=)/)?.[0];
+  if (!oldUpload?.includes("request('approveArtwork',{id})"))
+    throw Error("Review live artwork upload");
+  s = patch(s, oldUpload, read("live-transfer.js") + "\n");
+  s = patch(s,
+    "   owner=role===true\n   upload.hidden=!owner\n   previewPanel.hidden=!owner\n   detailRestore.hidden=!owner\n   originalRestore.hidden=!owner",
+    "   updateOwnerControls(role)");
+  s = patch(s,
+    "   const msg=result?.status===403?'This account does not have permission.':",
+    "   if(result?.status===403)updateOwnerControls(false)\n   const msg=result?.status===403?'This account does not have permission.':");
+  s = patch(s, "      await request('withdrawArtwork',{id:x.assetId,revision:x.revision})",
+    "      await confirmWithdrawal(x)");
+  s = patch(s, "   if(!owner||pending)return\n   clearDraft();draft.reset()",
+    "   if(!owner||pending||outstanding)return\n   clearDraft();draft.reset()");
   s = require("./gallery-stage.cjs")(s, patch, read);
   return patch(
     s,

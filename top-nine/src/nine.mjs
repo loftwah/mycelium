@@ -87,6 +87,7 @@ function paint({title,labels,alt},ink){
 }
 function redraw(){
  version++;el('manual').hidden=true;el('manual').removeAttribute('src')
+ delete el('status').dataset.saveResult
  el('status').textContent='';el('msg').textContent=''
  try{
   const state=read(),result=rank(state.title,state.items)
@@ -135,6 +136,9 @@ async function save(poster){
  const board=el('board').value
  const current=version,id=++saveId
  if(parent!==window){
+  const status=el('status')
+  status.dataset.saveResult='pending'
+  status.textContent='If Oyster asks to save '+name+', choose Save.'
   let result
   try{
    result=await (poster?sendPoster(host,c):host.ui.requestBrowserAction({
@@ -142,13 +146,18 @@ async function save(poster){
    }))
   }catch{ /* The host may not be connected. Keep manual saving available. */ }
   if(current!==version||id!==saveId)return
-  if(result?.kind==='saved'){el('status').textContent='Save request accepted.';return}
+  const reasons=['no-user-gesture','too-large','invalid-request','unavailable','denied','busy']
+  status.dataset.saveResult=result?.kind==='saved'?'saved':
+   result?.kind==='refused'&&reasons.includes(result.reason)?result.reason:'unavailable'
+  if(result?.kind==='saved'){status.textContent='Save request accepted.';return}
+  const retry=['denied','no-user-gesture'].includes(status.dataset.saveResult)?
+   ' If you cancelled, wait six seconds before trying again.':''
   el('fallback').open=true
   if(poster&&manual()){
-   el('status').textContent='Save the picture below by hand.'
+   status.textContent='Save the picture below by hand.'+retry
    el('manual').scrollIntoView()
   }else{
-   el('status').textContent=poster?'Picture unavailable. Save the editable board instead.':'Copy the board below into a JSON file.'
+   status.textContent=poster?'Picture unavailable. Save the editable board instead.':'Copy the board below into a JSON file.'+retry
    el('board').focus();el('board').select()
   }
   return

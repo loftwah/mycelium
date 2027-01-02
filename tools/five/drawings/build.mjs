@@ -57,6 +57,14 @@ for (const [mode, sdk] of [
     '<script src="./bridge.js"></script>',
     '<script src="./bridge.js"></script><script src="./drafts.js"></script>',
   );
+  // A hosted App release blocks inline scripts. Keep first paint clear by
+  // deferring the large editor module to an external loader after load.
+  copyFileSync(join(here, "start.js"), join(bundle, "start.js"));
+  patch(
+    "index.html",
+    '<script type="module" crossorigin src="./assets/index-B3cfwwum.js"></script>',
+    '<script src="./start.js"></script>',
+  );
   patch(
     main,
     "let r=await YY();",

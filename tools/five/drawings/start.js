@@ -1,0 +1,1 @@
+(function(){var base=document.currentScript&&document.currentScript.src||location.href;addEventListener("load",function(){import(new URL("./assets/index-B3cfwwum.js",base).href).catch(function(error){console.error(error);var p=document.querySelector(".initial-guide p");if(p)p.textContent="Could not load the drawing workspace. Reload to try again."})})})();
